@@ -17,4 +17,5 @@ Current stage: Stage 0 (0A backend done; 0B frontend next)
 
 ## Session log
 (Newest first. One line per session: date, what changed, tests status, next step.)
+- 2026-12-02: Audit of 0A: 32 pytest pass, ruff check+format clean, /api/health ok (data_source=simulation, llm=offline), openapi.json regenerates with no diff, no keys or removed features or forbidden claims found. No stage ticked, none to untick. Frontend (0B) absent, so UI gate not auditable. Next: /stage 0b.
 - 2026-12-02: Stage 0A done on branch stage-0a: backend skeleton, Pydantic contracts, config, migrations, openapi.json, dev/check scripts, CI. 32 pytest pass, ruff clean, /api/health verified. Not done: CLAUDE.md autonomy-protocol edit (blocked by permission classifier). Next: /stage 0b. Stage 0 box stays unticked until 0B.
