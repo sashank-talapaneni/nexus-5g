@@ -1,0 +1,24 @@
+{
+  "name": "packet_loss_gnb1",
+  "scenario_id": "SCN-packet_loss_gnb1-42",
+  "seed": 42,
+  "description": "Packet loss on gnb_1 (eMBB radio side).",
+  "ticks": 120,
+  "faults": [
+    {
+      "fault_type": "packet_loss",
+      "node_id": "gnb_1",
+      "severity": 0.8,
+      "start_tick": 30,
+      "duration_ticks": 60,
+      "downstream_gain": 1.0
+    }
+  ],
+  "expected": {
+    "status": "placeholder",
+    "root_cause_node": "gnb_1",
+    "fault_type": "packet_loss",
+    "alert_within_s": null,
+    "notes": "Filled by the benchmark stages; Stage 1 does not score detection."
+  }
+}

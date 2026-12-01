@@ -1,0 +1,15 @@
+{
+  "name": "normal",
+  "scenario_id": "SCN-normal-42",
+  "seed": 42,
+  "description": "Healthy baseline for 10 minutes, no faults.",
+  "ticks": 120,
+  "faults": [],
+  "expected": {
+    "status": "placeholder",
+    "root_cause_node": null,
+    "fault_type": null,
+    "alert_within_s": null,
+    "notes": "Filled by the benchmark stages; Stage 1 does not score detection."
+  }
+}

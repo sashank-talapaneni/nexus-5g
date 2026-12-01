@@ -1,0 +1,24 @@
+{
+  "name": "packet_loss_router2",
+  "scenario_id": "SCN-packet_loss_router2-42",
+  "seed": 42,
+  "description": "Packet loss on router_2.",
+  "ticks": 120,
+  "faults": [
+    {
+      "fault_type": "packet_loss",
+      "node_id": "router_2",
+      "severity": 0.7,
+      "start_tick": 36,
+      "duration_ticks": 48,
+      "downstream_gain": 1.0
+    }
+  ],
+  "expected": {
+    "status": "placeholder",
+    "root_cause_node": "router_2",
+    "fault_type": "packet_loss",
+    "alert_within_s": null,
+    "notes": "Filled by the benchmark stages; Stage 1 does not score detection."
+  }
+}

@@ -1,0 +1,213 @@
+"""Repository helpers. Timestamps are stored as naive UTC and returned as aware UTC (T30)."""
+
+from datetime import UTC, datetime
+
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.orm import Session
+
+from .config_loader import Topology
+from .models import GroundTruthRow, IngestionRejectRow, TelemetryRow, TopologyRow
+from .schemas.simulation import GroundTruth
+from .schemas.telemetry import TelemetryFrame
+
+
+def to_db_time(ts: datetime) -> datetime:
+    return ts.astimezone(UTC).replace(tzinfo=None)
+
+
+def from_db_time(ts: datetime) -> datetime:
+    return ts.replace(tzinfo=UTC)
+
+
+# ---- telemetry --------------------------------------------------------------------------
+def frame_to_row(f: TelemetryFrame) -> TelemetryRow:
+    return TelemetryRow(
+        timestamp=to_db_time(f.timestamp),
+        slice_id=f.slice_id,
+        node_id=f.node_id,
+        node_type=f.node_type.value,
+        source=f.source.value,
+        metrics=f.metrics.model_dump(mode="json"),
+        fault_label=f.fault_label,
+        fault_type=f.fault_type.value if f.fault_type else None,
+        scenario_id=f.scenario_id,
+    )
+
+
+def row_to_frame(r: TelemetryRow) -> TelemetryFrame:
+    return TelemetryFrame.model_validate(
+        {
+            "timestamp": from_db_time(r.timestamp),
+            "slice_id": r.slice_id,
+            "node_id": r.node_id,
+            "node_type": r.node_type,
+            "source": r.source,
+            "metrics": r.metrics,
+            "fault_label": r.fault_label,
+            "fault_type": r.fault_type,
+            "scenario_id": r.scenario_id,
+        }
+    )
+
+
+def save_frames(session: Session, frames: list[TelemetryFrame]) -> None:
+    session.add_all([frame_to_row(f) for f in frames])
+    session.commit()
+
+
+def existing_identities(
+    session: Session, source: str, timestamps: set[datetime]
+) -> set[tuple[str, datetime]]:
+    """(node_id, timestamp) pairs already stored, for duplicate detection."""
+    if not timestamps:
+        return set()
+    stmt = select(TelemetryRow.node_id, TelemetryRow.timestamp).where(
+        TelemetryRow.source == source,
+        TelemetryRow.timestamp.in_([to_db_time(t) for t in timestamps]),
+    )
+    return {(n, from_db_time(t)) for n, t in session.execute(stmt)}
+
+
+def query_frames(
+    session: Session,
+    *,
+    node: str | None = None,
+    slice_id: str | None = None,
+    source: str | None = None,
+    since: datetime | None = None,  # strictly after
+    until: datetime | None = None,  # up to and including
+    limit: int = 500,
+) -> tuple[list[TelemetryFrame], bool]:
+    """Frames in time order. Without `since`, returns the most recent `limit` frames."""
+    stmt = select(TelemetryRow)
+    if node:
+        stmt = stmt.where(TelemetryRow.node_id == node)
+    if slice_id:
+        stmt = stmt.where(TelemetryRow.slice_id == slice_id)
+    if source:
+        stmt = stmt.where(TelemetryRow.source == source)
+    if since:
+        stmt = stmt.where(TelemetryRow.timestamp > to_db_time(since))
+    if until:
+        stmt = stmt.where(TelemetryRow.timestamp <= to_db_time(until))
+    if since:
+        stmt = stmt.order_by(TelemetryRow.timestamp, TelemetryRow.id).limit(limit + 1)
+        rows = list(session.scalars(stmt))
+    else:
+        stmt = stmt.order_by(TelemetryRow.timestamp.desc(), TelemetryRow.id.desc()).limit(limit + 1)
+        rows = list(session.scalars(stmt))[::-1]
+    truncated = len(rows) > limit
+    if truncated:
+        rows = rows[1:] if not since else rows[:limit]
+    return [row_to_frame(r) for r in rows], truncated
+
+
+def recent_ticks(session: Session, source: str, ticks: int) -> list[TelemetryFrame]:
+    """All frames of the latest `ticks` distinct timestamps for a source."""
+    stamps = list(
+        session.scalars(
+            select(TelemetryRow.timestamp)
+            .where(TelemetryRow.source == source)
+            .group_by(TelemetryRow.timestamp)
+            .order_by(TelemetryRow.timestamp.desc())
+            .limit(ticks)
+        )
+    )
+    if not stamps:
+        return []
+    rows = session.scalars(
+        select(TelemetryRow)
+        .where(TelemetryRow.source == source, TelemetryRow.timestamp >= min(stamps))
+        .order_by(TelemetryRow.timestamp, TelemetryRow.id)
+    )
+    return [row_to_frame(r) for r in rows]
+
+
+def latest_timestamp(session: Session, source: str) -> datetime | None:
+    ts = session.scalar(
+        select(func.max(TelemetryRow.timestamp)).where(TelemetryRow.source == source)
+    )
+    return from_db_time(ts) if ts else None
+
+
+def count_frames(session: Session) -> int:
+    return session.scalar(select(func.count()).select_from(TelemetryRow)) or 0
+
+
+# ---- ground truth -----------------------------------------------------------------------
+def save_ground_truth(session: Session, gt: GroundTruth) -> GroundTruth:
+    row = GroundTruthRow(
+        scenario_id=gt.scenario_id,
+        fault_type=gt.fault_type.value,
+        node_id=gt.node_id,
+        injected_at=to_db_time(gt.injected_at),
+        cleared_at=to_db_time(gt.cleared_at) if gt.cleared_at else None,
+        seed=gt.seed,
+        document=gt.model_dump(mode="json"),
+    )
+    session.add(row)
+    session.commit()
+    gt.id = row.id
+    row.document = gt.model_dump(mode="json")
+    session.commit()
+    return gt
+
+
+def mark_ground_truth_cleared(session: Session, gt: GroundTruth) -> None:
+    if gt.id is None:
+        return
+    session.execute(
+        update(GroundTruthRow)
+        .where(GroundTruthRow.id == gt.id)
+        .values(
+            cleared_at=to_db_time(gt.cleared_at) if gt.cleared_at else None,
+            document=gt.model_dump(mode="json"),
+        )
+    )
+    session.commit()
+
+
+def list_ground_truth(session: Session, scenario_id: str | None = None) -> list[GroundTruth]:
+    stmt = select(GroundTruthRow).order_by(GroundTruthRow.id)
+    if scenario_id:
+        stmt = stmt.where(GroundTruthRow.scenario_id == scenario_id)
+    return [GroundTruth.model_validate(r.document) for r in session.scalars(stmt)]
+
+
+# ---- topology, rejects ------------------------------------------------------------------
+def save_topology(session: Session, topo: Topology, now: datetime) -> None:
+    session.execute(delete(TopologyRow).where(TopologyRow.version == topo.version))
+    session.add(
+        TopologyRow(
+            version=topo.version, updated_at=to_db_time(now), document=topo.model_dump(mode="json")
+        )
+    )
+    session.commit()
+
+
+def load_stored_topology(session: Session) -> Topology | None:
+    row = session.scalar(select(TopologyRow).order_by(TopologyRow.version.desc()).limit(1))
+    return Topology.model_validate(row.document) if row else None
+
+
+def save_reject(
+    session: Session, *, source: str, node_id: str | None, reason: str, raw: dict, now: datetime
+) -> None:
+    session.add(
+        IngestionRejectRow(
+            received_at=to_db_time(now),
+            source=source,
+            node_id=node_id[:64] if node_id else None,
+            reason=reason[:512],
+            raw=raw,
+        )
+    )
+    session.commit()
+
+
+def list_rejects(session: Session, limit: int = 100) -> list[IngestionRejectRow]:
+    return list(
+        session.scalars(
+            select(IngestionRejectRow).order_by(IngestionRejectRow.id.desc()).limit(limit)
+        )
+    )

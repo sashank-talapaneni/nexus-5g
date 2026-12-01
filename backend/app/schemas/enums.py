@@ -31,11 +31,11 @@ class SliceId(StrEnum):
 
 
 class FaultType(StrEnum):
-    UPF_CONGESTION = "upf_congestion"
-    ROUTER_OVERLOAD = "router_overload"
-    GNB_RADIO_DEGRADATION = "gnb_radio_degradation"
-    APP_SERVICE_OVERLOAD = "app_service_overload"
-    LINK_DEGRADATION = "link_degradation"
+    CONGESTION = "congestion"
+    CPU_OVERLOAD = "cpu_overload"
+    PACKET_LOSS = "packet_loss"
+    VNF_DEGRADATION = "vnf_degradation"
+    LATENCY_SPIKE = "latency_spike"
 
 
 class ActionName(StrEnum):

@@ -25,7 +25,7 @@ export const incident001: Incident = {
   closed_at: null,
   node_id: "upf_1",
   slice_id: "slice_1",
-  fault_type: "upf_congestion",
+  fault_type: "congestion",
   risk: "low",
   source: "simulation",
   alerts: alerts001,

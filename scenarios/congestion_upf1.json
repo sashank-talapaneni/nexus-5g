@@ -1,0 +1,24 @@
+{
+  "name": "congestion_upf1",
+  "scenario_id": "SCN-congestion_upf1-42",
+  "seed": 42,
+  "description": "UPF congestion on upf_1 (eMBB).",
+  "ticks": 120,
+  "faults": [
+    {
+      "fault_type": "congestion",
+      "node_id": "upf_1",
+      "severity": 0.8,
+      "start_tick": 30,
+      "duration_ticks": 60,
+      "downstream_gain": 1.0
+    }
+  ],
+  "expected": {
+    "status": "placeholder",
+    "root_cause_node": "upf_1",
+    "fault_type": "congestion",
+    "alert_within_s": null,
+    "notes": "Filled by the benchmark stages; Stage 1 does not score detection."
+  }
+}

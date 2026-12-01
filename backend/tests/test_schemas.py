@@ -77,11 +77,11 @@ def test_unknown_source_and_extra_fields_rejected() -> None:
 
 def test_ground_truth_fields_optional_and_checked() -> None:
     f = TelemetryFrame.model_validate(
-        valid_frame(fault_label=True, fault_type="upf_congestion", scenario_id="SCN-upf-42")
+        valid_frame(fault_label=True, fault_type="congestion", scenario_id="SCN-upf-42")
     )
-    assert f.fault_type == FaultType.UPF_CONGESTION
+    assert f.fault_type == FaultType.CONGESTION
     with pytest.raises(ValidationError):
-        TelemetryFrame.model_validate(valid_frame(fault_label=False, fault_type="upf_congestion"))
+        TelemetryFrame.model_validate(valid_frame(fault_label=False, fault_type="congestion"))
 
 
 def test_enum_catalogues() -> None:

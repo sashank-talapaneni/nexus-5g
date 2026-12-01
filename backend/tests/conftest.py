@@ -1,12 +1,25 @@
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.settings import Settings
 
 
 @pytest.fixture
-def client() -> TestClient:
-    return TestClient(create_app())
+def settings(tmp_path: Path) -> Settings:
+    """Isolated database per test; the collector is off so tests drive time with /api/sim/step."""
+    return Settings(
+        _env_file=None,
+        database_url=f"sqlite:///{(tmp_path / 'test.sqlite').as_posix()}",
+        collector_enabled=False,
+    )
+
+
+@pytest.fixture
+def client(settings: Settings) -> TestClient:
+    return TestClient(create_app(settings))
 
 
 def metric(value: float | None, quality: str = "measured") -> dict:

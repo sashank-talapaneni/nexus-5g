@@ -1,0 +1,24 @@
+{
+  "name": "vnf_degradation_upf2",
+  "scenario_id": "SCN-vnf_degradation_upf2-42",
+  "seed": 42,
+  "description": "VNF degradation on upf_2 (URLLC).",
+  "ticks": 120,
+  "faults": [
+    {
+      "fault_type": "vnf_degradation",
+      "node_id": "upf_2",
+      "severity": 0.8,
+      "start_tick": 30,
+      "duration_ticks": 60,
+      "downstream_gain": 1.0
+    }
+  ],
+  "expected": {
+    "status": "placeholder",
+    "root_cause_node": "upf_2",
+    "fault_type": "vnf_degradation",
+    "alert_within_s": null,
+    "notes": "Filled by the benchmark stages; Stage 1 does not score detection."
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "shared_router_fault",
+  "scenario_id": "SCN-shared_router_fault-42",
+  "seed": 42,
+  "description": "Congestion on router_1 hits all three slices through the router fabric.",
+  "ticks": 120,
+  "faults": [
+    {
+      "fault_type": "congestion",
+      "node_id": "router_1",
+      "severity": 0.9,
+      "start_tick": 30,
+      "duration_ticks": 72,
+      "downstream_gain": 1.0
+    }
+  ],
+  "expected": {
+    "status": "placeholder",
+    "root_cause_node": "router_1",
+    "fault_type": "congestion",
+    "alert_within_s": null,
+    "notes": "Filled by the benchmark stages; Stage 1 does not score detection."
+  }
+}

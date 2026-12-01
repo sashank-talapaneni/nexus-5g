@@ -1,0 +1,24 @@
+{
+  "name": "latency_spike_router3",
+  "scenario_id": "SCN-latency_spike_router3-42",
+  "seed": 42,
+  "description": "Latency spike on router_3.",
+  "ticks": 120,
+  "faults": [
+    {
+      "fault_type": "latency_spike",
+      "node_id": "router_3",
+      "severity": 0.6,
+      "start_tick": 30,
+      "duration_ticks": 48,
+      "downstream_gain": 1.0
+    }
+  ],
+  "expected": {
+    "status": "placeholder",
+    "root_cause_node": "router_3",
+    "fault_type": "latency_spike",
+    "alert_within_s": null,
+    "notes": "Filled by the benchmark stages; Stage 1 does not score detection."
+  }
+}

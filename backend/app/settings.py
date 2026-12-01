@@ -27,6 +27,10 @@ class Settings(BaseSettings):
 
     database_url: str = f"sqlite:///{(REPO_ROOT / 'backend' / 'nexus.sqlite').as_posix()}"
     config_dir: Path = REPO_ROOT / "config"
+    scenarios_dir: Path = REPO_ROOT / "scenarios"
+    collector_enabled: bool = True
+    collector_interval_s: float = 5.0  # simulated seconds between frames (T30)
+    collector_speed: float = 1.0  # wall-clock speed multiplier; tests never really sleep
     frontend_origins: list[str] = ["http://127.0.0.1:5173", "http://localhost:5173"]
     log_level: str = "INFO"
 

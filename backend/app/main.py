@@ -1,11 +1,14 @@
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from .api import router, ws_endpoint
 from .logging_config import setup_logging
-from .settings import get_settings
+from .settings import Settings, get_settings
 
 log = logging.getLogger("nexus")
 
@@ -17,10 +20,23 @@ class Health(BaseModel):
     llm_provider: str
 
 
-def create_app() -> FastAPI:
-    settings = get_settings()
+def create_app(settings: Settings | None = None, *, runtime: bool = True) -> FastAPI:
+    """Build the app. `runtime=False` skips the database and collector (schema export only)."""
+    settings = settings or get_settings()
     setup_logging(settings.log_level)
-    app = FastAPI(title="NEXUS-5G API", version="0.1.0")
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        rt = getattr(app.state, "runtime", None)
+        if rt is not None and settings.collector_enabled and rt.simulator is not None:
+            rt.collector.start()
+        try:
+            yield
+        finally:
+            if rt is not None:
+                await rt.collector.stop()
+
+    app = FastAPI(title="NEXUS-5G API", version="0.1.0", lifespan=lifespan)
 
     # T28: only the local frontend may call the API from a browser.
     app.add_middleware(
@@ -29,6 +45,11 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
+
+    if runtime:
+        from .runtime import Runtime  # noqa: PLC0415
+
+        app.state.runtime = Runtime(settings)
 
     @app.get("/api/health", response_model=Health, tags=["system"])
     def health() -> Health:
@@ -39,28 +60,16 @@ def create_app() -> FastAPI:
             llm_provider=settings.llm_provider,
         )
 
-    @app.websocket("/ws")
-    async def ws_stub(ws: WebSocket) -> None:
-        """Stub: accepts the connection and greets. Streaming arrives in Stage 1 (T12)."""
-        await ws.accept()
-        await ws.send_json({"type": "hello", "message": "stream not yet implemented"})
-        try:
-            while True:
-                await ws.receive_text()
-        except WebSocketDisconnect:
-            pass
-
+    app.include_router(router)
+    app.add_api_websocket_route("/ws", ws_endpoint)
     return app
-
-
-app = create_app()
 
 
 def run() -> None:
     import uvicorn
 
     s = get_settings()
-    uvicorn.run("app.main:app", host=s.host, port=s.port)
+    uvicorn.run("app.main:create_app", factory=True, host=s.host, port=s.port)
 
 
 if __name__ == "__main__":

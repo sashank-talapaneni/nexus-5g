@@ -6,14 +6,24 @@ Pydantic schemas on the way in and out, so the API shape stays in one place.
 
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
 
 
 class TelemetryRow(Base):
-    __tablename__ = "telemetry"
+    __tablename__ = "telemetry_frames"
+    __table_args__ = (UniqueConstraint("source", "node_id", "timestamp", name="uq_frame_identity"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime, index=True)  # stored as UTC
@@ -59,3 +69,49 @@ class AuditRow(Base):
     incident_id: Mapped[str | None] = mapped_column(ForeignKey("incidents.id"), nullable=True)
     event_type: Mapped[str] = mapped_column(String(32))
     document: Mapped[dict] = mapped_column(JSON)
+
+
+class GroundTruthRow(Base):
+    """What the simulator really injected (T26, T37). One row per injected fault."""
+
+    __tablename__ = "ground_truth"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    scenario_id: Mapped[str] = mapped_column(String(64), index=True)
+    fault_type: Mapped[str] = mapped_column(String(32))
+    node_id: Mapped[str] = mapped_column(String(32))
+    injected_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    cleared_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    seed: Mapped[int] = mapped_column(Integer)
+    document: Mapped[dict] = mapped_column(JSON)  # full GroundTruth schema
+
+
+class TopologyRow(Base):
+    __tablename__ = "topology"
+
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime)
+    document: Mapped[dict] = mapped_column(JSON)
+
+
+class DiagnosisRow(Base):
+    __tablename__ = "diagnoses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    incident_id: Mapped[str] = mapped_column(ForeignKey("incidents.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    provider: Mapped[str] = mapped_column(String(16))
+    document: Mapped[dict] = mapped_column(JSON)
+
+
+class IngestionRejectRow(Base):
+    """Frames that failed validation, with the reason. Never silently dropped."""
+
+    __tablename__ = "ingestion_rejects"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    received_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    source: Mapped[str] = mapped_column(String(32))
+    node_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    reason: Mapped[str] = mapped_column(String(512))
+    raw: Mapped[dict] = mapped_column(JSON)

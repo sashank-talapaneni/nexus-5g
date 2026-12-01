@@ -17,7 +17,16 @@ def test_migration_creates_tables(tmp_path: Path, monkeypatch) -> None:
     command.upgrade(cfg, "head")
     engine = make_engine(url)
     tables = set(inspect(engine).get_table_names())
-    assert {"telemetry", "incidents", "alerts", "audit_events"} <= tables
+    assert {
+        "telemetry_frames",
+        "ground_truth",
+        "topology",
+        "diagnoses",
+        "incidents",
+        "alerts",
+        "audit_events",
+        "ingestion_rejects",
+    } <= tables
     with engine.connect() as c:
         assert c.exec_driver_sql("PRAGMA journal_mode").scalar() == "wal"
 

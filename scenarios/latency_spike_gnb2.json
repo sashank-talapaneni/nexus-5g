@@ -1,0 +1,24 @@
+{
+  "name": "latency_spike_gnb2",
+  "scenario_id": "SCN-latency_spike_gnb2-42",
+  "seed": 42,
+  "description": "Latency spike on gnb_2 (URLLC).",
+  "ticks": 120,
+  "faults": [
+    {
+      "fault_type": "latency_spike",
+      "node_id": "gnb_2",
+      "severity": 0.7,
+      "start_tick": 36,
+      "duration_ticks": 48,
+      "downstream_gain": 1.0
+    }
+  ],
+  "expected": {
+    "status": "placeholder",
+    "root_cause_node": "gnb_2",
+    "fault_type": "latency_spike",
+    "alert_within_s": null,
+    "notes": "Filled by the benchmark stages; Stage 1 does not score detection."
+  }
+}

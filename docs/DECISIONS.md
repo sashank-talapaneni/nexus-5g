@@ -180,3 +180,9 @@ Cut in this order, first item first. Each cut is recorded as a new decision with
 7. Isometric 3D twin (ship the 2D graph only; the 2D view already exists as the fallback)
 
 **Never cut:** Stages 0-3 (the working incident demo), GRU with its baseline comparison, conformal calibration, the safety gate with per-constraint results, the audit trail, the golden-path test, the README.
+
+**T36. FaultType is the five generator kinds.** `congestion`, `cpu_overload`, `packet_loss`, `vnf_degradation`, `latency_spike` replace the Stage 0 placeholder names; the node a fault hits is stored separately, and diagnosis wording (for example "UPF congestion") is derived from kind + node type. | Stage 1 prompt names the five generators; one vocabulary from simulator to UI
+
+**T37. Ground truth labelling.** Frames carry `fault_label=true` only on the initiating node while its fault is active; neighbours that show propagated symptoms are labelled false, and the ground_truth row lists `affected_nodes`. Manual injections use scenario id `SCN-manual_<kind>-<seed>`. | Detection is scored per initiating node and localisation needs symptomatic neighbours that are not the cause
+
+**T38. Runtime shape.** The collector runs in-process; frames are polled by a SourceAdapter, validated, stored, then broadcast on `/ws` as `{type:"frames"}`. `GET /api/state` without `since` returns the last 60 ticks; with `since` it returns frames strictly after it. `POST /api/sim/step` (simulation only) advances the sim immediately so tests and demos never wait. The live sim clock starts at wall-clock now; scenarios and tests use a fixed start, and randomness depends only on seed, node and tick index. | Keeps seeded runs exactly repeatable while the live UI shows real times

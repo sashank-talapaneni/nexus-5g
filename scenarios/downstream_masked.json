@@ -1,0 +1,24 @@
+{
+  "name": "downstream_masked",
+  "scenario_id": "SCN-downstream_masked-42",
+  "seed": 42,
+  "description": "VNF degradation on upf_1 where app_1 looks worse than the true source (downstream gain 2.6).",
+  "ticks": 120,
+  "faults": [
+    {
+      "fault_type": "vnf_degradation",
+      "node_id": "upf_1",
+      "severity": 0.35,
+      "start_tick": 30,
+      "duration_ticks": 72,
+      "downstream_gain": 2.6
+    }
+  ],
+  "expected": {
+    "status": "placeholder",
+    "root_cause_node": "upf_1",
+    "fault_type": "vnf_degradation",
+    "alert_within_s": null,
+    "notes": "Filled by the benchmark stages; Stage 1 does not score detection."
+  }
+}

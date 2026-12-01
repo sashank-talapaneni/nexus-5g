@@ -14,7 +14,10 @@ sys.path.insert(0, str(BACKEND))
 from pydantic import TypeAdapter  # noqa: E402
 
 from app import schemas  # noqa: E402
-from app.main import app  # noqa: E402
+from app.main import create_app  # noqa: E402
+from app.schemas import api as _api  # noqa: E402,F401
+
+app = create_app(runtime=False)
 
 CONTRACT_MODELS = [
     schemas.TelemetryFrame,
@@ -29,6 +32,10 @@ CONTRACT_MODELS = [
     schemas.AuditEvent,
     schemas.SourceStatus,
     schemas.Forecast,
+    schemas.api.HelloMessage,
+    schemas.api.FramesMessage,
+    schemas.api.EventMessage,
+    schemas.simulation.GroundTruth,
 ]
 
 

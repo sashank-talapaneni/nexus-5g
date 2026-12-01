@@ -79,6 +79,38 @@
         "title": "ActionSimulation",
         "type": "object"
       },
+      "AffectedNode": {
+        "additionalProperties": false,
+        "properties": {
+          "delay_s": {
+            "minimum": 0.0,
+            "title": "Delay S",
+            "type": "number"
+          },
+          "factor": {
+            "minimum": 0.0,
+            "title": "Factor",
+            "type": "number"
+          },
+          "hops": {
+            "minimum": 0,
+            "title": "Hops",
+            "type": "integer"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "hops",
+          "factor",
+          "delay_s"
+        ],
+        "title": "AffectedNode",
+        "type": "object"
+      },
       "Alert": {
         "additionalProperties": false,
         "properties": {
@@ -222,6 +254,20 @@
         "title": "CalibrationStatus",
         "type": "string"
       },
+      "ClearResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "cleared": {
+            "title": "Cleared",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cleared"
+        ],
+        "title": "ClearResponse",
+        "type": "object"
+      },
       "ConformalInterval": {
         "additionalProperties": false,
         "properties": {
@@ -349,13 +395,66 @@
         "title": "DiagnosisProvider",
         "type": "string"
       },
+      "EventMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "cleared": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cleared"
+          },
+          "event": {
+            "enum": [
+              "fault_injected",
+              "faults_cleared"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "ground_truth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GroundTruth"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "type": {
+            "const": "event",
+            "default": "event",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event",
+          "timestamp"
+        ],
+        "title": "EventMessage",
+        "type": "object"
+      },
       "FaultType": {
         "enum": [
-          "upf_congestion",
-          "router_overload",
-          "gnb_radio_degradation",
-          "app_service_overload",
-          "link_degradation"
+          "congestion",
+          "cpu_overload",
+          "packet_loss",
+          "vnf_degradation",
+          "latency_spike"
         ],
         "title": "FaultType",
         "type": "string"
@@ -498,6 +597,40 @@
         "title": "ForecastPoint",
         "type": "object"
       },
+      "FramesMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/TelemetryFrame"
+            },
+            "title": "Frames",
+            "type": "array"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "type": {
+            "const": "frames",
+            "default": "frames",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "timestamp",
+          "frames"
+        ],
+        "title": "FramesMessage",
+        "type": "object"
+      },
       "GraphContext": {
         "additionalProperties": false,
         "properties": {
@@ -576,6 +709,116 @@
         "title": "GraphNeighbour",
         "type": "object"
       },
+      "GroundTruth": {
+        "additionalProperties": false,
+        "description": "What the simulator really did. Never shown as a detection result.",
+        "properties": {
+          "affected_nodes": {
+            "items": {
+              "$ref": "#/components/schemas/AffectedNode"
+            },
+            "title": "Affected Nodes",
+            "type": "array"
+          },
+          "cleared_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cleared At"
+          },
+          "downstream_gain": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Downstream Gain",
+            "type": "number"
+          },
+          "duration_s": {
+            "exclusiveMinimum": 0.0,
+            "title": "Duration S",
+            "type": "number"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "fault_type": {
+            "$ref": "#/components/schemas/FaultType"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "injected_at": {
+            "format": "date-time",
+            "title": "Injected At",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "severity": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Severity",
+            "type": "number"
+          },
+          "slice_id": {
+            "title": "Slice Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "fault_type",
+          "node_id",
+          "slice_id",
+          "severity",
+          "injected_at",
+          "duration_s",
+          "ends_at",
+          "seed"
+        ],
+        "title": "GroundTruth",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "Health": {
         "properties": {
           "data_source": {
@@ -602,6 +845,48 @@
           "llm_provider"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "HelloMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "latest_timestamp": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Latest Timestamp"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "source_label": {
+            "title": "Source Label",
+            "type": "string"
+          },
+          "type": {
+            "const": "hello",
+            "default": "hello",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "source",
+          "source_label"
+        ],
+        "title": "HelloMessage",
         "type": "object"
       },
       "Incident": {
@@ -761,6 +1046,58 @@
         ],
         "title": "IncidentStatus",
         "type": "string"
+      },
+      "InjectRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "downstream_gain": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 5.0,
+            "title": "Downstream Gain",
+            "type": "number"
+          },
+          "duration_s": {
+            "default": 300.0,
+            "maximum": 3600.0,
+            "minimum": 10.0,
+            "title": "Duration S",
+            "type": "number"
+          },
+          "fault_type": {
+            "$ref": "#/components/schemas/FaultType"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "severity": {
+            "default": 0.7,
+            "maximum": 1.0,
+            "minimum": 0.05,
+            "title": "Severity",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fault_type",
+          "node_id"
+        ],
+        "title": "InjectRequest",
+        "type": "object"
+      },
+      "InjectResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ground_truth": {
+            "$ref": "#/components/schemas/GroundTruth"
+          }
+        },
+        "required": [
+          "ground_truth"
+        ],
+        "title": "InjectResponse",
+        "type": "object"
       },
       "Mechanism": {
         "description": "How a risk score was produced (T7). Shown beside every score.",
@@ -1043,6 +1380,40 @@
         "title": "SafetyResult",
         "type": "object"
       },
+      "SimInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "interval_s": {
+            "title": "Interval S",
+            "type": "number"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "speed": {
+            "title": "Speed",
+            "type": "number"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seed",
+          "interval_s",
+          "speed",
+          "running",
+          "tick"
+        ],
+        "title": "SimInfo",
+        "type": "object"
+      },
       "SimilarIncident": {
         "additionalProperties": false,
         "properties": {
@@ -1167,6 +1538,117 @@
         "title": "SourceStatus",
         "type": "object"
       },
+      "StateResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "active_faults": {
+            "items": {
+              "$ref": "#/components/schemas/GroundTruth"
+            },
+            "title": "Active Faults",
+            "type": "array"
+          },
+          "fallback_active": {
+            "default": false,
+            "title": "Fallback Active",
+            "type": "boolean"
+          },
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/TelemetryFrame"
+            },
+            "title": "Frames",
+            "type": "array"
+          },
+          "latest_timestamp": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Timestamp"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "sim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "source_label": {
+            "title": "Source Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "server_time",
+          "source",
+          "source_label",
+          "seq",
+          "frames"
+        ],
+        "title": "StateResponse",
+        "type": "object"
+      },
+      "StepRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "steps": {
+            "default": 1,
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Steps",
+            "type": "integer"
+          }
+        },
+        "title": "StepRequest",
+        "type": "object"
+      },
+      "StepResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "latest_timestamp": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Timestamp"
+          },
+          "steps": {
+            "title": "Steps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "steps"
+        ],
+        "title": "StepResponse",
+        "type": "object"
+      },
       "TelemetryFrame": {
         "additionalProperties": false,
         "properties": {
@@ -1274,6 +1756,151 @@
         "title": "TelemetryMetrics",
         "type": "object"
       },
+      "TelemetryResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/TelemetryFrame"
+            },
+            "title": "Frames",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "frames",
+          "limit",
+          "truncated"
+        ],
+        "title": "TelemetryResponse",
+        "type": "object"
+      },
+      "Topology": {
+        "additionalProperties": false,
+        "properties": {
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/TopologyEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/TopologyNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "slices": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Slices",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "slices",
+          "nodes",
+          "edges"
+        ],
+        "title": "Topology",
+        "type": "object"
+      },
+      "TopologyEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "kind"
+        ],
+        "title": "TopologyEdge",
+        "type": "object"
+      },
+      "TopologyNode": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "slice_id": {
+            "title": "Slice Id",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NodeType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "slice_id"
+        ],
+        "title": "TopologyNode",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
       "WindowInfo": {
         "additionalProperties": false,
         "properties": {
@@ -1340,6 +1967,329 @@
         "summary": "Health",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/sim/clear": {
+      "post": {
+        "operationId": "sim_clear_api_sim_clear_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sim Clear",
+        "tags": [
+          "simulation"
+        ]
+      }
+    },
+    "/api/sim/inject": {
+      "post": {
+        "operationId": "sim_inject_api_sim_inject_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InjectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InjectResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sim Inject",
+        "tags": [
+          "simulation"
+        ]
+      }
+    },
+    "/api/sim/step": {
+      "post": {
+        "description": "Advance the simulation now instead of waiting for the collector (demos and tests).",
+        "operationId": "sim_step_api_sim_step_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StepRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sim Step",
+        "tags": [
+          "simulation"
+        ]
+      }
+    },
+    "/api/sources/status": {
+      "get": {
+        "operationId": "get_sources_status_api_sources_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceStatus"
+                  },
+                  "title": "Response Get Sources Status Api Sources Status Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Sources Status",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/state": {
+      "get": {
+        "description": "Latest data; with `since` only frames strictly after it (reconnect catch-up).",
+        "operationId": "get_state_api_state_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get State",
+        "tags": [
+          "telemetry"
+        ]
+      }
+    },
+    "/api/telemetry": {
+      "get": {
+        "operationId": "get_telemetry_api_telemetry_get",
+        "parameters": [
+          {
+            "description": "Node id such as upf_1",
+            "in": "query",
+            "name": "node",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Node id such as upf_1",
+              "title": "Node"
+            }
+          },
+          {
+            "description": "Slice id such as eMBB",
+            "in": "query",
+            "name": "slice",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slice id such as eMBB",
+              "title": "Slice"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 5000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Telemetry",
+        "tags": [
+          "telemetry"
+        ]
+      }
+    },
+    "/api/topology": {
+      "get": {
+        "operationId": "get_topology_api_topology_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Topology"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Topology",
+        "tags": [
+          "topology"
         ]
       }
     }

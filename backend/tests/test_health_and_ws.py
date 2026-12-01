@@ -12,11 +12,6 @@ def test_health_ok(client: TestClient) -> None:
     assert body["llm_provider"] == "offline"
 
 
-def test_ws_stub_greets(client: TestClient) -> None:
-    with client.websocket_connect("/ws") as ws:
-        assert ws.receive_json()["type"] == "hello"
-
-
 def test_cors_allows_only_local_frontend(client: TestClient) -> None:
     ok = client.get("/api/health", headers={"Origin": "http://localhost:5173"})
     assert ok.headers.get("access-control-allow-origin") == "http://localhost:5173"
