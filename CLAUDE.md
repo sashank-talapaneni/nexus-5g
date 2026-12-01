@@ -1,0 +1,45 @@
+# NEXUS-5G: instructions for Claude Code
+
+Explainable 5G fault intelligence and safety-gated remediation (simulated). Course engineering project, **built from scratch** (no parent codebase). The user is a student: be clear, explain non-obvious choices in one or two sentences, keep changes small and reviewable.
+
+## Read first, every session
+1. `docs/DECISIONS.md` (locked UI and technical decisions; follow them, do not re-ask)
+2. `docs/NEXUS-5G-roadmap.pdf` for scope and completion gates. Where it says "existing" or "retain", build fresh (decision T0)
+3. `docs/PROGRESS.md` for the current stage and what is next
+
+## How to work
+- Build in the vertical-slice stages of `docs/PROGRESS.md`. Start each stage with a short plan (files, tests, interfaces) and wait for the user's OK on the first stage only; after that proceed unless blocked.
+- Define interfaces first (Pydantic schemas in `backend/app/schemas/`, generated TS types), then implement behind them, so later stages can swap components without breaking the UI.
+- A feature is finished only when it is integrated, visible in the UI where relevant, and tested. An endpoint returning JSON is not finished.
+- Every work session ends with: tests run and passing, `docs/PROGRESS.md` updated, any new decision appended to `docs/DECISIONS.md` as the next `T<n>`.
+- Ask the user only for decisions that cannot be undone and are not in `docs/DECISIONS.md`. Technical choices: decide, record, move on.
+- Short-lived feature branches, small commits with imperative messages, never commit secrets.
+
+## Non-negotiable rules (from the roadmap)
+- Simulation is the default data source and the primary demo. Open5GS is optional (T20).
+- Fallback or synthetic data is never labelled as live 5G telemetry.
+- Every prediction shows its mechanism: `temporal_gru`, `mlp_checkpoint`, `heuristic_fallback`.
+- LLM output is validated; the action must be in the approved catalogue; the LLM never executes anything.
+- Remediation is simulated only. Never touch Open5GS config, routes or real resources.
+- Do not claim future-fault prediction, guaranteed confidence intervals, causal proof or autonomous control. Approved wording is in decision T17.
+- Missing metrics are `null` with a quality flag, never invented.
+- Never build the removed features: Hopfield allocator, cloud export, contextual bandit, multi-round debate (T18).
+- No real API keys in the repo; `.env.example` only.
+
+## UI rules (summary; full spec in DECISIONS.md Part 1)
+- Aurora glass look with tokens as CSS variables, Sora + JetBrains Mono, violet accent, rose = fault, amber = warning.
+- Top pill nav with six sections; persistent incident bar; source label always visible.
+- Blur only on hero cards (max 3 per screen). Dense pages use solid-translucent cards.
+- 3D twin: orthographic fixed isometric camera, click to select, auto-fallback to the 2D topology.
+- Every data component handles loading, empty, error and disconnected states.
+- Respect `prefers-reduced-motion`.
+- Visual reference: `docs/design/NEXUS-5G-screens.pdf` (all six pages, locked, see DECISIONS.md 1.9). Pass marks are in DECISIONS.md Part 4; cut order in Part 5.
+
+## Commands (fill in during Stage 0 and keep current)
+- Backend: TBD
+- Frontend: TBD
+- Tests: `uv run pytest`, `npm test`
+- Regenerate API types: `npm run gen:api`
+
+## Done means
+Reproduce an incident, explain every important decision the system makes, demonstrate a safe rejection, and back the results with evidence (roadmap section 23).

@@ -1,0 +1,19 @@
+# NEXUS-5G progress
+
+Build order is by vertical slice: a demo-able incident exists after Stage 3, and later stages upgrade components behind stable interfaces. A box is checked only when the stage gate is met (implemented, integrated, tested). Roadmap phase numbers are in brackets.
+
+Current stage: Stage 0
+
+| Stage | What gets built | Gate | Done |
+|---|---|---|---|
+| 0 Scaffold and contracts | Repo layout, backend + frontend skeletons, Pydantic schemas (telemetry, alert, incident, diagnosis, safety result, audit), generated TS types, design tokens, six shared components, six empty routed pages with top nav + incident bar, CI (lint + tests), `.env.example`, `scripts/dev.py` | One command starts both apps; UI shows the six pages in the final look; CI green | [ ] |
+| 1 Data pipeline [P1] | Simulator (3 slices, 12 nodes, 5 fault generators, seed 42, ground truth), SQLite storage, ingestion validation, WebSocket stream, reconnect recovery, live Dashboard with fault-injection controls | Normal and injected faults stored, retrieved and streamed; seeded runs reproduce exactly | [ ] |
+| 2 Detect and localise [P3 baseline, P5] | Threshold baseline and heuristic scorer, alerts, topology store, localisation + neighbourhood, 2D topology page with node selection | Injected UPF congestion raises an alert and highlights `upf_1` and its neighbours; ID tests pass | [ ] |
+| 3 Diagnose, gate, simulate, audit [P6 offline, P8, audit] | Incident KB (T24), retrieval, offline diagnosis, action catalogue, safety gate with per-constraint results, action simulator, audit records, Diagnosis page | **Demo A and Demo B work end to end** through the UI; unsafe action rejected with exact reason | [ ] |
+| 4 Real intelligence [P3, P4, P7] | Train GRU, scaler + checkpoint metadata, model loading with fallback, conformal calibration, metric graph, explainability output, forecasting with SLA checks, Intelligence page | GRU meets the detection targets in DECISIONS.md Part 4 (or the shortfall is reported honestly); interval coverage measured; fallback labelled | [ ] |
+| 5 Twin, provenance, ingestion [P9, P10, P1 upload] | Isometric 3D twin with 2D fallback, provenance trace, observatory, CSV/JSON + topology upload, Data sources page, optional hosted LLM provider (T19) | One incident followed dashboard to audit without losing context | [ ] |
+| 6 Open5GS [P2] | Prometheus adapter, recorded-session capture and replay (T20), source health, honest labelling | Real or recorded lab metrics visible and correctly labelled | [ ] |
+| 7 Prove and package [P11, P12] | Unit + integration + failure tests, benchmarks (ML, localisation, diagnosis, safety, forecast), ablations, README, API docs, model/dataset docs, evaluation report, demo package | Full suite passes; teammate can clone, run and reproduce Demo A from the README | [ ] |
+
+## Session log
+(Newest first. One line per session: date, what changed, tests status, next step.)

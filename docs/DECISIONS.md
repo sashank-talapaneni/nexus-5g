@@ -1,0 +1,175 @@
+# NEXUS-5G decisions log
+
+Status: LOCKED. To change a locked decision, add a new entry that supersedes it; do not edit history.
+Source of truth for scope: `NEXUS-5G Implementation Blueprint v1.0` (the roadmap PDF). This file records choices the roadmap left open.
+
+**T0. Greenfield build.** There is no parent codebase and nothing is cloned. Wherever the roadmap says "existing", "retain" or names NetOracle files, read it as the intended behaviour and build it fresh from scratch. Roadmap Phase 0 (baseline audit, scope reduction) does not apply; it is replaced by Stage 0 in `docs/PROGRESS.md`. Do not copy code from NetOracle.
+
+---
+
+## Part 1. UI and design (locked)
+
+Pixel reference: `docs/design/NEXUS-5G-screens.pdf` (all six pages; see 1.9). It was derived from an "aurora glass" visual style with ops-console structure.
+Direction: **"Aurora glass"** look with **ops-console structure** underneath.
+
+### 1.1 Layout and navigation
+| Item | Decision |
+|---|---|
+| Navigation | Top pill bar with exactly six sections: Dashboard, Topology and twin, Diagnosis, Intelligence, Data sources, Validation and audit |
+| Persistent incident bar | Under the header on every page while an incident is selected: dot, incident ID (mono), fault title, risk chip, source label, elapsed time. Selected incident survives navigation (stored in URL `?incident=INC-001` and in app state) |
+| Source label | Always visible in the header: "Simulation data", "Open5GS live", "Open5GS recorded session" or "Uploaded data". Fallback to simulation turns the label amber and shows a toast |
+| Page width | Fluid, content max-width 1440px, 32px side padding. Must stay usable at 1280px wide; below 1024px show a "best on a laptop or larger" notice instead of a broken layout |
+| Section order and URLs | `/` dashboard, `/topology`, `/diagnosis`, `/intelligence`, `/sources`, `/audit` |
+
+### 1.2 Visual tokens (implement once as CSS variables, Tailwind reads them)
+| Token | Value |
+|---|---|
+| `--bg` | `#0c0a1d` with three blurred radial blobs: violet top-left, rose right, sky bottom-center |
+| `--text` / `--text-2` / `--text-3` | `#f1efff` / `#cfc9f5` / `#b6b1d9` (all pass 4.5:1 on `--bg`) |
+| `--accent` | `#8b5cf6` (UI), `#a78bfa` (strokes, bars) |
+| Status: nominal node | violet `#c4b5fd` (3D top face), badge text teal `#5eead4` for "healthy" and passed checks |
+| Status: warning | amber `#fcd34d` |
+| Status: fault | rose `#fb7185` (3D: `#e11d48`, `#9f1239` shaded faces) |
+| Glass card (hero cards only) | `rgba(255,255,255,.06)` fill, `1px rgba(255,255,255,.12)` border, `backdrop-filter: blur(18px)`, radius 24px |
+| Dense card (tables, charts, audit) | `rgba(26,22,56,.72)` solid-translucent fill, same border, **no blur**, radius 16px, 16px padding |
+| Fonts | Sora (UI and numbers), JetBrains Mono (incident IDs, node IDs, table numerals) |
+| Type scale | Hero number 104px/700, page title 44px/500, card title 15px/500, body 13-14px, minimum 11px |
+| Gradient text | Allowed on the hero risk number only |
+
+Rules: blur on at most 3 elements per screen (performance on student laptops while the 3D twin runs). Status never relies on color alone: always add an icon or word ("Escalated", "Fault").
+
+### 1.3 Motion (ambient and purposeful)
+- Flowing dashed links on active edges (red when on the fault path).
+- Pulsing glow under a faulted node; faulted cube floats slightly.
+- Numbers and charts ease between updates (300ms).
+- Nothing else animates. No page-transition animations.
+- `prefers-reduced-motion` disables all of it; a Settings toggle "Reduce motion" does the same.
+
+### 1.4 Digital twin
+- Three.js, **orthographic camera at fixed isometric angle**, flat-shaded `BoxGeometry` nodes (three face tones as in the prototype), animated link lines.
+- Click selects a node (syncs with the 2D topology and the incident bar); hover shows a label. Scroll zoom limited to 0.6x-1.6x; drag pans. **No free orbit.**
+- Build with `three` + `@react-three/fiber` + `@react-three/drei` (T4). No other 3D libraries.
+- **Fallback:** if WebGL fails to initialise or the frame rate stays under 20 fps for 3 seconds, auto-switch to the 2D SVG topology and show "3D unavailable, showing 2D view". The 2D view is a first-class page, so the demo never depends on WebGL.
+
+### 1.5 Data-heavy pages
+Dense cards (see tokens), 12-13px type, mono numerals, sticky table headers. Every chart shows its unit and data source in the card subtitle.
+
+### 1.6 Labels that must always be visible (from the roadmap)
+"Simulated" on all remediation outcomes. The scoring mechanism badge (`temporal_gru`, `mlp_checkpoint`, `heuristic_fallback`) beside every risk score. "Estimate" on forecasts. "LLM" vs "Offline rules" on every diagnosis. "Calibration unavailable" instead of hiding the interval.
+
+### 1.7 States
+Every data component implements loading (skeleton shimmer), empty (one sentence + one action), error (what happened + retry), and disconnected (banner "Reconnecting..." with auto-retry, then reload state over HTTP).
+
+### 1.8 Copy style
+Sentence case everywhere. No exclamation marks. Buttons start with a verb. Errors say what happened and what to do.
+
+### 1.9 Page layouts (locked)
+The pixel reference is `docs/design/NEXUS-5G-screens.pdf` (source: `docs/design/screens-source.html`, one page per tab, 1440 wide). Build each page to match it. All numbers in the PDF are sample values. Rules that the PDF encodes:
+
+| Page | Contents and decisions |
+|---|---|
+| Dashboard `/` | Hero (incident title, big risk number, interval, mechanism, three metric tiles) + isometric twin of the affected slice; three slice cards with sparkline; fault-injection panel (simulation mode only: fault type, node, severity, Inject / Clear, seed shown); recent alerts table; live telemetry chart with units and source in the subtitle |
+| Topology and twin `/topology` | Full 12-node isometric twin with nominal / warning / fault legend, 3D isometric and 2D graph toggle, status row; right node-detail panel (6 metrics with quality, mechanism + risk, active incident link, investigation history); dependency neighbourhood table (component, type, risk, relationship); "why this node" explanation |
+| Diagnosis `/diagnosis` | The central screen. Left: root cause with "LLM" or "Offline rules" label and "confidence, not calibrated" label, evidence table with source tags, three similar incidents with match %, compact graph context, output-validation checklist. Right: candidate action, safety gate table (check, value, limit, result for all six constraints), estimated outcome before/after labelled simulated, "if a check fails" explainer, buttons Open audit record / Export evidence. Failed state replaces the green "Permitted" chip with amber "Escalated to human review", names the failing check and hides the outcome card |
+| Intelligence `/intelligence` | Four tabs (Uncertainty, Causal evidence, Forecast, Provenance), one visible at a time in the app. Uncertainty: interval bar, calibration windows, measured coverage. Causal: metric chain with edge strengths, labelled "plausible relationship". Forecast: history + dashed projection vs SLA line, time to breach, method label. Provenance: 7-step trace, checkpoint identity, attention strip with disclaimer, and the **metric-change explanation** table (baseline vs now vs change vs linked evidence) |
+| Data sources `/sources` | Four source cards (Simulation, Open5GS live, Open5GS recorded, Uploaded) with status; telemetry and topology upload drop zones; source health; metric availability table (source or derivation, unit, quality chip); **Observatory** card (active vs shadow distribution, divergence score, disclaimer) lives here |
+| Validation and audit `/audit` | Two tabs: Offline benchmarks, Live monitoring. Offline: eight pass-mark cards (target shown, from Part 4), ablation bars, safety-gate benchmark table. Live monitoring tab: ingestion rate, fault-to-alert latency, WebSocket clients, CPU and memory of the app, never mixed with offline numbers. Both tabs share the incident history and decisions table (incident, time, fault, node, mechanism, diagnosis label, decision, reason) with filter and Export JSON |
+
+Where the PDF and this table disagree, the PDF wins for layout and this table wins for behaviour.
+
+---
+
+## Part 2. Technical decisions (take best call, rationale included)
+
+| ID | Decision | Why |
+|---|---|---|
+| T1 | **Repo:** new repository `nexus-5g`, `main` protected by habit (work on short-lived feature branches, merge when tests pass). Layout: `backend/`, `frontend/`, `scenarios/`, `fixtures/`, `config/`, `docs/`, `scripts/`. The report credits NetOracle only as the originating concept, with all code newly written | Clean history; the contribution is unambiguously the student's |
+| T2 | **Backend:** keep FastAPI modular monolith + SQLite + PyTorch. Python 3.11. `pydantic` v2 models in `app/schemas/` are the **single API contract** | Roadmap 3.1. Pydantic gives validation and OpenAPI for free |
+| T3 | **Frontend types are generated** from the backend OpenAPI schema (`openapi-typescript`) in CI-checked step `npm run gen:api` | Enforces the roadmap rule that the UI never assumes fields the backend does not return |
+| T4 | **Frontend stack:** React 18 + Vite + TypeScript (strict). Tailwind CSS reading the tokens above; React Router; TanStack Query for server data; Zustand for UI state (selected incident, reduce-motion); Recharts for charts; `three` + `@react-three/fiber` + `@react-three/drei` for the twin. No component kit; build the six shared components ourselves (GlassCard, DenseCard, StatusBadge, MetricTile, IncidentBar, DataState) | Mainstream, well-documented libraries that Claude Code writes reliably. TypeScript catches contract drift at build time |
+| T22 | **Backend stack:** Python 3.11, FastAPI, SQLAlchemy 2 + SQLite (WAL mode), Alembic migrations, `uv` for dependencies, Ruff for lint, pytest. PyTorch (CPU build) for the GRU | Matches roadmap 3.1; CPU-only keeps install small and demo laptop-friendly |
+| T23 | **ML from scratch:** (a) generate labelled synthetic telemetry from the simulator with scenario-level train/val/test splits (never split within a scenario); (b) train `CausalAttentionGRU` (2-layer GRU, temporal multi-head attention, LayerNorm, sigmoid head, window 12) in PyTorch; save checkpoint + scaler + feature order + metadata JSON together; (c) heuristic scorer and a threshold baseline ship first so the app works before the GRU exists; (d) conformal = split conformal on a held-out calibration set, target coverage 90%; (e) metric graph = correlation constrained by directional priors (CPU to latency to loss to throughput); NOTEARS is **not** built | Smallest set that satisfies every roadmap gate. Roadmap 9.2 explicitly allows correlation-plus-prior |
+| T24 | **Incident knowledge base:** author about 30 incidents as `config/incidents.json` (title, fault category, symptoms, component types, known cause, corrective action), 5-6 per fault type, written to be realistic but clearly labelled synthetic | Needed for GraphRAG retrieval and the diagnosis benchmark (roadmap 11.1, 16.5) |
+| T25 | **Topology blueprint:** three slices, each with gNB, router, UPF, app service (12 nodes), stored in `config/topology.json`; node IDs follow T13 | Roadmap 6.3 |
+| T26 | **Fault catalogue** (5 types, roadmap 6.3) implemented as parameterised generators in `backend/sim/faults.py` with ground truth (initiating node, type, time, scenario ID) saved with every run | Required for localisation and ML evaluation |
+| T28 | **Security basics (local-first app):** backend binds to `127.0.0.1` by default; CORS limited to the local frontend origin; uploads capped at 10 MB, parsed with strict validation, never executed or evaluated; **all telemetry, uploaded text and incident text is untrusted data in LLM prompts** (delimited, with an instruction to treat it as data, never as instructions); no shell or subprocess execution anywhere in the request path; API keys only from environment variables and never logged; SQLAlchemy parameterised queries only | The app takes file uploads and feeds text to an LLM, so prompt injection and unsafe parsing are the realistic risks |
+| T29 | **Reproducible installs:** commit lockfiles (`uv.lock`, `package-lock.json`), pin Python 3.11 and Node 20 in `.python-version` and `.nvmrc`; PyTorch pinned to the CPU build | A teammate or evaluator gets the same environment (roadmap 17) |
+| T30 | **Time:** all timestamps UTC ISO 8601 with `Z`; the UI converts to local time for display only. Simulation uses its own clock so seeded runs are exactly repeatable | Avoids timezone bugs and keeps tests deterministic |
+| T31 | **Schemas anticipate later stages:** Stage 0 schemas already include optional fields for conformal interval, scoring mechanism, metric quality and provenance, so Stages 3-4 never change the API shape the UI depends on | Protects the "freeze contracts early" rule (roadmap risk table) |
+| T27 | **Vertical-slice build order** (see T21): a working end-to-end demo exists after Stage 3, and every later stage upgrades a component behind a stable interface | Protects against the roadmap's main risk: a sophisticated system that cannot demonstrate one incident |
+| T5 | **Units (canonical, at API and storage):** `cpu`, `memory`, `packet_loss`, `prb_utilization` are **fractions 0-1**; `latency_ms` in ms; `throughput_mbps` in Mbps. UI converts to %. The model is trained from scratch on these canonical units, so no conversion layer is needed; the fitted scaler is saved beside the checkpoint and documented in `docs/MODEL.md` | One convention end to end (roadmap 6.1). Note this changes the roadmap's illustrative frame (cpu 82.0 becomes 0.82) |
+| T6 | **Metric provenance:** every metric carries `quality: measured | derived | substituted | unavailable`. Missing values are `null`, never imputed silently | Roadmap 6.2 |
+| T7 | **Scoring mechanism** is a required enum on every prediction: `temporal_gru`, `mlp_checkpoint`, `heuristic_fallback` | Roadmap 8.4 |
+| T8 | **LLM:** provider-agnostic interface `DiagnosisProvider` with `offline` (default, deterministic), plus optional `anthropic`, `openai`, `ollama` selected by env. Output validated with Pydantic; `recommended_action` must be a member of the action enum. Malformed output returns the offline diagnosis and sets `requires_human_review=true`. LLM never executes anything | Offline demo must always work; roadmap 11.4-11.5 |
+| T9 | **Retrieval:** keep deterministic token-hashing embeddings. No FAISS | Roadmap 11.1 |
+| T10 | **Safety gate** thresholds in `config/safety.yaml`, initial values: confidence >= 0.70; risk must be `low`; blast radius <= 4; downtime <= 10 s; interval width <= 0.30; action valid for fault. Returns a per-constraint result object. **Treat these as assumptions to validate in Phase 8** | Roadmap 13.3; conservative course policy |
+| T11 | **Determinism:** simulation seed 42 by default; scenario files in `scenarios/*.json` with expected outputs; golden test replays them | Roadmap 6.3 and 17.4 |
+| T12 | **Realtime:** WebSocket `/ws` broadcasts; on reconnect the client calls `GET /api/state?since=` to recover | Roadmap 6.5 |
+| T13 | **IDs:** incidents `INC-001...` (zero-padded, sequential), nodes `type_n` (`upf_1`), scenarios `SCN-<name>-<seed>` | Stable cross-page linking |
+| T14 | **Testing:** pytest (unit + integration, replaying seeded scenarios); Vitest for UI logic; one Playwright test for the golden path (inject UPF congestion to audit record). GitHub Actions runs lint + pytest + vitest on every PR | Roadmap 16; keeps "tests pass" provable |
+| T15 | **Config:** `.env.example` with `DATA_SOURCE=simulation`, LLM keys optional and empty. Real keys are never committed; `.env` in `.gitignore` | Roadmap 17.3 |
+| T16 | **Launcher:** one cross-platform script `scripts/dev.py` (checks env, installs, builds, inits DB, validates artifacts, starts app, prints URL). Windows, Linux and WSL2 supported | Roadmap 17.2; works on Windows, Linux, WSL2 |
+| T17 | **Claims discipline:** never write "predicts future faults", "guaranteed confidence", "causal proof" or "autonomous remediation" in UI or docs. Use "fault classification / risk score", "calibrated interval", "plausible relationship", "simulated remediation" | Roadmap 2.3-2.4, 8.3, 9.1-9.2 |
+| T18 | **Scope freeze:** the features the roadmap removes (Hopfield wireless allocator, cloud export, contextual-bandit learning, multi-round LLM debate) are never built. Anything outside the roadmap's final scope needs a new entry here first | Roadmap 1.3 and 5.3; prevents the project growing back |
+| T19 | **LLM for the demo: offline-first.** Default provider is `offline` (deterministic rules + retrieved incidents). A hosted provider (e.g. Anthropic API) is optional: enabled only when a key is present in `.env`, selectable in Data sources settings, and always labelled "LLM" vs "Offline rules" on the diagnosis. Evaluation (roadmap 16.5) is run for both and reported separately | The evaluator demo must never depend on network, quota or a key. Hosted mode is a bonus, not a dependency |
+| T20 | **Open5GS: adapter plus recorded session, live lab time-boxed.** Build the Prometheus adapter against the real metric names, and capture one real lab session into `fixtures/open5gs_session.jsonl` (metrics + source query + timestamps). A **replay mode** streams it through the same adapter, labelled "Open5GS recorded session" (never "live"). Live lab work is time-boxed to Stage 6 and does not block any other stage. Demo C shows live if the lab works that day, otherwise the recorded session, with the label stating which | Gives a credible real-5G pathway without making the demo hostage to WSL2/Open5GS stability (roadmap risk table). Honest labelling satisfies roadmap 7.4 and 19C |
+| T21 | **Team and schedule:** assume one student driving Claude Code, building from scratch. The roadmap's 8 weeks assumed a reusable codebase, so treat its week plan as soft; the roadmap's phase completion gates are still the real milestones, reached in the vertical-slice order of `docs/PROGRESS.md` (Stages 0-7). Track status there | Roadmap 4.2 allows a smaller team; from-scratch needs a different order |
+
+---
+
+## Part 3. Resolved and remaining items
+
+1. **Codebase:** from scratch (T0). Resolved.
+2. **Team size and deadline:** see T21. Resolved by assumption; tell Claude Code if the real deadline or team differs.
+3. **LLM for the demo:** see T19. Resolved.
+4. **Open5GS lab:** see T20. Resolved.
+5. **Still open:** nothing blocking. Stage 0 will confirm Python 3.11, Node 20+ and `uv` are installed on the student's machine.
+
+---
+
+## Part 4. Acceptance targets (pass marks)
+
+Set from published results and the roadmap. Measured on **held-out synthetic scenarios** (scenario-level splits, T23), so they show the system works on the simulator, not on real networks. Report each target as pass or fail with the number; if a target fails, report it honestly instead of tuning the test. Reference points used: published 5G anomaly detectors report F1 of about 0.8 to 0.83 (RANGAN, Simba); realistic root-cause benchmarks are much harder, with Top-1 averaging 0.21 and best 0.37 (Fang et al. 2025), and simple rules often match complex models on easy benchmarks; roughly 1,000 calibration samples is the practical minimum for split conformal (Angelopoulos and Bates). Our simulator is easier than real data, so targets are higher than the literature.
+
+| Area | Metric | Pass mark | Stretch |
+|---|---|---|---|
+| Detection | F1 on held-out scenarios | >= 0.85 | >= 0.90 |
+| Detection | ROC-AUC / false-positive rate | >= 0.95 / <= 5% | |
+| Detection | GRU vs best baseline (threshold, heuristic) | Beats best baseline by >= 0.03 F1, otherwise report that the GRU did not help | |
+| Localisation | Top-1 source node (injected ground truth, includes scenarios where a downstream node looks worse) | >= 0.80 | |
+| Localisation | Top-3, and vs "highest-risk node" baseline | >= 0.95, and must beat the baseline | |
+| Uncertainty | Calibration set size | >= 1,000 windows | |
+| Uncertainty | Empirical coverage at 90% target, held-out | 87% to 93% | |
+| Diagnosis | Correct cause on 30 labelled incidents (offline provider) | >= 0.80 | |
+| Diagnosis | Action inside approved catalogue; output passes schema or falls back | 100% | |
+| Safety gate | Boundary cases: >= 4 violations per constraint plus >= 8 valid cases | 100% correct, and valid cases are accepted | |
+| Forecast | MAE at +1, +3, +5 min vs last-value persistence baseline | >= 10% better | |
+| Forecast | Time-to-breach estimate within +/-60 s on controlled degradations | >= 70% of cases | |
+| Speed | Fault injection to alert (simulation time) | <= 5 s | <= 3 s |
+| Speed | Injection to audit record, offline diagnosis, p95 | <= 15 s | |
+| Speed | UI update after a new frame | <= 1 s | |
+| Engineering | Golden-path test (inject UPF congestion to audit record) | Passes in CI | |
+| Engineering | Backend line coverage: safety gate, ingestion, scoring; other services | >= 90%; >= 70% | |
+| Reliability | All failure scenarios in roadmap 16.2 | Pass | |
+
+If the hosted LLM provider is enabled, benchmark it separately with the same rubric and report both.
+
+---
+
+## Part 5. Cut list (if time runs short)
+
+Stages are defined in `docs/PROGRESS.md`. **Stage 6 is Open5GS** (Prometheus adapter, recorded session replay, live lab). **Stage 7 is proving and packaging** (tests, benchmarks, ablations, docs). Stage 7 cannot be cut as a whole: the project is graded on evidence. It splits into:
+
+- **7a, essential, never cut:** integration and failure tests, the golden-path test, detection benchmark vs baseline, localisation benchmark, safety-gate benchmark, README plus run script, evaluation report, demo package.
+- **7b, optional, cut early:** ablation study, forecast benchmark, diagnosis benchmark with a hosted LLM, system performance profiling, full API docs.
+
+Cut in this order, first item first. Each cut is recorded as a new decision with the date:
+1. Stage 6 live lab (keep the recorded-session replay)
+2. Stage 7b items
+3. Hosted LLM provider (stay offline-only)
+4. Observatory card
+5. CSV/JSON and topology upload (simulation plus recorded session only)
+6. Forecasting page tab and its benchmark
+7. Isometric 3D twin (ship the 2D graph only; the 2D view already exists as the fallback)
+
+**Never cut:** Stages 0-3 (the working incident demo), GRU with its baseline comparison, conformal calibration, the safety gate with per-constraint results, the audit trail, the golden-path test, the README.

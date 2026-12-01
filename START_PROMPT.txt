@@ -1,0 +1,1 @@
+﻿Read CLAUDE.md, docs/DECISIONS.md, docs/PROGRESS.md and docs/NEXUS-5G-roadmap.pdf. We are building from scratch. Start Stage 0. Show me the plan first, then build it.
