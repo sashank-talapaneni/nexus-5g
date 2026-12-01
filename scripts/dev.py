@@ -55,7 +55,7 @@ def main() -> int:
         if not (FRONTEND / "node_modules").exists():
             subprocess.run([npm, "ci"], cwd=FRONTEND, check=True)
         procs.append(subprocess.Popen([npm, "run", "dev"], cwd=FRONTEND, env=env))
-        print("Frontend: http://127.0.0.1:5173")
+        print("Frontend: http://127.0.0.1:5173   (open this one; try ?incident=INC-001)")
     else:
         print("Frontend: not created yet (arrives in Stage 0B)")
 

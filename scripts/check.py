@@ -31,6 +31,11 @@ def main() -> int:
     if (FRONTEND / "package.json").exists():
         if not (FRONTEND / "node_modules").exists():
             results["npm ci"] = run("npm ci", ["npm", "ci"], FRONTEND)
+        # T3: regenerating the API types must not change the committed file.
+        gen = FRONTEND / "src" / "api" / "generated.ts"
+        before = gen.read_bytes() if gen.exists() else b""
+        ok = run("gen:api", ["npm", "run", "gen:api"], FRONTEND)
+        results["api types up to date"] = ok and gen.exists() and gen.read_bytes() == before
         for name in ("lint", "test", "build"):
             pkg = (FRONTEND / "package.json").read_text(encoding="utf-8")
             if f'"{name}"' in pkg:

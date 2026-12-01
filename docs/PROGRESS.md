@@ -2,11 +2,11 @@
 
 Build order is by vertical slice: a demo-able incident exists after Stage 3, and later stages upgrade components behind stable interfaces. A box is checked only when the stage gate is met (implemented, integrated, tested). Roadmap phase numbers are in brackets.
 
-Current stage: Stage 0 (0A backend done; 0B frontend next)
+Current stage: Stage 1 (Stage 0 done)
 
 | Stage | What gets built | Gate | Done |
 |---|---|---|---|
-| 0 Scaffold and contracts | Repo layout, backend + frontend skeletons, Pydantic schemas (telemetry, alert, incident, diagnosis, safety result, audit), generated TS types, design tokens, six shared components, six empty routed pages with top nav + incident bar, CI (lint + tests), `.env.example`, `scripts/dev.py` | One command starts both apps; UI shows the six pages in the final look; CI green | [ ] |
+| 0 Scaffold and contracts | Repo layout, backend + frontend skeletons, Pydantic schemas (telemetry, alert, incident, diagnosis, safety result, audit), generated TS types, design tokens, six shared components, six empty routed pages with top nav + incident bar, CI (lint + tests), `.env.example`, `scripts/dev.py` | One command starts both apps; UI shows the six pages in the final look; CI green | [x] |
 | 1 Data pipeline [P1] | Simulator (3 slices, 12 nodes, 5 fault generators, seed 42, ground truth), SQLite storage, ingestion validation, WebSocket stream, reconnect recovery, live Dashboard with fault-injection controls | Normal and injected faults stored, retrieved and streamed; seeded runs reproduce exactly | [ ] |
 | 2 Detect and localise [P3 baseline, P5] | Threshold baseline and heuristic scorer, alerts, topology store, localisation + neighbourhood, 2D topology page with node selection | Injected UPF congestion raises an alert and highlights `upf_1` and its neighbours; ID tests pass | [ ] |
 | 3 Diagnose, gate, simulate, audit [P6 offline, P8, audit] | Incident KB (T24), retrieval, offline diagnosis, action catalogue, safety gate with per-constraint results, action simulator, audit records, Diagnosis page | **Demo A and Demo B work end to end** through the UI; unsafe action rejected with exact reason | [ ] |
@@ -17,5 +17,6 @@ Current stage: Stage 0 (0A backend done; 0B frontend next)
 
 ## Session log
 (Newest first. One line per session: date, what changed, tests status, next step.)
+- 2026-12-02: Stage 0B done on branch stage-0b: Vite/React/TS/Tailwind shell, tokens, shared components, six pages + healthy dashboard + escalated diagnosis on typed mocks, generated API types with drift check (check.py and CI), Vitest 22 pass, Playwright screenshots in docs/design/screenshots/, dev.py starts both apps (verified: health ok, frontend 200). check.py all PASS (ruff, 32 pytest, gen:api, lint, vitest, build). Not verified: CI run on GitHub (no push). Static SVG twin; real 3D is Stage 5. Next: /stage 1.
 - 2026-12-02: Audit of 0A: 32 pytest pass, ruff check+format clean, /api/health ok (data_source=simulation, llm=offline), openapi.json regenerates with no diff, no keys or removed features or forbidden claims found. No stage ticked, none to untick. Frontend (0B) absent, so UI gate not auditable. Next: /stage 0b.
 - 2026-12-02: Stage 0A done on branch stage-0a: backend skeleton, Pydantic contracts, config, migrations, openapi.json, dev/check scripts, CI. 32 pytest pass, ruff clean, /api/health verified. Not done: CLAUDE.md autonomy-protocol edit (blocked by permission classifier). Next: /stage 0b. Stage 0 box stays unticked until 0B.

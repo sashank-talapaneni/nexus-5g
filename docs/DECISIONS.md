@@ -5,6 +5,8 @@ Source of truth for scope: `NEXUS-5G Implementation Blueprint v1.0` (the roadmap
 
 **T0. Greenfield build.** There is no parent codebase and nothing is cloned. Wherever the roadmap says "existing", "retain" or names NetOracle files, read it as the intended behaviour and build it fresh from scratch. Roadmap Phase 0 (baseline audit, scope reduction) does not apply; it is replaced by Stage 0 in `docs/PROGRESS.md`. Do not copy code from NetOracle.
 
+**T34. Stage 0B frontend choices.** (a) Tailwind v3 with the tokens as CSS variables; shared look (glass, dense, chips, tables) lives as component classes in `src/styles/index.css` so pages match the design source exactly. (b) Charts in Stage 0B are hand-drawn SVG to match the PDF; Recharts (T4) is introduced when live data arrives in Stage 1. (c) TypeScript pinned to 5.6 because openapi-typescript 7 crashes on TypeScript 7. (d) Selected incident: `?incident=` is the source of truth, mirrored in Zustand; nav links carry it. Mock incidents INC-001 (permitted) and INC-000 (escalated) cover both Diagnosis states. (e) Evidence strings use a `text|Source` convention until Stage 3 adds a typed source field to `Diagnosis`. | Keeps Stage 0B small and faithful to the PDF while staying behind the generated contract |
+
 ---
 
 ## Part 1. UI and design (locked)

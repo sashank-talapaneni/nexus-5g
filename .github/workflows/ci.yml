@@ -22,5 +22,12 @@ jobs:
         working-directory: backend
         run: uv sync --frozen
 
+      - name: Frontend install and API type drift check (T3)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run gen:api
+          git diff --exit-code src/api/generated.ts
+
       - name: Run all checks (ruff, pytest, frontend lint/test/build if present)
         run: python scripts/check.py
