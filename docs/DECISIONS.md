@@ -7,6 +7,8 @@ Source of truth for scope: `NEXUS-5G Implementation Blueprint v1.0` (the roadmap
 
 **T34. Stage 0B frontend choices.** (a) Tailwind v3 with the tokens as CSS variables; shared look (glass, dense, chips, tables) lives as component classes in `src/styles/index.css` so pages match the design source exactly. (b) Charts in Stage 0B are hand-drawn SVG to match the PDF; Recharts (T4) is introduced when live data arrives in Stage 1. (c) TypeScript pinned to 5.6 because openapi-typescript 7 crashes on TypeScript 7. (d) Selected incident: `?incident=` is the source of truth, mirrored in Zustand; nav links carry it. Mock incidents INC-001 (permitted) and INC-000 (escalated) cover both Diagnosis states. (e) Evidence strings use a `text|Source` convention until Stage 3 adds a typed source field to `Diagnosis`. | Keeps Stage 0B small and faithful to the PDF while staying behind the generated contract |
 
+**T35. No unmeasured numbers in the UI.** Until a benchmark or live source exists, the Audit page shows "n/a / Not measured" with the Part 4 target, and the layout carries a "sample values" notice while pages run on Stage 0 mocks. | Audit of Stage 0 found invented F1, coverage and latency figures presented as passed results (violates the honesty rules)
+
 ---
 
 ## Part 1. UI and design (locked)

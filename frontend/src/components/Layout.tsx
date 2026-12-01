@@ -119,6 +119,9 @@ export function Layout() {
       <div className="app-wrap" style={{ position: "relative", zIndex: 1, maxWidth: 1440, margin: "0 auto", padding: "22px 32px", display: "flex", flexDirection: "column", gap: 16 }}>
         <Header />
         <IncidentBar />
+        <div className="note" role="note" data-testid="sample-notice">
+          Sample values from the Stage 0 interface mock. No model, simulator run or benchmark is connected yet.
+        </div>
         <main style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <Outlet />
         </main>

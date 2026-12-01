@@ -122,6 +122,13 @@ describe("client-side tabs", () => {
     expect(screen.getByText("Incident history and decisions")).toBeInTheDocument();
   });
 
+  it("shows no invented benchmark results before Stage 7", () => {
+    renderAt("/audit");
+    expect(screen.getByTestId("sample-notice")).toBeInTheDocument();
+    expect(screen.getAllByText(/Not measured/).length).toBe(8);
+    expect(screen.queryByText("0.93")).toBeNull();
+  });
+
   it("topology: node selection and 2D toggle", async () => {
     const user = userEvent.setup();
     renderAt("/topology?incident=INC-001");

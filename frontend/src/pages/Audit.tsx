@@ -3,16 +3,16 @@ import { Chip, DenseCard, Tabs } from "../components/ui";
 
 type Tab = "offline" | "live";
 
-/** Presentation-only shapes: no backend schema exists yet for benchmarks (arrives in Stage 7). */
-const KPIS: [string, string, string][] = [
-  ["Detection F1", "0.93", "≥ 0.85"],
-  ["Localisation top-1", "0.86", "≥ 0.80"],
-  ["Interval coverage", "89.6%", "87 to 93%"],
-  ["Diagnosis accuracy", "0.83", "≥ 0.80"],
-  ["Safety cases correct", "24 of 24", "all"],
-  ["Forecast vs persistence", "17% better", "≥ 10%"],
-  ["Time to alert", "3.0 s", "≤ 5 s"],
-  ["Incident to audit", "9.4 s", "≤ 15 s"],
+/** Targets from DECISIONS.md Part 4. No benchmark has been run yet (Stage 7), so no result is shown. */
+const KPIS: [string, string][] = [
+  ["Detection F1", "≥ 0.85"],
+  ["Localisation top-1", "≥ 0.80"],
+  ["Interval coverage", "87 to 93%"],
+  ["Diagnosis accuracy", "≥ 0.80"],
+  ["Safety cases correct", "all"],
+  ["Forecast vs persistence", "≥ 10% better"],
+  ["Time to alert", "≤ 5 s"],
+  ["Incident to audit", "≤ 15 s"],
 ];
 
 interface Row { id: string; time: string; fault: string; node: string; mech: string; decision: "Permitted" | "Escalated"; reason: string }
@@ -29,42 +29,24 @@ function Offline() {
   return (
     <>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 12 }}>
-        {KPIS.map(([l, v, target]) => (
+        {KPIS.map(([l, target]) => (
           <DenseCard key={l}>
             <div className="sub">{l}</div>
             <div className="row between" style={{ alignItems: "baseline" }}>
-              <span className="big mono">{v}</span>
-              <Chip tone="teal">✓ Target {target}</Chip>
+              <span className="big mono">n/a</span>
+              <Chip tone="gray">Not measured · target {target}</Chip>
             </div>
           </DenseCard>
         ))}
       </div>
-      <div className="row" style={{ minHeight: 300 }}>
+      <div className="row" style={{ minHeight: 160 }}>
         <DenseCard className="f1">
-          <div className="row between"><span className="t">Ablation: detection F1</span><span className="sub">Held-out scenarios</span></div>
-          <svg viewBox="0 0 560 190" width="100%" style={{ marginTop: 8 }} role="img" aria-label="Detection F1 by scorer">
-            <g fontSize={12} fill="#cfc9f5">
-              {([["Threshold baseline", 0.71], ["Heuristic scorer", 0.79], ["Temporal GRU", 0.93]] as const).map(([name, v], i) => (
-                <g key={name}>
-                  <text x={0} y={38 + i * 54}>{name}</text>
-                  <rect x={150} y={22 + i * 54} width={v * 380} height={24} rx={8} fill={i === 2 ? "#8b5cf6" : "#5b5788"} />
-                  <text x={160 + v * 380} y={39 + i * 54} fill="#f1efff" fontFamily="JetBrains Mono, monospace">{v.toFixed(2)}</text>
-                </g>
-              ))}
-            </g>
-          </svg>
+          <div className="t">Ablation: detection F1</div>
+          <p className="note" style={{ marginTop: 8 }}>No benchmark has been run yet. Results from held-out scenarios appear here after Stage 7.</p>
         </DenseCard>
         <DenseCard className="f1">
           <div className="t">Safety gate benchmark</div>
-          <table className="tbl" style={{ marginTop: 4 }}>
-            <thead><tr><th>Constraint</th><th>Violation cases</th><th>Result</th></tr></thead>
-            <tbody>
-              {["Confidence", "Risk class", "Blast radius", "Downtime"].map((c) => (
-                <tr key={c}><td>{c}</td><td className="mono">4</td><td className="ok">✓ All rejected</td></tr>
-              ))}
-              <tr><td>Valid cases</td><td className="mono">8</td><td className="ok">✓ All permitted</td></tr>
-            </tbody>
-          </table>
+          <p className="note" style={{ marginTop: 8 }}>Not run yet. Planned: at least 4 violation cases per constraint and 8 valid cases.</p>
         </DenseCard>
       </div>
     </>
@@ -72,21 +54,21 @@ function Offline() {
 }
 
 function Live() {
-  const tiles: [string, string, string][] = [
-    ["Ingestion rate", "2.4", "frames per second"],
-    ["Fault-to-alert latency", "3.0", "s, last injection"],
-    ["WebSocket clients", "1", "connected"],
-    ["App CPU", "14", "% of one core"],
-    ["App memory", "212", "MB resident"],
-    ["Last frame age", "0.8", "s"],
+  const tiles: [string, string][] = [
+    ["Ingestion rate", "frames per second"],
+    ["Fault-to-alert latency", "s, last injection"],
+    ["WebSocket clients", "connected"],
+    ["App CPU", "% of one core"],
+    ["App memory", "MB resident"],
+    ["Last frame age", "s"],
   ];
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 12 }}>
-      {tiles.map(([l, v, u]) => (
+      {tiles.map(([l, u]) => (
         <DenseCard key={l}>
           <div className="sub">{l}</div>
-          <div className="big mono">{v}<span className="sub"> {u}</span></div>
-          <div className="note" style={{ marginTop: 6 }}>Live process statistics from this session. Not mixed with offline benchmarks.</div>
+          <div className="big mono">n/a<span className="sub"> {u}</span></div>
+          <div className="note" style={{ marginTop: 6 }}>Not connected yet. Live process statistics arrive with the data pipeline (Stage 1) and are never mixed with offline benchmarks.</div>
         </DenseCard>
       ))}
     </div>
