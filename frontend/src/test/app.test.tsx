@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -13,10 +14,12 @@ function Where() {
 
 function renderAt(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-      <Where />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+        <Where />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -28,7 +31,7 @@ beforeEach(() => {
 
 describe("pages render", () => {
   const cases: [string, RegExp][] = [
-    ["/?incident=INC-001", /UPF congestion/],
+    ["/", /All systems nominal/],
     ["/topology?incident=INC-001", /Network twin · 12 nodes/],
     ["/diagnosis?incident=INC-001", /Suspected UPF congestion on upf_1/],
     ["/intelligence?incident=INC-001", /Calibration active/],
@@ -88,13 +91,6 @@ describe("navigation and incident bar", () => {
   it("unknown incident id shows a clear message instead of crashing", () => {
     renderAt("/?incident=INC-999");
     expect(screen.getByRole("alert")).toHaveTextContent("Incident not found");
-  });
-
-  it("injecting a fault on the dashboard selects the incident", async () => {
-    const user = userEvent.setup();
-    renderAt("/");
-    await user.click(screen.getByRole("button", { name: "Inject fault" }));
-    expect(incidentBar()).toHaveTextContent("INC-001");
   });
 });
 

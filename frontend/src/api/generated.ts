@@ -21,6 +21,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sim/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sim Clear */
+        post: operations["sim_clear_api_sim_clear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sim/inject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sim Inject */
+        post: operations["sim_inject_api_sim_inject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sim/step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sim Step
+         * @description Advance the simulation now instead of waiting for the collector (demos and tests).
+         */
+        post: operations["sim_step_api_sim_step_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sources Status */
+        get: operations["get_sources_status_api_sources_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get State
+         * @description Latest data; with `since` only frames strictly after it (reconnect catch-up).
+         */
+        get: operations["get_state_api_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/telemetry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Telemetry */
+        get: operations["get_telemetry_api_telemetry_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/topology": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Topology */
+        get: operations["get_topology_api_topology_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -53,6 +178,17 @@ export interface components {
              * @constant
              */
             simulated: true;
+        };
+        /** AffectedNode */
+        AffectedNode: {
+            /** Delay S */
+            delay_s: number;
+            /** Factor */
+            factor: number;
+            /** Hops */
+            hops: number;
+            /** Node Id */
+            node_id: string;
         };
         /** Alert */
         Alert: {
@@ -117,6 +253,11 @@ export interface components {
          * @enum {string}
          */
         CalibrationStatus: "calibrated" | "unavailable";
+        /** ClearResponse */
+        ClearResponse: {
+            /** Cleared */
+            cleared: number;
+        };
         /** ConformalInterval */
         ConformalInterval: {
             /** Lower */
@@ -168,11 +309,37 @@ export interface components {
          * @enum {string}
          */
         DiagnosisProvider: "offline" | "llm";
+        /** EventMessage */
+        EventMessage: {
+            /**
+             * Cleared
+             * @default null
+             */
+            cleared: number | null;
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "fault_injected" | "faults_cleared";
+            /** @default null */
+            ground_truth: components["schemas"]["GroundTruth"] | null;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /**
+             * Type
+             * @default event
+             * @constant
+             */
+            type: "event";
+        };
         /**
          * FaultType
          * @enum {string}
          */
-        FaultType: "upf_congestion" | "router_overload" | "gnb_radio_degradation" | "app_service_overload" | "link_degradation";
+        FaultType: "congestion" | "cpu_overload" | "packet_loss" | "vnf_degradation" | "latency_spike";
         /** FeatureContribution */
         FeatureContribution: {
             /** Contribution */
@@ -230,6 +397,24 @@ export interface components {
             /** Projected Value */
             projected_value: number | null;
         };
+        /** FramesMessage */
+        FramesMessage: {
+            /** Frames */
+            frames: components["schemas"]["TelemetryFrame"][];
+            /** Seq */
+            seq: number;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /**
+             * Type
+             * @default frames
+             * @constant
+             */
+            type: "frames";
+        };
         /** GraphContext */
         GraphContext: {
             /** Affected Slices */
@@ -256,6 +441,57 @@ export interface components {
              */
             risk: number | null;
         };
+        /**
+         * GroundTruth
+         * @description What the simulator really did. Never shown as a detection result.
+         */
+        GroundTruth: {
+            /** Affected Nodes */
+            affected_nodes?: components["schemas"]["AffectedNode"][];
+            /**
+             * Cleared At
+             * @default null
+             */
+            cleared_at: string | null;
+            /**
+             * Downstream Gain
+             * @default 1
+             */
+            downstream_gain: number;
+            /** Duration S */
+            duration_s: number;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            fault_type: components["schemas"]["FaultType"];
+            /**
+             * Id
+             * @default null
+             */
+            id: number | null;
+            /**
+             * Injected At
+             * Format: date-time
+             */
+            injected_at: string;
+            /** Node Id */
+            node_id: string;
+            /** Scenario Id */
+            scenario_id: string;
+            /** Seed */
+            seed: number;
+            /** Severity */
+            severity: number;
+            /** Slice Id */
+            slice_id: string;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** Health */
         Health: {
             /** Data Source */
@@ -266,6 +502,25 @@ export interface components {
             status: string;
             /** Version */
             version: string;
+        };
+        /** HelloMessage */
+        HelloMessage: {
+            /**
+             * Latest Timestamp
+             * @default null
+             */
+            latest_timestamp: string | null;
+            /** Seq */
+            seq: number;
+            source: components["schemas"]["DataSource"];
+            /** Source Label */
+            source_label: string;
+            /**
+             * Type
+             * @default hello
+             * @constant
+             */
+            type: "hello";
         };
         /** Incident */
         Incident: {
@@ -313,6 +568,31 @@ export interface components {
          * @enum {string}
          */
         IncidentStatus: "open" | "diagnosed" | "simulated" | "escalated" | "closed";
+        /** InjectRequest */
+        InjectRequest: {
+            /**
+             * Downstream Gain
+             * @default 1
+             */
+            downstream_gain: number;
+            /**
+             * Duration S
+             * @default 300
+             */
+            duration_s: number;
+            fault_type: components["schemas"]["FaultType"];
+            /** Node Id */
+            node_id: string;
+            /**
+             * Severity
+             * @default 0.7
+             */
+            severity: number;
+        };
+        /** InjectResponse */
+        InjectResponse: {
+            ground_truth: components["schemas"]["GroundTruth"];
+        };
         /**
          * Mechanism
          * @description How a risk score was produced (T7). Shown beside every score.
@@ -419,6 +699,19 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** SimInfo */
+        SimInfo: {
+            /** Interval S */
+            interval_s: number;
+            /** Running */
+            running: boolean;
+            /** Seed */
+            seed: number;
+            /** Speed */
+            speed: number;
+            /** Tick */
+            tick: number;
+        };
         /** SimilarIncident */
         SimilarIncident: {
             /** Kb Id */
@@ -469,6 +762,46 @@ export interface components {
             last_frame_at: string | null;
             source: components["schemas"]["DataSource"];
         };
+        /** StateResponse */
+        StateResponse: {
+            /** Active Faults */
+            active_faults?: components["schemas"]["GroundTruth"][];
+            /**
+             * Fallback Active
+             * @default false
+             */
+            fallback_active: boolean;
+            /** Frames */
+            frames: components["schemas"]["TelemetryFrame"][];
+            /** Latest Timestamp */
+            latest_timestamp?: string | null;
+            /** Seq */
+            seq: number;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            sim?: components["schemas"]["SimInfo"] | null;
+            source: components["schemas"]["DataSource"];
+            /** Source Label */
+            source_label: string;
+        };
+        /** StepRequest */
+        StepRequest: {
+            /**
+             * Steps
+             * @default 1
+             */
+            steps: number;
+        };
+        /** StepResponse */
+        StepResponse: {
+            /** Latest Timestamp */
+            latest_timestamp?: string | null;
+            /** Steps */
+            steps: number;
+        };
         /** TelemetryFrame */
         TelemetryFrame: {
             /**
@@ -507,6 +840,52 @@ export interface components {
             packet_loss: components["schemas"]["Metric"];
             prb_utilization: components["schemas"]["Metric"];
             throughput_mbps: components["schemas"]["Metric"];
+        };
+        /** TelemetryResponse */
+        TelemetryResponse: {
+            /** Frames */
+            frames: components["schemas"]["TelemetryFrame"][];
+            /** Limit */
+            limit: number;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** Topology */
+        Topology: {
+            /** Edges */
+            edges: components["schemas"]["TopologyEdge"][];
+            /** Nodes */
+            nodes: components["schemas"]["TopologyNode"][];
+            /** Slices */
+            slices: string[];
+            /** Version */
+            version: number;
+        };
+        /** TopologyEdge */
+        TopologyEdge: {
+            /** Kind */
+            kind: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+        };
+        /** TopologyNode */
+        TopologyNode: {
+            /** Id */
+            id: string;
+            /** Slice Id */
+            slice_id: string;
+            type: components["schemas"]["NodeType"];
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
         };
         /** WindowInfo */
         WindowInfo: {
@@ -553,6 +932,200 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    sim_clear_api_sim_clear_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearResponse"];
+                };
+            };
+        };
+    };
+    sim_inject_api_sim_inject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InjectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InjectResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sim_step_api_sim_step_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StepRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sources_status_api_sources_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceStatus"][];
+                };
+            };
+        };
+    };
+    get_state_api_state_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_telemetry_api_telemetry_get: {
+        parameters: {
+            query?: {
+                /** @description Node id such as upf_1 */
+                node?: string | null;
+                /** @description Slice id such as eMBB */
+                slice?: string | null;
+                since?: string | null;
+                until?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelemetryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_topology_api_topology_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topology"];
                 };
             };
         };

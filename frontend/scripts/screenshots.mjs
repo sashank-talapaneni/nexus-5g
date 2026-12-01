@@ -1,4 +1,4 @@
-// Playwright screenshots of all six pages at 1440 x 1100 (Stage 0B).
+// Playwright screenshots of the five mock pages (the live Dashboard is captured by npm run e2e) at 1440 x 1100 (Stage 0B).
 // Usage: start the app (npm run dev), then: npm run screenshots
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
@@ -11,8 +11,6 @@ mkdirSync(out, { recursive: true });
 
 const inc = "?incident=INC-001";
 const shots = [
-  ["1-dashboard", `/${inc}`],
-  ["1b-dashboard-healthy", "/"],
   ["2-topology", `/topology${inc}`],
   ["3-diagnosis", `/diagnosis${inc}`],
   ["3b-diagnosis-escalated", "/diagnosis?incident=INC-000"],

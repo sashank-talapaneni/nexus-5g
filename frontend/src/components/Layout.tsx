@@ -1,5 +1,7 @@
 import { useEffect } from "react";
-import { NavLink, Outlet, useSearchParams } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useSearchParams } from "react-router-dom";
+import { useLive } from "../live/store";
+import { useLiveConnection } from "../live/useLive";
 import { elapsed, getIncident } from "../mocks";
 import { useUi } from "../store/ui";
 import { Chip, riskTone } from "./ui";
@@ -32,9 +34,11 @@ export function useIncidentId() {
   return { incidentId: fromUrl ?? null, select };
 }
 
-export const SOURCE_LABEL = "Simulation data";
 
 export function Header() {
+  const sourceLabel = useLive((s) => s.sourceLabel);
+  const fallback = useLive((s) => s.fallbackActive);
+  const link = useLive((s) => s.link);
   const { incidentId } = useIncidentId();
   const reduce = useUi((s) => s.reduceMotion);
   const setReduce = useUi((s) => s.setReduceMotion);
@@ -64,14 +68,18 @@ export function Header() {
         <input type="checkbox" checked={reduce} onChange={(e) => setReduce(e.target.checked)} />
         Reduce motion
       </label>
-      <span className="src-pill sim" style={{ marginLeft: 0 }} aria-label="Data source">
-        {SOURCE_LABEL}
+      <span className="sub" data-testid="link-status" role="status">
+        {link === "live" ? "Live" : link === "connecting" ? "Connecting..." : "Reconnecting..."}
+      </span>
+      <span className={`src-pill ${fallback ? "amber" : "sim"}`} style={{ marginLeft: 0 }} aria-label="Data source">
+        {sourceLabel}
       </span>
     </header>
   );
 }
 
 export function IncidentBar() {
+  const sourceLabel = useLive((s) => s.sourceLabel);
   const { incidentId, select } = useIncidentId();
   if (!incidentId) return null; // hidden when no incident is selected
   const inc = getIncident(incidentId);
@@ -96,7 +104,7 @@ export function IncidentBar() {
       {score != null && <Chip tone={riskTone(score)}>Risk {score.toFixed(2)}</Chip>}
       {inc.prediction && <Chip tone="vio" mono>{inc.prediction.mechanism}</Chip>}
       <span className="sub" style={{ marginLeft: "auto" }}>
-        {inc.slice_id} · open {elapsed(inc.opened_at)} · {SOURCE_LABEL}
+        {inc.slice_id} · open {elapsed(inc.opened_at)} · {sourceLabel}
       </span>
       <button className="btn2 sm" onClick={() => select(null)} aria-label="Clear incident">
         Clear
@@ -106,6 +114,8 @@ export function IncidentBar() {
 }
 
 export function Layout() {
+  useLiveConnection();
+  const onDashboard = useLocation().pathname === "/";
   return (
     <div style={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
       <div className="blobs" aria-hidden="true">
@@ -119,9 +129,11 @@ export function Layout() {
       <div className="app-wrap" style={{ position: "relative", zIndex: 1, maxWidth: 1440, margin: "0 auto", padding: "22px 32px", display: "flex", flexDirection: "column", gap: 16 }}>
         <Header />
         <IncidentBar />
-        <div className="note" role="note" data-testid="sample-notice">
-          Sample values from the Stage 0 interface mock. No model, simulator run or benchmark is connected yet.
-        </div>
+        {!onDashboard && (
+          <div className="note" role="note" data-testid="sample-notice">
+            Sample values from the Stage 0 interface mock. Only the Dashboard is connected to live simulation data so far.
+          </div>
+        )}
         <main style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <Outlet />
         </main>
