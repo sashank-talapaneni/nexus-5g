@@ -36,9 +36,12 @@ Explainable 5G fault intelligence and safety-gated remediation (simulated). Cour
 - Visual reference: `docs/design/NEXUS-5G-screens.pdf` (all six pages, locked, see DECISIONS.md 1.9). Pass marks are in DECISIONS.md Part 4; cut order in Part 5.
 
 ## Commands (fill in during Stage 0 and keep current)
-- Backend: TBD
-- Frontend: TBD
-- Tests: `uv run pytest`, `npm test`
+- Backend: `cd backend; uv run python -m app.main` (or `python scripts/dev.py` for everything); health at http://127.0.0.1:8000/api/health
+- Frontend: TBD (Stage 0B)
+- Tests: `cd backend; uv run pytest`, `npm test`; everything: `python scripts/check.py`
+- Lint: `cd backend; uv run ruff check`
+- DB migrations: `cd backend; uv run alembic upgrade head`
+- Refresh API schema: `cd backend; uv run python scripts/export_openapi.py`
 - Regenerate API types: `npm run gen:api`
 
 ## Done means

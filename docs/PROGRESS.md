@@ -2,7 +2,7 @@
 
 Build order is by vertical slice: a demo-able incident exists after Stage 3, and later stages upgrade components behind stable interfaces. A box is checked only when the stage gate is met (implemented, integrated, tested). Roadmap phase numbers are in brackets.
 
-Current stage: Stage 0
+Current stage: Stage 0 (0A backend done; 0B frontend next)
 
 | Stage | What gets built | Gate | Done |
 |---|---|---|---|
@@ -17,3 +17,4 @@ Current stage: Stage 0
 
 ## Session log
 (Newest first. One line per session: date, what changed, tests status, next step.)
+- 2026-12-02: Stage 0A done on branch stage-0a: backend skeleton, Pydantic contracts, config, migrations, openapi.json, dev/check scripts, CI. 32 pytest pass, ruff clean, /api/health verified. Not done: CLAUDE.md autonomy-protocol edit (blocked by permission classifier). Next: /stage 0b. Stage 0 box stays unticked until 0B.

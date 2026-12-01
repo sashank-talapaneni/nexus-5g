@@ -115,6 +115,9 @@ Where the PDF and this table disagree, the PDF wins for layout and this table wi
 | T20 | **Open5GS: adapter plus recorded session, live lab time-boxed.** Build the Prometheus adapter against the real metric names, and capture one real lab session into `fixtures/open5gs_session.jsonl` (metrics + source query + timestamps). A **replay mode** streams it through the same adapter, labelled "Open5GS recorded session" (never "live"). Live lab work is time-boxed to Stage 6 and does not block any other stage. Demo C shows live if the lab works that day, otherwise the recorded session, with the label stating which | Gives a credible real-5G pathway without making the demo hostage to WSL2/Open5GS stability (roadmap risk table). Honest labelling satisfies roadmap 7.4 and 19C |
 | T21 | **Team and schedule:** assume one student driving Claude Code, building from scratch. The roadmap's 8 weeks assumed a reusable codebase, so treat its week plan as soft; the roadmap's phase completion gates are still the real milestones, reached in the vertical-slice order of `docs/PROGRESS.md` (Stages 0-7). Track status there | Roadmap 4.2 allows a smaller team; from-scratch needs a different order |
 
+| T32 | **Backend project root is `backend/`** (pyproject, uv.lock, alembic.ini live there); run `uv` commands from `backend/`. `scripts/check.py` does this for you. Config files in `config/` are read only through `app/config_loader.py` | Keeps Python tooling self-contained while T1 keeps `config/` at repo root |
+| T33 | **Topology fabric:** the three routers form a full mesh (`router_1`-`router_2`-`router_3`), so a router fault reaches all three slices | Satisfies the shared-fabric requirement for multi-slice faults |
+
 ---
 
 ## Part 3. Resolved and remaining items
