@@ -16,3 +16,7 @@ vite.log
 dev.log
 
 .vscode/
+backend.log
+frontend.log
+*.sqlite-shm
+*.sqlite-wal
