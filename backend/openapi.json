@@ -1,0 +1,1347 @@
+{
+  "components": {
+    "schemas": {
+      "ActionName": {
+        "description": "The approved action catalogue. The LLM may only choose from these.",
+        "enum": [
+          "reroute_slice",
+          "scale_capacity",
+          "alternate_path",
+          "migrate_workload",
+          "low_latency_route"
+        ],
+        "title": "ActionName",
+        "type": "string"
+      },
+      "ActionSimulation": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ActionName"
+          },
+          "after": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "After",
+            "type": "object"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "before": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Before",
+            "type": "object"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "risk": {
+            "$ref": "#/components/schemas/RiskClass"
+          },
+          "simulated": {
+            "const": true,
+            "default": true,
+            "title": "Simulated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "incident_id",
+          "action",
+          "before",
+          "after",
+          "assumptions",
+          "risk"
+        ],
+        "title": "ActionSimulation",
+        "type": "object"
+      },
+      "Alert": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Incident Id"
+          },
+          "mechanism": {
+            "$ref": "#/components/schemas/Mechanism"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/AlertSeverity"
+          },
+          "slice_id": {
+            "title": "Slice Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "timestamp",
+          "node_id",
+          "slice_id",
+          "severity",
+          "score",
+          "mechanism",
+          "source",
+          "message"
+        ],
+        "title": "Alert",
+        "type": "object"
+      },
+      "AlertSeverity": {
+        "enum": [
+          "warning",
+          "fault"
+        ],
+        "title": "AlertSeverity",
+        "type": "string"
+      },
+      "AuditEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "details": {
+            "title": "Details",
+            "type": "object"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/AuditEventType"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Incident Id"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "timestamp",
+          "event_type",
+          "actor",
+          "summary"
+        ],
+        "title": "AuditEvent",
+        "type": "object"
+      },
+      "AuditEventType": {
+        "enum": [
+          "alert_raised",
+          "incident_opened",
+          "diagnosis_created",
+          "safety_evaluated",
+          "action_simulated",
+          "escalated_to_human",
+          "incident_closed"
+        ],
+        "title": "AuditEventType",
+        "type": "string"
+      },
+      "CalibrationStatus": {
+        "enum": [
+          "calibrated",
+          "unavailable"
+        ],
+        "title": "CalibrationStatus",
+        "type": "string"
+      },
+      "ConformalInterval": {
+        "additionalProperties": false,
+        "properties": {
+          "lower": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Lower",
+            "type": "number"
+          },
+          "target_coverage": {
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Target Coverage",
+            "type": "number"
+          },
+          "upper": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Upper",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lower",
+          "upper",
+          "target_coverage"
+        ],
+        "title": "ConformalInterval",
+        "type": "object"
+      },
+      "DataSource": {
+        "enum": [
+          "simulation",
+          "open5gs_live",
+          "open5gs_recorded",
+          "upload"
+        ],
+        "title": "DataSource",
+        "type": "string"
+      },
+      "Diagnosis": {
+        "additionalProperties": false,
+        "properties": {
+          "affected_node": {
+            "title": "Affected Node",
+            "type": "string"
+          },
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "confidence_label": {
+            "default": "confidence, not calibrated",
+            "title": "Confidence Label",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/DiagnosisProvider"
+          },
+          "recommended_action": {
+            "$ref": "#/components/schemas/ActionName"
+          },
+          "requires_human_review": {
+            "title": "Requires Human Review",
+            "type": "boolean"
+          },
+          "risk_classification": {
+            "$ref": "#/components/schemas/RiskClass"
+          },
+          "root_cause": {
+            "title": "Root Cause",
+            "type": "string"
+          },
+          "similar_incidents": {
+            "items": {
+              "$ref": "#/components/schemas/SimilarIncident"
+            },
+            "title": "Similar Incidents",
+            "type": "array"
+          },
+          "supporting_evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Supporting Evidence",
+            "type": "array"
+          },
+          "validation_notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Validation Notes",
+            "type": "array"
+          },
+          "validation_passed": {
+            "default": true,
+            "title": "Validation Passed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "incident_id",
+          "affected_node",
+          "root_cause",
+          "recommended_action",
+          "risk_classification",
+          "requires_human_review",
+          "provider",
+          "confidence"
+        ],
+        "title": "Diagnosis",
+        "type": "object"
+      },
+      "DiagnosisProvider": {
+        "enum": [
+          "offline",
+          "llm"
+        ],
+        "title": "DiagnosisProvider",
+        "type": "string"
+      },
+      "FaultType": {
+        "enum": [
+          "upf_congestion",
+          "router_overload",
+          "gnb_radio_degradation",
+          "app_service_overload",
+          "link_degradation"
+        ],
+        "title": "FaultType",
+        "type": "string"
+      },
+      "FeatureContribution": {
+        "additionalProperties": false,
+        "properties": {
+          "contribution": {
+            "title": "Contribution",
+            "type": "number"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Direction"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "contribution"
+        ],
+        "title": "FeatureContribution",
+        "type": "object"
+      },
+      "Forecast": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "breaches": {
+            "items": {
+              "$ref": "#/components/schemas/SlaBreach"
+            },
+            "title": "Breaches",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "label": {
+            "default": "Estimate",
+            "title": "Label",
+            "type": "string"
+          },
+          "method": {
+            "default": "trend extrapolation",
+            "title": "Method",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "unavailable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Unavailable Reason"
+          }
+        },
+        "required": [
+          "node_id",
+          "generated_at",
+          "available"
+        ],
+        "title": "Forecast",
+        "type": "object"
+      },
+      "ForecastPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "horizon_s": {
+            "minimum": 1,
+            "title": "Horizon S",
+            "type": "integer"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "projected_risk": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Projected Risk"
+          },
+          "projected_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected Value"
+          }
+        },
+        "required": [
+          "horizon_s",
+          "metric",
+          "projected_value"
+        ],
+        "title": "ForecastPoint",
+        "type": "object"
+      },
+      "GraphContext": {
+        "additionalProperties": false,
+        "properties": {
+          "affected_slices": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Affected Slices",
+            "type": "array"
+          },
+          "metric_relationships": {
+            "items": {
+              "$ref": "#/components/schemas/MetricRelationship"
+            },
+            "title": "Metric Relationships",
+            "type": "array"
+          },
+          "neighbours": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNeighbour"
+            },
+            "title": "Neighbours",
+            "type": "array"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id"
+        ],
+        "title": "GraphContext",
+        "type": "object"
+      },
+      "GraphNeighbour": {
+        "additionalProperties": false,
+        "properties": {
+          "hops": {
+            "minimum": 1,
+            "title": "Hops",
+            "type": "integer"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type": {
+            "$ref": "#/components/schemas/NodeType"
+          },
+          "relationship": {
+            "title": "Relationship",
+            "type": "string"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Risk"
+          }
+        },
+        "required": [
+          "node_id",
+          "node_type",
+          "relationship",
+          "hops"
+        ],
+        "title": "GraphNeighbour",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "data_source": {
+            "title": "Data Source",
+            "type": "string"
+          },
+          "llm_provider": {
+            "title": "Llm Provider",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "data_source",
+          "llm_provider"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "Incident": {
+        "additionalProperties": false,
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "audit": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            },
+            "title": "Audit",
+            "type": "array"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Closed At"
+          },
+          "diagnosis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Diagnosis"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "fault_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FaultType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "graph_context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphContext"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "prediction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Prediction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskClass"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "safety_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SafetyResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "simulation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActionSimulation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "slice_id": {
+            "title": "Slice Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "title",
+          "opened_at",
+          "node_id",
+          "slice_id",
+          "source"
+        ],
+        "title": "Incident",
+        "type": "object"
+      },
+      "IncidentStatus": {
+        "enum": [
+          "open",
+          "diagnosed",
+          "simulated",
+          "escalated",
+          "closed"
+        ],
+        "title": "IncidentStatus",
+        "type": "string"
+      },
+      "Mechanism": {
+        "description": "How a risk score was produced (T7). Shown beside every score.",
+        "enum": [
+          "temporal_gru",
+          "mlp_checkpoint",
+          "heuristic_fallback"
+        ],
+        "title": "Mechanism",
+        "type": "string"
+      },
+      "Metric": {
+        "additionalProperties": false,
+        "description": "One measurement. A null value must carry quality 'unavailable', never an invented number.",
+        "properties": {
+          "quality": {
+            "$ref": "#/components/schemas/MetricQuality"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value"
+          }
+        },
+        "required": [
+          "quality"
+        ],
+        "title": "Metric",
+        "type": "object"
+      },
+      "MetricQuality": {
+        "enum": [
+          "measured",
+          "derived",
+          "substituted",
+          "unavailable"
+        ],
+        "title": "MetricQuality",
+        "type": "string"
+      },
+      "MetricRelationship": {
+        "additionalProperties": false,
+        "properties": {
+          "cause_metric": {
+            "title": "Cause Metric",
+            "type": "string"
+          },
+          "effect_metric": {
+            "title": "Effect Metric",
+            "type": "string"
+          },
+          "note": {
+            "default": "plausible relationship",
+            "title": "Note",
+            "type": "string"
+          },
+          "strength": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Strength",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cause_metric",
+          "effect_metric",
+          "strength"
+        ],
+        "title": "MetricRelationship",
+        "type": "object"
+      },
+      "NodeType": {
+        "enum": [
+          "gnb",
+          "router",
+          "upf",
+          "app"
+        ],
+        "title": "NodeType",
+        "type": "string"
+      },
+      "Prediction": {
+        "additionalProperties": false,
+        "properties": {
+          "calibration_status": {
+            "$ref": "#/components/schemas/CalibrationStatus",
+            "default": "unavailable"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureContribution"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConformalInterval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "mechanism": {
+            "$ref": "#/components/schemas/Mechanism"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model Id"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "number"
+          },
+          "slice_id": {
+            "title": "Slice Id",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "node_id",
+          "slice_id",
+          "timestamp",
+          "score",
+          "mechanism"
+        ],
+        "title": "Prediction",
+        "type": "object"
+      },
+      "RiskClass": {
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "RiskClass",
+        "type": "string"
+      },
+      "SafetyCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Limit"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "limit",
+          "passed",
+          "reason"
+        ],
+        "title": "SafetyCheck",
+        "type": "object"
+      },
+      "SafetyDecision": {
+        "enum": [
+          "permitted",
+          "escalated"
+        ],
+        "title": "SafetyDecision",
+        "type": "string"
+      },
+      "SafetyResult": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ActionName"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/SafetyCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/SafetyDecision"
+          },
+          "failed_checks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failed Checks",
+            "type": "array"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_id",
+          "action",
+          "decision",
+          "checks",
+          "summary"
+        ],
+        "title": "SafetyResult",
+        "type": "object"
+      },
+      "SimilarIncident": {
+        "additionalProperties": false,
+        "properties": {
+          "kb_id": {
+            "title": "Kb Id",
+            "type": "string"
+          },
+          "match": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Match",
+            "type": "number"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kb_id",
+          "title",
+          "match"
+        ],
+        "title": "SimilarIncident",
+        "type": "object"
+      },
+      "SlaBreach": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "number"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "time_to_breach_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Time To Breach S"
+          }
+        },
+        "required": [
+          "metric",
+          "limit"
+        ],
+        "title": "SlaBreach",
+        "type": "object"
+      },
+      "SourceHealth": {
+        "enum": [
+          "ok",
+          "degraded",
+          "down",
+          "not_configured"
+        ],
+        "title": "SourceHealth",
+        "type": "string"
+      },
+      "SourceStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detail"
+          },
+          "fallback_active": {
+            "default": false,
+            "title": "Fallback Active",
+            "type": "boolean"
+          },
+          "health": {
+            "$ref": "#/components/schemas/SourceHealth"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_frame_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Frame At"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          }
+        },
+        "required": [
+          "source",
+          "label",
+          "health",
+          "active"
+        ],
+        "title": "SourceStatus",
+        "type": "object"
+      },
+      "TelemetryFrame": {
+        "additionalProperties": false,
+        "properties": {
+          "fault_label": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fault Label"
+          },
+          "fault_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FaultType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/TelemetryMetrics"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type": {
+            "$ref": "#/components/schemas/NodeType"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scenario Id"
+          },
+          "slice_id": {
+            "minLength": 1,
+            "title": "Slice Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timestamp",
+          "slice_id",
+          "node_id",
+          "node_type",
+          "source",
+          "metrics"
+        ],
+        "title": "TelemetryFrame",
+        "type": "object"
+      },
+      "TelemetryMetrics": {
+        "additionalProperties": false,
+        "description": "Canonical units: fractions 0-1 for cpu, memory, packet_loss, prb_utilization.",
+        "properties": {
+          "cpu": {
+            "$ref": "#/components/schemas/Metric"
+          },
+          "latency_ms": {
+            "$ref": "#/components/schemas/Metric"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/Metric"
+          },
+          "packet_loss": {
+            "$ref": "#/components/schemas/Metric"
+          },
+          "prb_utilization": {
+            "$ref": "#/components/schemas/Metric"
+          },
+          "throughput_mbps": {
+            "$ref": "#/components/schemas/Metric"
+          }
+        },
+        "required": [
+          "cpu",
+          "memory",
+          "packet_loss",
+          "prb_utilization",
+          "latency_ms",
+          "throughput_mbps"
+        ],
+        "title": "TelemetryMetrics",
+        "type": "object"
+      },
+      "WindowInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "length": {
+            "minimum": 1,
+            "title": "Length",
+            "type": "integer"
+          },
+          "sample_interval_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Interval S"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "length",
+          "start",
+          "end"
+        ],
+        "title": "WindowInfo",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "NEXUS-5G API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "system"
+        ]
+      }
+    }
+  }
+}

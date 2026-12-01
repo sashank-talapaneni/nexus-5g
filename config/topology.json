@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "slices": [
+    "eMBB",
+    "URLLC",
+    "mMTC"
+  ],
+  "nodes": [
+    {
+      "id": "gnb_1",
+      "type": "gnb",
+      "slice_id": "eMBB"
+    },
+    {
+      "id": "router_1",
+      "type": "router",
+      "slice_id": "eMBB"
+    },
+    {
+      "id": "upf_1",
+      "type": "upf",
+      "slice_id": "eMBB"
+    },
+    {
+      "id": "app_1",
+      "type": "app",
+      "slice_id": "eMBB"
+    },
+    {
+      "id": "gnb_2",
+      "type": "gnb",
+      "slice_id": "URLLC"
+    },
+    {
+      "id": "router_2",
+      "type": "router",
+      "slice_id": "URLLC"
+    },
+    {
+      "id": "upf_2",
+      "type": "upf",
+      "slice_id": "URLLC"
+    },
+    {
+      "id": "app_2",
+      "type": "app",
+      "slice_id": "URLLC"
+    },
+    {
+      "id": "gnb_3",
+      "type": "gnb",
+      "slice_id": "mMTC"
+    },
+    {
+      "id": "router_3",
+      "type": "router",
+      "slice_id": "mMTC"
+    },
+    {
+      "id": "upf_3",
+      "type": "upf",
+      "slice_id": "mMTC"
+    },
+    {
+      "id": "app_3",
+      "type": "app",
+      "slice_id": "mMTC"
+    }
+  ],
+  "edges": [
+    {
+      "source": "gnb_1",
+      "target": "router_1",
+      "kind": "access"
+    },
+    {
+      "source": "router_1",
+      "target": "upf_1",
+      "kind": "core"
+    },
+    {
+      "source": "upf_1",
+      "target": "app_1",
+      "kind": "service"
+    },
+    {
+      "source": "gnb_2",
+      "target": "router_2",
+      "kind": "access"
+    },
+    {
+      "source": "router_2",
+      "target": "upf_2",
+      "kind": "core"
+    },
+    {
+      "source": "upf_2",
+      "target": "app_2",
+      "kind": "service"
+    },
+    {
+      "source": "gnb_3",
+      "target": "router_3",
+      "kind": "access"
+    },
+    {
+      "source": "router_3",
+      "target": "upf_3",
+      "kind": "core"
+    },
+    {
+      "source": "upf_3",
+      "target": "app_3",
+      "kind": "service"
+    },
+    {
+      "source": "router_1",
+      "target": "router_2",
+      "kind": "router_fabric"
+    },
+    {
+      "source": "router_2",
+      "target": "router_3",
+      "kind": "router_fabric"
+    },
+    {
+      "source": "router_1",
+      "target": "router_3",
+      "kind": "router_fabric"
+    }
+  ]
+}

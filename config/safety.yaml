@@ -1,0 +1,7 @@
+# Safety gate thresholds (T10). Assumptions to validate in Stage 3 and 7.
+min_confidence: 0.70
+required_risk: low
+max_blast_radius: 4
+max_downtime_s: 10
+max_interval_width: 0.30
+require_action_valid_for_fault: true

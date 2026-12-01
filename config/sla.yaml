@@ -1,0 +1,14 @@
+# Per-slice SLA limits. Units follow T5: packet_loss and utilisation are fractions 0-1.
+slices:
+  eMBB:
+    max_latency_ms: 50
+    max_packet_loss: 0.02
+    max_utilization: 0.85
+  URLLC:
+    max_latency_ms: 10
+    max_packet_loss: 0.001
+    max_utilization: 0.70
+  mMTC:
+    max_latency_ms: 200
+    max_packet_loss: 0.05
+    max_utilization: 0.90

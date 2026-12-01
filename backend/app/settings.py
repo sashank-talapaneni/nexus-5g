@@ -1,0 +1,36 @@
+"""Settings loaded from environment variables (keys match .env.example, T15, T28)."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=REPO_ROOT / ".env", env_file_encoding="utf-8-sig", extra="ignore"
+    )
+
+    host: str = "127.0.0.1"  # T28: local only by default
+    port: int = 8000
+    data_source: Literal["simulation", "open5gs_live", "open5gs_recorded", "upload"] = "simulation"
+    sim_seed: int = 42
+    llm_provider: Literal["offline", "anthropic", "openai", "ollama"] = "offline"
+    anthropic_api_key: str = Field(default="", repr=False)
+    openai_api_key: str = Field(default="", repr=False)
+    ollama_url: str = ""
+    prometheus_url: str = "http://localhost:9090"
+
+    database_url: str = f"sqlite:///{(REPO_ROOT / 'backend' / 'nexus.sqlite').as_posix()}"
+    config_dir: Path = REPO_ROOT / "config"
+    frontend_origins: list[str] = ["http://127.0.0.1:5173", "http://localhost:5173"]
+    log_level: str = "INFO"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

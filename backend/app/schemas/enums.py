@@ -1,0 +1,107 @@
+"""Shared enums. These are part of the API contract (T31)."""
+
+from enum import StrEnum
+
+
+class MetricQuality(StrEnum):
+    MEASURED = "measured"
+    DERIVED = "derived"
+    SUBSTITUTED = "substituted"
+    UNAVAILABLE = "unavailable"
+
+
+class DataSource(StrEnum):
+    SIMULATION = "simulation"
+    OPEN5GS_LIVE = "open5gs_live"
+    OPEN5GS_RECORDED = "open5gs_recorded"
+    UPLOAD = "upload"
+
+
+class NodeType(StrEnum):
+    GNB = "gnb"
+    ROUTER = "router"
+    UPF = "upf"
+    APP = "app"
+
+
+class SliceId(StrEnum):
+    EMBB = "eMBB"
+    URLLC = "URLLC"
+    MMTC = "mMTC"
+
+
+class FaultType(StrEnum):
+    UPF_CONGESTION = "upf_congestion"
+    ROUTER_OVERLOAD = "router_overload"
+    GNB_RADIO_DEGRADATION = "gnb_radio_degradation"
+    APP_SERVICE_OVERLOAD = "app_service_overload"
+    LINK_DEGRADATION = "link_degradation"
+
+
+class ActionName(StrEnum):
+    """The approved action catalogue. The LLM may only choose from these."""
+
+    REROUTE_SLICE = "reroute_slice"
+    SCALE_CAPACITY = "scale_capacity"
+    ALTERNATE_PATH = "alternate_path"
+    MIGRATE_WORKLOAD = "migrate_workload"
+    LOW_LATENCY_ROUTE = "low_latency_route"
+
+
+class RiskClass(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class Mechanism(StrEnum):
+    """How a risk score was produced (T7). Shown beside every score."""
+
+    TEMPORAL_GRU = "temporal_gru"
+    MLP_CHECKPOINT = "mlp_checkpoint"
+    HEURISTIC_FALLBACK = "heuristic_fallback"
+
+
+class CalibrationStatus(StrEnum):
+    CALIBRATED = "calibrated"
+    UNAVAILABLE = "unavailable"
+
+
+class IncidentStatus(StrEnum):
+    OPEN = "open"
+    DIAGNOSED = "diagnosed"
+    SIMULATED = "simulated"
+    ESCALATED = "escalated"
+    CLOSED = "closed"
+
+
+class AlertSeverity(StrEnum):
+    WARNING = "warning"
+    FAULT = "fault"
+
+
+class DiagnosisProvider(StrEnum):
+    OFFLINE = "offline"
+    LLM = "llm"
+
+
+class SafetyDecision(StrEnum):
+    PERMITTED = "permitted"
+    ESCALATED = "escalated"
+
+
+class AuditEventType(StrEnum):
+    ALERT_RAISED = "alert_raised"
+    INCIDENT_OPENED = "incident_opened"
+    DIAGNOSIS_CREATED = "diagnosis_created"
+    SAFETY_EVALUATED = "safety_evaluated"
+    ACTION_SIMULATED = "action_simulated"
+    ESCALATED_TO_HUMAN = "escalated_to_human"
+    INCIDENT_CLOSED = "incident_closed"
+
+
+class SourceHealth(StrEnum):
+    OK = "ok"
+    DEGRADED = "degraded"
+    DOWN = "down"
+    NOT_CONFIGURED = "not_configured"
