@@ -46,3 +46,13 @@ Explainable 5G fault intelligence and safety-gated remediation (simulated). Cour
 
 ## Done means
 Reproduce an incident, explain every important decision the system makes, demonstrate a safe rejection, and back the results with evidence (roadmap section 23).
+
+## Autonomy and verification protocol (overrides any earlier instruction to wait for approval)
+- Never wait for my OK or ask questions. Write the plan to docs/plans/<stage>.md and build immediately. If something is undecided, choose the best option, record it as the next T<n> in docs/DECISIONS.md, and continue.
+- Environment: Windows 11, PowerShell, native Windows commands (`uv run`, `npm`).
+- First check `git log` and docs/PROGRESS.md and continue from there. Do not redo finished work.
+- Match docs/design/NEXUS-5G-screens.pdf for all UI and compare against it visually.
+- Prove it works: run tests, start the app, take Playwright screenshots for UI. Never claim something works unless you ran it. Never fake results.
+- Commit after each working milestone. Do not push. No secrets.
+- If low on context or at a usage limit, update docs/PROGRESS.md (done, in progress, next step, resume commands) and commit.
+- Finish with a report of at most 10 lines: what works, test numbers, not done, next prompt.
