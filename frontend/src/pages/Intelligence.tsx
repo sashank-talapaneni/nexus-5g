@@ -165,6 +165,56 @@ function ForecastCard({ f }: { f: Forecast }) {
   );
 }
 
+interface FcSet {
+  horizons: Record<string, { improvement_vs_persistence_pct: number }>;
+  time_to_breach?: { share_within_60s: number; within_60s: number; cases: number };
+}
+const signedPct = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)}%`;
+
+/** Offline, held-out forecast accuracy from results/forecast_eval.json (read through the benchmarks API). */
+function ForecastAccuracy() {
+  const q = useQuery({ queryKey: ["benchmarks"], queryFn: api.benchmarks });
+  const fc = (q.data?.forecast ?? {}) as { controlled?: FcSet; mixed?: FcSet };
+  const ok = q.data?.available && fc.controlled;
+  const ttb = fc.controlled?.time_to_breach;
+  return (
+    <div style={{ marginTop: 12 }} data-testid="forecast-accuracy">
+      <div className="t2" style={{ fontSize: 13 }}>Forecast accuracy against last-value persistence (offline, held-out)</div>
+      {!ok ? (
+        <div className="note">Forecast accuracy has not been measured. Run scripts/eval_forecast.py and scripts/run_benchmarks.py.</div>
+      ) : (
+        <>
+          <table className="tbl">
+            <thead><tr><th>Horizon</th><th>Gradual degradations</th><th>Abrupt faults</th><th>Target</th></tr></thead>
+            <tbody>
+              {([["60", "+1 min"], ["180", "+3 min"], ["300", "+5 min"]] as const).map(([h, label]) => (
+                <tr key={h}>
+                  <td>{label}</td>
+                  <td className="mono">{fc.controlled?.horizons[h] ? signedPct(fc.controlled.horizons[h].improvement_vs_persistence_pct) : "n/a"}</td>
+                  <td className="mono">{fc.mixed?.horizons[h] ? signedPct(fc.mixed.horizons[h].improvement_vs_persistence_pct) : "n/a"}</td>
+                  <td className="mono">≥ 10% on gradual</td>
+                </tr>
+              ))}
+              {ttb && (
+                <tr>
+                  <td>Time to breach within 60 s</td>
+                  <td className="mono">{(ttb.share_within_60s * 100).toFixed(0)}% ({ttb.within_60s}/{ttb.cases})</td>
+                  <td className="mono">n/a</td>
+                  <td className="mono">≥ 70% (missed)</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+          <div className="note" style={{ marginTop: 6 }}>
+            Error reduction against holding the last value. The trend helps on gradual degradations; on abrupt faults the
+            forecast is 1 to 2% worse than the baseline. The time-to-breach estimate runs late when a ramp curves near the limit.
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Provenance({ e, model }: { e: Explanation; model?: ModelInfo }) {
   const prov = useQuery({ queryKey: ["provenance", e.incident_id, e.generated_at], queryFn: () => api.provenance(e.incident_id), retry: false });
   const p = prov.data;
@@ -314,6 +364,7 @@ export default function Intelligence() {
           {e && tab === "forecast" && (
             <DataState status={forecast.isPending ? "loading" : forecast.isError ? "error" : "ready"} onRetry={() => void forecast.refetch()} minHeight={300}>
               {forecast.data && <ForecastCard f={forecast.data} />}
+              <ForecastAccuracy />
             </DataState>
           )}
           {e && tab === "provenance" && <Provenance e={e} model={model.data} />}

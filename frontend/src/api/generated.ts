@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/ablations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Ablations
+         * @description Ablation results (held-out scenarios only). Reads results/ablations.json.
+         */
+        get: operations["get_ablations_api_ablations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts": {
         parameters: {
             query?: never;
@@ -359,6 +379,26 @@ export interface paths {
          * @description Active versus shadow telemetry: composition, distributions, Jensen-Shannon divergence.
          */
         get: operations["get_observatory_api_observatory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Performance
+         * @description Repeated-run system performance and backend line coverage, from results/.
+         */
+        get: operations["get_performance_api_performance_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -827,16 +867,18 @@ export interface components {
         };
         /** BenchmarkReport */
         BenchmarkReport: {
-            /** Ablations */
-            ablations?: Record<string, never>;
             /** Available */
             available: boolean;
+            /** Calibration */
+            calibration?: Record<string, never>;
             /** Detection */
             detection?: Record<string, never>;
             /** Diagnosis */
             diagnosis?: Record<string, never>;
             /** Environment */
             environment?: Record<string, never>;
+            /** Forecast */
+            forecast?: Record<string, never>;
             /** Generated At */
             generated_at?: string | null;
             /** Localisation */
@@ -1935,6 +1977,25 @@ export interface components {
             score: number;
         };
         /**
+         * ResultFile
+         * @description A stored result file served as is (ablations.json, performance.json, coverage.json).
+         */
+        ResultFile: {
+            /** Available */
+            available: boolean;
+            /** Coverage */
+            coverage?: Record<string, never>;
+            /** Data */
+            data?: Record<string, never>;
+            /** Generated At */
+            generated_at?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
          * RiskClass
          * @enum {string}
          */
@@ -2326,6 +2387,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_ablations_api_ablations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultFile"];
+                };
+            };
+        };
+    };
     list_alerts_api_alerts_get: {
         parameters: {
             query?: {
@@ -2861,6 +2942,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Observatory"];
+                };
+            };
+        };
+    };
+    get_performance_api_performance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultFile"];
                 };
             };
         };

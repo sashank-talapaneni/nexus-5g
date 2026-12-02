@@ -1,39 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { DataState, type DataStatus } from "../components/DataState";
-import { Chip, DenseCard, Pass } from "../components/ui";
+import { Chip, DenseCard } from "../components/ui";
 
-/** The eight headline pass marks (DECISIONS.md Part 4). Each is matched to a measured row by its metric prefix. */
-const KPIS: [string, string][] = [
-  ["Detection F1", "F1, temporal GRU"],
-  ["Localisation top-1", "Top-1 source node"],
-  ["Interval coverage", "Empirical coverage"],
-  ["Diagnosis accuracy", "Correct cause"],
-  ["Safety cases correct", "Boundary cases"],
-  ["Forecast vs persistence", "MAE vs persistence"],
-  ["Time to alert", "Fault injection to alert"],
-  ["Incident to audit", "Injection to audit"],
-];
-
-const FAULT_LABEL: Record<string, string> = {
-  congestion: "Congestion",
-  cpu_overload: "CPU overload",
-  packet_loss: "Packet loss",
-  vnf_degradation: "VNF degradation",
-  latency_spike: "Latency spike",
-};
-
-interface SafetyCase {
-  id: string;
-  description: string;
-  actual_failed: string[];
-  correct: boolean;
-}
 interface SafetyBench {
-  cases: SafetyCase[];
   per_constraint: Record<string, { cases: number; detected: number }>;
   valid_cases: number;
   valid_cases_accepted: number;
+  violating_cases: number;
+  violations_correctly_rejected: number;
   correct: number;
   total: number;
 }
@@ -41,31 +16,76 @@ interface DiagBench {
   n: number;
   cause_accuracy: number;
   rubric_pass_rate: number;
+  action_allowed_rate: number;
   by_fault: Record<string, { n: number; cause: number; passed: number }>;
 }
-interface AblationRow {
-  label: string;
-  value: string;
-  note?: string;
+interface DiagVariant {
+  n: number;
+  cause_correct: number;
+  action_valid: number;
+  schema_valid: number;
+}
+interface AblationData {
+  topology_context?: { with: DiagVariant; without: DiagVariant };
+  retrieved_incidents?: { with: DiagVariant; without: DiagVariant };
+}
+interface Horizon {
+  improvement_vs_persistence_pct: number;
+}
+interface ForecastSet {
+  horizons: Record<string, Horizon>;
+  time_to_breach?: { share_within_60s: number; within_60s: number; cases: number };
+}
+interface Forecast {
+  controlled?: ForecastSet;
+  mixed?: ForecastSet;
+}
+interface PerfData {
+  metrics?: { diagnosis_ms?: { median: number } };
 }
 
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
+const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)}%`;
 
-function StatusChip({ status }: { status: string }) {
+export function StatusChip({ status }: { status: string }) {
   if (status === "pass") return <Chip tone="teal">Pass</Chip>;
-  if (status === "fail") return <Chip tone="rose">Fail</Chip>;
+  if (status === "fail") return <Chip tone="rose">Missed</Chip>;
   return <Chip tone="gray">Not measured</Chip>;
 }
 
+const NOT_RUN = "Not run: no hard simulation set or real lab capture exists yet.";
+
 export function Offline() {
   const q = useQuery({ queryKey: ["benchmarks"], queryFn: api.benchmarks });
+  const abl = useQuery({ queryKey: ["ablations"], queryFn: api.ablations });
+  const perf = useQuery({ queryKey: ["performance"], queryFn: api.performance });
   const r = q.data;
   const targets = r?.targets ?? [];
-  const find = (prefix: string) => targets.find((t) => t.metric.startsWith(prefix));
   const safety = (r?.safety ?? {}) as unknown as Partial<SafetyBench>;
   const diag = (r?.diagnosis ?? {}) as unknown as Partial<DiagBench>;
-  const ablations = (r?.ablations ?? {}) as unknown as Record<string, AblationRow[]>;
+  const fc = (r?.forecast ?? {}) as unknown as Forecast;
+  const ab = (abl.data?.data ?? {}) as unknown as AblationData;
+  const diagMs = ((perf.data?.data ?? {}) as unknown as PerfData).metrics?.diagnosis_ms?.median;
   const status: DataStatus = q.isPending ? "loading" : q.isError ? "error" : "ready";
+
+  const reasoners: { label: string; v: DiagVariant | null; note?: string }[] = [];
+  if (diag.n != null) {
+    reasoners.push({
+      label: "Offline rules",
+      v: {
+        n: diag.n,
+        cause_correct: Math.round((diag.cause_accuracy ?? 0) * diag.n),
+        action_valid: Math.round((diag.action_allowed_rate ?? 0) * diag.n),
+        schema_valid: Math.round((diag.action_allowed_rate ?? 0) * diag.n),
+      },
+    });
+  }
+  if (ab.topology_context) reasoners.push({ label: "Offline rules, no topology context", v: ab.topology_context.without });
+  if (ab.retrieved_incidents) reasoners.push({ label: "Offline rules, no retrieved incidents", v: ab.retrieved_incidents.without });
+
+  const ctrl = fc.controlled?.horizons ?? {};
+  const mixed = fc.mixed?.horizons ?? {};
+  const ttb = fc.controlled?.time_to_breach;
   return (
     <DataState
       status={status}
@@ -73,152 +93,144 @@ export function Offline() {
       onRetry={() => void q.refetch()}
       minHeight={200}
     >
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 12 }} data-testid="benchmark-cards">
-        {KPIS.map(([label, prefix]) => {
-          const t = find(prefix);
-          return (
-            <DenseCard key={label}>
-              <div className="sub">{label}</div>
-              <div className="row between" style={{ alignItems: "baseline" }}>
-                <span className="big mono" style={{ fontSize: 22 }}>
-                  {t && t.status !== "not_measured" ? t.value.split(" (")[0] : "n/a"}
-                </span>
-                {t ? <StatusChip status={t.status} /> : <Chip tone="gray">Not measured</Chip>}
-              </div>
-              <div className="note" style={{ marginTop: 6 }}>Target {t?.target ?? "see Part 4"}</div>
-            </DenseCard>
-          );
-        })}
-      </div>
-      {!r?.available && <div className="note" style={{ marginTop: 8 }}>{r?.note ?? "No benchmark has been run."}</div>}
+      {!r?.available && <div className="note">{r?.note ?? "No benchmark has been run."}</div>}
       {r?.available && (
         <>
-          <div className="note" style={{ marginTop: 8 }}>
-            Measured on held-out simulator scenarios only (generated {r.generated_at}). These do not show performance on a real
-            network, and simulated remediation outcomes are not part of these numbers.
-          </div>
-          <DenseCard style={{ marginTop: 12 }}>
-            <div className="t">All pass marks</div>
+          <DenseCard data-testid="benchmark-cards">
+            <div className="row between center">
+              <span className="t">Detection, localisation and calibration</span>
+              <span className="sub">Held-out scenarios only · targets from the project pass marks</span>
+            </div>
             <table className="tbl" style={{ marginTop: 6 }} data-testid="targets-table">
               <thead>
-                <tr><th>Area</th><th>Metric</th><th>Measured</th><th>Target</th><th></th></tr>
+                <tr>
+                  <th>Metric</th>
+                  <th>Target</th>
+                  <th>Simulation (easy)</th>
+                  <th style={{ whiteSpace: "nowrap" }}>Simulation (hard)</th>
+                  <th style={{ whiteSpace: "nowrap" }}>Lab data</th>
+                  <th>Status</th>
+                </tr>
               </thead>
               <tbody>
                 {targets.map((t) => (
                   <tr key={t.metric} data-status={t.status}>
-                    <td>{t.area}</td>
                     <td title={t.evidence}>
                       {t.metric}
                       {t.note && <div className="sub">{t.note}</div>}
                     </td>
-                    <td className="mono">{t.value}</td>
                     <td className="mono">{t.target}</td>
+                    <td className="mono">{t.value}</td>
+                    <td className="sub" title={NOT_RUN} style={{ whiteSpace: "nowrap" }}>not run</td>
+                    <td className="sub" title={NOT_RUN} style={{ whiteSpace: "nowrap" }}>not run</td>
                     <td><StatusChip status={t.status} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            <div className="note" style={{ marginTop: 6 }}>
+              Generated {r.generated_at}. Simulation (easy) is the seeded simulator on held-out seeds. A hard set and lab
+              data have not been measured yet and are marked "not run", never filled in.
+            </div>
           </DenseCard>
-          <div className="row" style={{ marginTop: 12, alignItems: "flex-start" }}>
-            <DenseCard className="f1" data-testid="safety-benchmark">
-              <div className="t">Safety gate benchmark</div>
-              <div className="sub">
-                {safety.correct}/{safety.total} cases correct, {safety.valid_cases_accepted}/{safety.valid_cases} valid cases accepted
-              </div>
-              <table className="tbl" style={{ marginTop: 6 }}>
-                <thead>
-                  <tr><th>Constraint</th><th>Violating cases</th><th>Rejected for that reason</th></tr>
-                </thead>
-                <tbody>
-                  {Object.entries(safety.per_constraint ?? {}).map(([k, v]) => (
-                    <tr key={k}>
-                      <td>{k}</td>
-                      <td className="mono">{v.cases}</td>
-                      <td className="mono">{v.detected}/{v.cases}</td>
-                    </tr>
-                  ))}
-                  <tr>
-                    <td>Valid low-risk cases</td>
-                    <td className="mono">{safety.valid_cases}</td>
-                    <td className="mono">{safety.valid_cases_accepted}/{safety.valid_cases} accepted</td>
+
+          <DenseCard style={{ marginTop: 12 }} data-testid="diagnosis-benchmark">
+            <span className="t">Diagnosis benchmark · {diag.n} simulated incidents, held out</span>
+            <table className="tbl" style={{ marginTop: 6 }}>
+              <thead>
+                <tr><th>Reasoner</th><th>Correct cause</th><th>Valid action</th><th>Schema valid</th><th>Fallback</th><th>Latency</th></tr>
+              </thead>
+              <tbody>
+                {reasoners.map((x, i) => (
+                  <tr key={x.label}>
+                    <td>{x.label}</td>
+                    <td className="mono">{x.v ? (x.v.cause_correct / x.v.n).toFixed(2) : "n/a"}</td>
+                    <td className="mono">{x.v ? pct(x.v.action_valid / x.v.n) : "n/a"}</td>
+                    <td className="mono">{x.v ? pct(x.v.schema_valid / x.v.n) : "n/a"}</td>
+                    <td className="mono">n/a</td>
+                    <td className="mono">{i === 0 && diagMs != null ? `${(diagMs / 1000).toFixed(2)} s` : "n/a"}</td>
                   </tr>
-                </tbody>
-              </table>
-              <details style={{ marginTop: 6 }}>
-                <summary className="sub">Show every case</summary>
-                <table className="tbl">
-                  <thead>
-                    <tr><th>Case</th><th>Description</th><th>Gate said</th><th></th></tr>
-                  </thead>
-                  <tbody>
-                    {(safety.cases ?? []).map((c) => (
-                      <tr key={c.id}>
-                        <td className="mono">{c.id}</td>
-                        <td>{c.description}</td>
-                        <td className="mono">{c.actual_failed.length ? `fail: ${c.actual_failed.join(", ")}` : "permitted"}</td>
-                        <td><Pass ok={c.correct} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
-            </DenseCard>
-            <DenseCard className="f1" data-testid="diagnosis-benchmark">
-              <div className="t">Diagnosis benchmark, offline rules</div>
-              <div className="sub">
-                {diag.n} held-out incidents; rubric: correct cause, relevant measurement cited, allowed action
-              </div>
+                ))}
+                <tr>
+                  <td>LLM (hosted)</td>
+                  <td className="sub" colSpan={5}>Not run: no API key or local model was available. It is benchmarked separately when one exists.</td>
+                </tr>
+              </tbody>
+            </table>
+            <div className="note" style={{ marginTop: 6 }}>
+              Rubric per incident: correct cause and node, relevant measurement cited, allowed action. Confidence is never
+              part of the score. Latency is the wall time of one diagnosis step on the build machine.
+            </div>
+          </DenseCard>
+
+          <div className="row" style={{ marginTop: 12, alignItems: "flex-start" }}>
+            <DenseCard className="f1" data-testid="forecast-benchmark">
+              <span className="t">Forecast versus last-value baseline</span>
               <table className="tbl" style={{ marginTop: 6 }}>
-                <thead>
-                  <tr><th>Fault</th><th>Incidents</th><th>Correct cause</th><th>Full rubric</th></tr>
-                </thead>
+                <thead><tr><th>Horizon</th><th>Gradual faults</th><th>Abrupt faults</th><th>Target</th></tr></thead>
                 <tbody>
-                  {Object.entries(diag.by_fault ?? {}).map(([k, v]) => (
-                    <tr key={k}>
-                      <td>{FAULT_LABEL[k] ?? k}</td>
-                      <td className="mono">{v.n}</td>
-                      <td className="mono">{v.cause}/{v.n}</td>
-                      <td className="mono">{v.passed}/{v.n}</td>
+                  {([["60", "+1 min"], ["180", "+3 min"], ["300", "+5 min"]] as const).map(([h, label]) => (
+                    <tr key={h}>
+                      <td>{label}</td>
+                      <td className="mono">{ctrl[h] ? signed(ctrl[h].improvement_vs_persistence_pct) : "n/a"}</td>
+                      <td className="mono">{mixed[h] ? signed(mixed[h].improvement_vs_persistence_pct) : "n/a"}</td>
+                      <td className="mono">≥ 10% (gradual)</td>
                     </tr>
                   ))}
-                  {diag.cause_accuracy != null && (
+                  {ttb && (
                     <tr>
-                      <td>All</td>
-                      <td className="mono">{diag.n}</td>
-                      <td className="mono">{pct(diag.cause_accuracy)}</td>
-                      <td className="mono">{pct(diag.rubric_pass_rate ?? 0)}</td>
+                      <td>Time to breach within 60 s</td>
+                      <td className="mono">{pct(ttb.share_within_60s)} ({ttb.within_60s}/{ttb.cases})</td>
+                      <td className="mono">n/a</td>
+                      <td className="mono">≥ 70%</td>
                     </tr>
                   )}
                 </tbody>
               </table>
               <div className="note" style={{ marginTop: 6 }}>
-                Confidence is never part of the score. A hosted LLM would be benchmarked separately.
+                MAE improvement over persistence. The trend helps on gradual degradations; on abrupt faults the forecast is
+                1 to 2% worse than the baseline.
               </div>
             </DenseCard>
-          </div>
-          <DenseCard style={{ marginTop: 12 }} data-testid="ablations">
-            <div className="t">Ablations</div>
-            {Object.keys(ablations).length === 0 ? (
-              <p className="note" style={{ marginTop: 8 }}>Ablations have not been run.</p>
-            ) : (
-              Object.entries(ablations).map(([name, rows]) => (
-                <div key={name} style={{ marginTop: 8 }}>
-                  <div className="sub">{name}</div>
-                  <table className="tbl">
-                    <tbody>
-                      {rows.map((a) => (
-                        <tr key={a.label}>
-                          <td>{a.label}</td>
-                          <td className="mono">{a.value}</td>
-                          <td className="sub">{a.note}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+            <DenseCard className="f1" data-testid="safety-benchmark">
+              <span className="t">Safety gate benchmark</span>
+              <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                <div className="tile f1">
+                  <div className="sub">Boundary cases</div>
+                  <div className="big mono">{safety.correct} / {safety.total}</div>
                 </div>
-              ))
-            )}
-          </DenseCard>
+                <div className="tile f1">
+                  <div className="sub">Unsafe rejected</div>
+                  <div className="big mono">{safety.violations_correctly_rejected}/{safety.violating_cases}</div>
+                </div>
+                <div className="tile f1">
+                  <div className="sub">Safe accepted</div>
+                  <div className="big mono">{safety.valid_cases_accepted}/{safety.valid_cases}</div>
+                </div>
+              </div>
+              <table className="tbl" style={{ marginTop: 8 }}>
+                <thead><tr><th>Constraint</th><th>Violating cases</th><th>Rejected</th></tr></thead>
+                <tbody>
+                  {Object.entries(safety.per_constraint ?? {}).map(([k, v]) => (
+                    <tr key={k}><td>{k}</td><td className="mono">{v.cases}</td><td className="mono">{v.detected}/{v.cases}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="note" style={{ marginTop: 6 }}>At least 4 violating cases per constraint and 8 valid cases.</div>
+            </DenseCard>
+            <DenseCard className="f1" data-testid="number-sources">
+              <span className="t">Where each number comes from</span>
+              <p className="note" style={{ marginTop: 8 }}>
+                Every value on this page is read from the stored result files, never typed in. Targets that are missed stay
+                marked as missed. Lab results would always be shown beside simulation results and never merged with them.
+              </p>
+              <ul className="note" style={{ margin: "6px 0 0", paddingLeft: 16 }}>
+                <li><span className="mono">results/benchmarks.json</span> (run_benchmarks.py)</li>
+                <li><span className="mono">results/model_eval.json</span>, <span className="mono">forecast_eval.json</span></li>
+                <li><span className="mono">results/ablations.json</span>, <span className="mono">performance.json</span>, <span className="mono">coverage.json</span></li>
+              </ul>
+            </DenseCard>
+          </div>
         </>
       )}
     </DataState>

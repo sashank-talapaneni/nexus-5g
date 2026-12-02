@@ -319,3 +319,14 @@ def test_bad_topologies_are_rejected(client):
 def test_uploads_listing_reports_limits(client):
     out = client.get("/api/uploads").json()
     assert out["max_bytes"] == 10 * 1024 * 1024 and "timestamp" in out["telemetry_columns"]
+
+
+def test_upload_message_uses_singular_and_plural(client):
+    assert uploads.plural(1, "node") == "1 node"
+    assert uploads.plural(2, "node") == "2 nodes"
+    assert uploads.plural(0, "edge") == "0 edges"
+    one = post(client, "telemetry", "one.csv", csv_rows(30, node="upf_1")).json()["message"]
+    assert "from 1 node as" in one and "1 nodes" not in one
+    both = csv_rows(30, node="gnb_2") + "".join(csv_rows(30, node="gnb_1").splitlines(True)[1:])
+    two = post(client, "telemetry", "two.csv", both).json()["message"]
+    assert "from 2 nodes as" in two

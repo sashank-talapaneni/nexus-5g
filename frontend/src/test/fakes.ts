@@ -340,6 +340,8 @@ export const benchmarksOf = (available = true) =>
         safety: {
           total: 3,
           correct: 3,
+          violating_cases: 2,
+          violations_correctly_rejected: 2,
           valid_cases: 1,
           valid_cases_accepted: 1,
           per_constraint: { Confidence: { cases: 4, detected: 4 }, "Blast radius": { cases: 4, detected: 4 } },
@@ -354,9 +356,100 @@ export const benchmarksOf = (available = true) =>
           rubric_pass_rate: 1,
           by_fault: { congestion: { n: 6, cause: 6, passed: 6 } },
         },
-        ablations: {},
+        forecast: {
+          controlled: {
+            horizons: {
+              "60": { improvement_vs_persistence_pct: 51.0 },
+              "180": { improvement_vs_persistence_pct: 36.9 },
+              "300": { improvement_vs_persistence_pct: 15.8 },
+            },
+            time_to_breach: { share_within_60s: 0.55, within_60s: 17, cases: 31 },
+          },
+          mixed: {
+            horizons: {
+              "60": { improvement_vs_persistence_pct: -0.8 },
+              "180": { improvement_vs_persistence_pct: -1.4 },
+              "300": { improvement_vs_persistence_pct: -1.9 },
+            },
+          },
+        },
+        calibration: {},
       }
-    : { available: false, note: "No benchmark has been run. Run scripts/run_benchmarks.py.", environment: {}, targets: [], detection: {}, localisation: {}, safety: {}, diagnosis: {}, ablations: {} };
+    : { available: false, note: "No benchmark has been run. Run scripts/run_benchmarks.py.", environment: {}, targets: [], detection: {}, localisation: {}, safety: {}, diagnosis: {}, forecast: {}, calibration: {} };
+
+const variant = (cause: number, conf: number, permitted: number) => ({
+  n: 30,
+  cause_correct: cause,
+  node_correct: cause,
+  fault_type_correct: 30,
+  action_valid: 30,
+  schema_valid: 30,
+  mean_confidence: conf,
+  permitted,
+  escalated: 30 - permitted,
+});
+
+export const ablationsOf = (available = true) =>
+  available
+    ? {
+        available: true,
+        generated_at: "2026-12-03T09:00:00+00:00",
+        note: "",
+        coverage: {},
+        data: {
+          generated_at: "2026-12-03T09:00:00+00:00",
+          scorer: {
+            seeds: [9001, 9002, 9003],
+            temporal_gru: { f1: 0.998 },
+            heuristic: { f1: 0.986 },
+            threshold: { f1: 0.747 },
+            verdict: "The GRU is +0.012 F1 against the best baseline, below the +0.03 pass mark.",
+          },
+          topology_context: { with: variant(30, 0.91, 13), without: variant(28, 0.79, 12), verdict: "Topology context helps: 30/30 correct causes with it, 28/30 without." },
+          retrieved_incidents: { with: variant(30, 0.91, 13), without: variant(30, 0.7, 4), verdict: "No accuracy benefit from Retrieved similar incidents on these 30 held-out incidents." },
+          diagnosis_cases: { n: 30, seeds: "9101-9130" },
+          safety_gate: {
+            safety_cases: { total: 40, violating: 26, valid: 14, unsafe_allowed_without_gate: 26, unsafe_blocked_with_gate: 26, valid_blocked_with_gate: 0 },
+            demo_b_style: { scenarios: 15, diagnosed: 15, unsafe_allowed_without_gate: 15, blocked_by_blast_radius: 15, permitted_with_gate: 0, escalated_with_gate: 15 },
+            note: "Without the gate every recommendation is executed.",
+          },
+        },
+      }
+    : { available: false, note: "ablations.json does not exist. Run scripts/run_ablations.py.", data: {}, coverage: {} };
+
+const stat = (median: number, p95: number) => ({ median, p95, runs: 7 });
+export const performanceOf = (available = true) =>
+  available
+    ? {
+        available: true,
+        generated_at: "2026-12-03T10:00:00+00:00",
+        note: "",
+        coverage: {
+          total: 92.5,
+          groups: {
+            safety: { percent: 100, statements: 100, target: 90, met: true },
+            scoring: { percent: 91.2, statements: 900, target: 90, met: true },
+          },
+        },
+        data: {
+          generated_at: "2026-12-03T10:00:00+00:00",
+          runs: 7,
+          environment: { machine: "Windows-10", cpu_logical: 22, ram_gb: 15.4, python: "3.11.18", torch: "2.5.1+cpu" },
+          mechanism: "temporal_gru",
+          metrics: {
+            ingestion_fps: stat(278.8, 322.8),
+            fault_to_alert_s: stat(0, 0),
+            diagnosis_ms: stat(10, 19),
+            injection_to_audit_s: stat(15, 15),
+            end_to_end_ms: stat(220, 390),
+            cpu_percent: stat(122, 143),
+            rss_mb: stat(388, 400),
+          },
+          notes: [],
+          ui_update_latency: { median_ms: 9.2, p95_ms: 13.1, max_ms: 16, runs: 60, target_ms: 1000, method: "x" },
+        },
+      }
+    : { available: false, note: "performance.json does not exist. Run scripts/run_performance.py.", data: {}, coverage: {} };
 
 type Routes = Partial<{
   state: StateResponse;
@@ -374,6 +467,8 @@ export function routes(r: Routes = {}) {
     if (path.startsWith("/api/sources/status")) return sourcesOf();
     if (path.startsWith("/api/monitoring")) return monitoringOf();
     if (path.startsWith("/api/benchmarks")) return benchmarksOf();
+    if (path.startsWith("/api/ablations")) return ablationsOf();
+    if (path.startsWith("/api/performance")) return performanceOf();
     if (path.startsWith("/api/metrics/availability")) return availabilityOf();
     if (path.startsWith("/api/observatory")) return observatoryOf();
     if (path.startsWith("/api/uploads")) return { uploads: [], max_bytes: 10485760, telemetry_columns: ["timestamp", "node_id"], topology_in_use: false };

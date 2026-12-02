@@ -1,0 +1,207 @@
+// Playwright test (Stage 7b): the whole demo story from docs/design/INTEGRATION_MAP.md in one run.
+//   Data sources -> Dashboard (inject UPF congestion, Demo A) -> Topology -> Diagnosis -> Intelligence ->
+//   Validation and audit; then Demo B (shared router fault, escalated); then Demo C (LLM unavailable).
+// Asserts: exactly six routes; the incident bar and its source label on every page; every Stage 7b element on
+// the page and tab the map names and nowhere else; existing elements still present; no horizontal overflow at
+// 1280 and 1440; no console errors; source and reasoner labels. Screenshots of every page and tab touched.
+// Usage: npm run e2e:demo   (PowerShell, from frontend/)
+import { chromium } from "playwright";
+import { join } from "node:path";
+import { mkdirSync } from "node:fs";
+import assert from "node:assert/strict";
+import { createHarness, shots } from "./harness.mjs";
+
+mkdirSync(shots, { recursive: true });
+const h = createHarness({ apiPort: 8016, webPort: 5188, speed: "10" });
+
+const ROUTES = [
+  ["Dashboard", "/"],
+  ["Topology and twin", "/topology"],
+  ["Diagnosis", "/diagnosis"],
+  ["Intelligence", "/intelligence"],
+  ["Data sources", "/sources"],
+  ["Validation and audit", "/audit"],
+];
+// Stage 7b elements and where the map puts them (page + tab). Nothing else may show them.
+const NEW_ELEMENTS = {
+  "targets-table": ["/audit", "Offline benchmarks"],
+  "diagnosis-benchmark": ["/audit", "Offline benchmarks"],
+  "forecast-benchmark": ["/audit", "Offline benchmarks"],
+  "safety-benchmark": ["/audit", "Offline benchmarks"],
+  "number-sources": ["/audit", "Offline benchmarks"],
+  "ablation-scorer": ["/audit", "Ablations"],
+  "ablation-topology": ["/audit", "Ablations"],
+  "ablation-retrieval": ["/audit", "Ablations"],
+  "ablation-gate": ["/audit", "Ablations"],
+  "performance-table": ["/audit", "Live monitoring"],
+  "coverage-card": ["/audit", "Live monitoring"],
+  "audit-table": ["/audit", "Incident audit"],
+};
+const PAGES = [
+  // [route, tab or null, label for screenshots, selectors of elements that exist today and must stay]
+  ["/", null, "dashboard", ['[data-testid="hero-title"]', '[data-testid="alerts-table"]', '[data-testid="telemetry-chart"]', 'text=Fault injection', 'text=nodes reporting']],
+  ["/topology", null, "topology", ['text=Network twin · 12 nodes']],
+  ["/diagnosis", null, "diagnosis", ['[data-testid="root-cause"]', '[data-testid="safety-gate"]', '[data-testid="evidence"]', '[data-testid="similar"]']],
+  ["/intelligence", "Uncertainty", "intelligence-uncertainty", []],
+  ["/intelligence", "Causal evidence", "intelligence-causal", []],
+  ["/intelligence", "Forecast", "intelligence-forecast", []],
+  ["/intelligence", "Provenance", "intelligence-provenance", []],
+  ["/sources", null, "sources", ['text=Metric availability']],
+  ["/audit", "Offline benchmarks", "audit-offline", []],
+  ["/audit", "Ablations", "audit-ablations", []],
+  ["/audit", "Live monitoring", "audit-live", ['[data-testid="live-monitoring"]']],
+  ["/audit", "Incident audit", "audit-incident", ['text=Incident history and decisions']],
+];
+
+let failed = false;
+const errors = [];
+try {
+  await h.startAll();
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1500 } });
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("pageerror", (e) => errors.push(String(e)));
+  const nav = (name) => page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name, exact: true }).click();
+  const inject = async (type, node) => {
+    await page.getByLabel("Fault type").selectOption(type);
+    await page.getByLabel("Node", { exact: true }).selectOption(node);
+    await page.getByLabel("Seconds").fill("600");
+    await page.getByRole("button", { name: "Inject fault" }).click();
+    await page.getByText(`Injected ${type} on ${node}.`).waitFor();
+  };
+  const settle = async () => {
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(500);
+  };
+
+  // ---- exactly six routes, in order, nothing floating ----
+  await page.goto(`${h.WEB}/sources`, { waitUntil: "domcontentloaded" });
+  const links = page.getByRole("navigation", { name: "Sections" }).getByRole("link");
+  assert.deepEqual(await links.allInnerTexts(), ROUTES.map((r) => r[0]), "exactly six sections");
+  const hrefs = (await links.evaluateAll((els) => els.map((e) => new URL(e.href).pathname)));
+  assert.deepEqual(hrefs, ROUTES.map((r) => r[1]), "exactly six routes");
+  await page.getByText("Metric availability").first().waitFor();
+  assert.match(await page.getByLabel("Data source").innerText(), /Simulation data/);
+  await page.getByText("12 of 12 nodes reporting").waitFor({ timeout: 1 }).catch(() => {});
+
+  // ---- Demo A: Data sources -> Dashboard (inject) -> bar follows -> Topology -> Diagnosis -> Intelligence -> Audit ----
+  await nav("Dashboard");
+  await page.getByText("12 of 12 nodes reporting").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(2500);
+  assert.equal(await page.getByTestId("incident-bar").count(), 0, "healthy: no incident bar");
+  await inject("congestion", "upf_1");
+  const bar = page.getByTestId("incident-bar");
+  await bar.waitFor({ timeout: 30000 });
+  await page.getByTestId("incident-progress").getByText(/Action simulated/).waitFor({ timeout: 40000 });
+  assert.match(await bar.innerText(), /INC-001/);
+
+  const checkPage = async (route, tab, label, mustHave, incident) => {
+    await page.goto(`${h.WEB}${route}?incident=${incident}`, { waitUntil: "domcontentloaded" });
+    if (tab) {
+      await page.getByRole("tab", { name: tab, exact: true }).click();
+    }
+    // the shared state: header label and incident bar persist and keep the source label
+    await page.getByTestId("incident-bar").waitFor({ timeout: 20000 });
+    assert.match(await page.getByLabel("Data source").innerText(), /Simulation data/, `${label}: source pill`);
+    assert.match(await page.getByTestId("incident-bar").innerText(), new RegExp(`${incident}[\\s\\S]*Simulation data`), `${label}: incident bar and its source label`);
+    for (const sel of mustHave) await page.locator(sel).first().waitFor({ timeout: 20000 });
+    if (route === "/audit" && tab === "Offline benchmarks") await page.getByTestId("targets-table").waitFor();
+    if (route === "/audit" && tab === "Ablations") await page.getByTestId("ablation-scorer").waitFor();
+    if (route === "/audit" && tab === "Live monitoring") await page.getByTestId("performance-table").waitFor();
+    if (route === "/audit" && tab === "Incident audit") await page.getByTestId("audit-table").waitFor();
+    await settle();
+    // each new element appears on its page and tab and nowhere else
+    for (const [id, [where, whereTab]] of Object.entries(NEW_ELEMENTS)) {
+      const n = await page.getByTestId(id).count();
+      const should = route === where && tab === whereTab;
+      assert.equal(n > 0, should, `${id} ${should ? "must be" : "must not be"} on ${route}${tab ? ` / ${tab}` : ""} (found ${n})`);
+    }
+    assert.equal(await page.getByRole("navigation", { name: "Sections" }).getByRole("link").count(), 6);
+    await page.screenshot({ path: join(shots, `stage7b-${label}.png`), fullPage: true });
+  };
+
+  // walk the story in order for Demo A
+  for (const [route, tab, label, must] of PAGES) {
+    await checkPage(route, tab, label, must, "INC-001");
+  }
+  // Diagnosis and audit carry the reasoner label and the simulated outcome
+  await page.goto(`${h.WEB}/diagnosis?incident=INC-001`, { waitUntil: "domcontentloaded" });
+  await page.getByTestId("diagnosis-page").waitFor();
+  assert.equal(await page.getByTestId("diagnosis-page").getAttribute("data-decision"), "permitted");
+  await page.getByText("Offline rules").first().waitFor();
+  await page.getByTestId("outcome").getByText("Simulated, not a real change").waitFor();
+  await page.goto(`${h.WEB}/audit?incident=INC-001`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("tab", { name: "Incident audit" }).click();
+  const rowA = page.getByTestId("audit-table").locator('tr[data-incident="INC-001"]');
+  await rowA.getByText("Permitted", { exact: true }).waitFor();
+  await rowA.getByText("Offline rules").waitFor();
+  await rowA.getByText("Simulation", { exact: true }).waitFor();
+  const decA = (await h.json("/api/audit/decisions?incident=INC-001")).decisions;
+  assert.equal(decA.length, 1);
+  assert.equal(decA[0].decision, "permitted");
+  assert.equal(decA[0].simulation?.simulated, true);
+
+  // ---- Demo B: shared router fault -> escalated, failing check named, audit entry ----
+  await nav("Dashboard");
+  await page.getByRole("button", { name: "Clear faults" }).click();
+  await page.getByTestId("incident-bar").getByText("Resolved").waitFor({ timeout: 30000 });
+  await inject("congestion", "router_1");
+  await page.waitForFunction(() => document.querySelector('[data-testid="incident-bar"]')?.textContent?.includes("INC-002"), undefined, { timeout: 30000 });
+  await page.getByTestId("incident-progress").getByText("Escalated to human review").waitFor({ timeout: 40000 });
+  await nav("Diagnosis");
+  await page.getByTestId("escalation-reason").waitFor();
+  assert.match(await page.getByTestId("escalation-reason").innerText(), /Blast radius 9 exceeds 4/);
+  assert.equal(await page.getByTestId("outcome").count(), 0);
+  await settle();
+  await page.screenshot({ path: join(shots, "stage7b-demo-b-diagnosis.png"), fullPage: true });
+  await checkPage("/audit", "Incident audit", "audit-incident-demo-b", [], "INC-002");
+  const rowB = page.getByTestId("audit-table").locator('tr[data-incident="INC-002"]');
+  await rowB.getByText("Escalated", { exact: true }).waitFor();
+  assert.match(await rowB.innerText(), /Blast radius 9 exceeds 4/);
+  assert.equal((await h.json("/api/audit/decisions")).decisions.length, 2);
+
+  // ---- Demo C: the LLM is unavailable. No key or local model is configured in this build, so the
+  //      hosted providers refuse to be selected and every diagnosis keeps the "Offline rules" label.
+  const llm = await h.json("/api/llm");
+  assert.equal(llm.selected, "offline");
+  assert.ok(llm.options.filter((o) => o.name !== "offline").every((o) => o.enabled === false), "no hosted provider enabled");
+  const refused = await fetch(`${h.API}/api/llm/select`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: "anthropic" }) });
+  assert.equal(refused.status, 409, "selecting an unavailable LLM is refused");
+  await page.goto(`${h.WEB}/diagnosis?incident=INC-001`, { waitUntil: "domcontentloaded" });
+  await page.getByText("Offline rules").first().waitFor();
+  assert.equal(await page.getByText("LLM:").count(), 0, "no LLM label when no LLM ran");
+
+  // ---- existing elements stay, no horizontal overflow at 1280 and 1440, no stacked or floating panels ----
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 1300 });
+    for (const [route, tab, label, must] of PAGES) {
+      await page.goto(`${h.WEB}${route}?incident=INC-001`, { waitUntil: "domcontentloaded" });
+      if (tab) await page.getByRole("tab", { name: tab, exact: true }).click();
+      await page.getByTestId("incident-bar").waitFor({ timeout: 20000 });
+      for (const sel of must) await page.locator(sel).first().waitFor({ timeout: 20000 });
+      await settle();
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.ok(over <= 0, `${label} at ${width}px overflows horizontally by ${over}px`);
+      const floating = await page.evaluate(() =>
+        [...document.querySelectorAll("body *")]
+          .filter((e) => ["fixed", "sticky"].includes(getComputedStyle(e).position) && !e.closest("header,nav,[data-testid=incident-bar],thead") && !e.matches(".blobs, th"))
+          .map((e) => `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 40)}`),
+      );
+      assert.deepEqual(floating, [], `${label} at ${width}px has floating elements`);
+    }
+  }
+
+  assert.deepEqual(
+    errors.filter((e) => !/favicon|WebSocket connection|Failed to load resource|ERR_CONNECTION|status of 4\d\d/.test(e)),
+    [],
+    "browser console errors",
+  );
+  console.log(`PASS: demo story ran end to end (Demo A permitted and simulated, Demo B escalated on blast radius, Demo C offline label); 6 routes; ${PAGES.length} page/tab views checked at 1280 and 1440 with no overflow; screenshots stage7b-*.png`);
+  await browser.close();
+} catch (e) {
+  failed = true;
+  console.error("FAIL:", e);
+} finally {
+  h.stopAll();
+}
+process.exit(failed ? 1 : 0);

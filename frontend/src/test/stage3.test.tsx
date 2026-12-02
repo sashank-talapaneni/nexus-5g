@@ -206,12 +206,20 @@ describe("incident progress", () => {
   });
 });
 
+async function openAuditTab() {
+  await userEvent.setup().click(await screen.findByRole("tab", { name: "Incident audit" }));
+}
+async function openAudit() {
+  await openAuditTab();
+  return screen.findByTestId("audit-table");
+}
+
 describe("Audit page", () => {
   const decisions = [decision({ id: "AUD-0002", incident_id: "INC-002" }), decision({ id: "AUD-0001", incident_id: "INC-001" })];
 
   it("lists stored decisions with label, decision and reason", async () => {
     renderAt("/audit", { decisions, incidents: [demoA, demoB] });
-    const table = await screen.findByTestId("audit-table");
+    const table = await openAudit();
     const rows = table.querySelectorAll("tbody tr");
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveAttribute("data-incident", "INC-002");
@@ -225,7 +233,7 @@ describe("Audit page", () => {
   it("filters by decision", async () => {
     const user = userEvent.setup();
     renderAt("/audit", { decisions, incidents: [demoA, demoB] });
-    const table = await screen.findByTestId("audit-table");
+    const table = await openAudit();
     await user.selectOptions(screen.getByLabelText("Filter by decision"), "escalated");
     expect(table.querySelectorAll("tbody tr")).toHaveLength(1);
     expect(table.querySelector("tbody tr")).toHaveAttribute("data-incident", "INC-002");
@@ -233,7 +241,7 @@ describe("Audit page", () => {
 
   it("shows pending incidents that have no decision yet", async () => {
     renderAt("/audit", { decisions: [], incidents: [pending] });
-    const table = await screen.findByTestId("audit-table");
+    const table = await openAudit();
     expect(table.querySelector("tbody tr")).toHaveAttribute("data-decision", "pending");
     expect(table).toHaveTextContent("Waiting for the diagnosis");
   });
@@ -248,6 +256,7 @@ describe("Audit page", () => {
 
   it("empty state is one sentence", async () => {
     renderAt("/audit");
+    await openAuditTab();
     expect(await screen.findByText(/No incidents yet/)).toBeInTheDocument();
   });
 
@@ -257,7 +266,7 @@ describe("Audit page", () => {
     vi.stubGlobal("URL", { ...URL, createObjectURL: (b: Blob) => (created.push(b), "blob:x"), revokeObjectURL: () => {} });
     const exp = { exported_at: "2026-01-01T00:00:00Z", source_label: "Simulation data", decisions, events: [] };
     const fetchMock = renderAst(exp);
-    await screen.findByTestId("audit-table");
+    await openAudit();
     await user.click(screen.getByRole("button", { name: "Export JSON" }));
     await waitFor(() => expect(created).toHaveLength(1));
     expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith("/api/audit/export"))).toBe(true);
@@ -270,6 +279,7 @@ describe("Audit page", () => {
 
   it("error state says what happened and offers a retry", async () => {
     renderAt("/audit", {}, (url) => (url.includes("/api/audit/decisions") ? new Response("{}", { status: 500 }) : undefined));
+    await openAuditTab();
     expect(await screen.findByText(/audit trail could not be loaded/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });

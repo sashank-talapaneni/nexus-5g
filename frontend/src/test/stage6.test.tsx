@@ -68,6 +68,7 @@ describe("Audit source column", () => {
   it("names the source each decision used", async () => {
     installNetwork(routes({ decisions: [], incidents: [incidentOf({ source: "open5gs_recorded" })] }));
     renderAt("/audit");
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "Incident audit" }));
     const table = await screen.findByTestId("audit-table");
     expect(table).toHaveTextContent("Source");
     expect(table).toHaveTextContent("Open5GS recorded");

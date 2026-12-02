@@ -73,6 +73,9 @@ running backend.
 python scripts/check.py                  # ruff, pytest, API type drift, lint, vitest, build
 cd frontend; npm run e2e:lifecycle       # Demo A and B in a real browser (also: e2e, e2e:follow, e2e:open5gs, e2e:validation)
 cd backend; uv run python ../scripts/run_benchmarks.py --with-tests   # writes results/benchmarks.json
+cd backend; uv run python ../scripts/run_ablations.py                 # results/ablations.json
+cd frontend; npm run e2e:demo                                         # the whole demo story across all six pages
+powershell -File scripts\clean_clone_test.ps1                         # fresh clone, README steps only, Demo A (commit first)
 ```
 
 Results, method and limits: [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md). Every item of the

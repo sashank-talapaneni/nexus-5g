@@ -1,0 +1,591 @@
+{
+  "total": 96.3,
+  "groups": {
+    "ingestion": {
+      "percent": 94.4,
+      "statements": 698,
+      "target": 90,
+      "met": true
+    },
+    "rest": {
+      "percent": 97.1,
+      "statements": 3332,
+      "target": 70,
+      "met": true
+    },
+    "safety": {
+      "percent": 100.0,
+      "statements": 72,
+      "target": 90,
+      "met": true
+    },
+    "scoring": {
+      "percent": 95.4,
+      "statements": 1575,
+      "target": 90,
+      "met": true
+    }
+  },
+  "files": [
+    {
+      "group": "ingestion",
+      "file": "app/uploads.py",
+      "percent": 89.8,
+      "statements": 284,
+      "missing": 29
+    },
+    {
+      "group": "ingestion",
+      "file": "app/ingest/validator.py",
+      "percent": 95.2,
+      "statements": 105,
+      "missing": 5
+    },
+    {
+      "group": "ingestion",
+      "file": "app/ingest/open5gs.py",
+      "percent": 97.8,
+      "statements": 225,
+      "missing": 5
+    },
+    {
+      "group": "ingestion",
+      "file": "app/ingest/__init__.py",
+      "percent": 100.0,
+      "statements": 4,
+      "missing": 0
+    },
+    {
+      "group": "ingestion",
+      "file": "app/ingest/adapters.py",
+      "percent": 100.0,
+      "statements": 13,
+      "missing": 0
+    },
+    {
+      "group": "ingestion",
+      "file": "app/ingest/service.py",
+      "percent": 100.0,
+      "statements": 67,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/db.py",
+      "percent": 71.4,
+      "statements": 28,
+      "missing": 8
+    },
+    {
+      "group": "rest",
+      "file": "app/provenance.py",
+      "percent": 89.3,
+      "statements": 56,
+      "missing": 6
+    },
+    {
+      "group": "rest",
+      "file": "app/demo.py",
+      "percent": 90.8,
+      "statements": 65,
+      "missing": 6
+    },
+    {
+      "group": "rest",
+      "file": "app/main.py",
+      "percent": 90.9,
+      "statements": 44,
+      "missing": 4
+    },
+    {
+      "group": "rest",
+      "file": "app/api.py",
+      "percent": 93.2,
+      "statements": 338,
+      "missing": 23
+    },
+    {
+      "group": "rest",
+      "file": "app/sim/clock.py",
+      "percent": 93.3,
+      "statements": 15,
+      "missing": 1
+    },
+    {
+      "group": "rest",
+      "file": "app/observatory.py",
+      "percent": 93.5,
+      "statements": 93,
+      "missing": 6
+    },
+    {
+      "group": "rest",
+      "file": "app/diagnosis/llm.py",
+      "percent": 94.7,
+      "statements": 114,
+      "missing": 6
+    },
+    {
+      "group": "rest",
+      "file": "app/config_loader.py",
+      "percent": 95.6,
+      "statements": 160,
+      "missing": 7
+    },
+    {
+      "group": "rest",
+      "file": "app/collector.py",
+      "percent": 96.0,
+      "statements": 50,
+      "missing": 2
+    },
+    {
+      "group": "rest",
+      "file": "app/monitoring.py",
+      "percent": 96.1,
+      "statements": 51,
+      "missing": 2
+    },
+    {
+      "group": "rest",
+      "file": "app/sim/scenarios.py",
+      "percent": 96.2,
+      "statements": 53,
+      "missing": 2
+    },
+    {
+      "group": "rest",
+      "file": "app/diagnosis/providers.py",
+      "percent": 96.4,
+      "statements": 111,
+      "missing": 4
+    },
+    {
+      "group": "rest",
+      "file": "app/bench/diagnosis.py",
+      "percent": 96.9,
+      "statements": 96,
+      "missing": 3
+    },
+    {
+      "group": "rest",
+      "file": "app/storage.py",
+      "percent": 97.5,
+      "statements": 161,
+      "missing": 4
+    },
+    {
+      "group": "rest",
+      "file": "app/runtime.py",
+      "percent": 97.7,
+      "statements": 309,
+      "missing": 7
+    },
+    {
+      "group": "rest",
+      "file": "app/diagnosis/kb.py",
+      "percent": 98.5,
+      "statements": 65,
+      "missing": 1
+    },
+    {
+      "group": "rest",
+      "file": "app/diagnosis/context.py",
+      "percent": 98.7,
+      "statements": 79,
+      "missing": 1
+    },
+    {
+      "group": "rest",
+      "file": "app/sim/engine.py",
+      "percent": 98.8,
+      "statements": 80,
+      "missing": 1
+    },
+    {
+      "group": "rest",
+      "file": "app/diagnosis/orchestrator.py",
+      "percent": 98.8,
+      "statements": 82,
+      "missing": 1
+    },
+    {
+      "group": "rest",
+      "file": "app/topology/graph.py",
+      "percent": 99.1,
+      "statements": 116,
+      "missing": 1
+    },
+    {
+      "group": "rest",
+      "file": "app/__init__.py",
+      "percent": 100.0,
+      "statements": 0,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/bench/__init__.py",
+      "percent": 100.0,
+      "statements": 0,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/bench/safety.py",
+      "percent": 100.0,
+      "statements": 65,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/diagnosis/__init__.py",
+      "percent": 100.0,
+      "statements": 0,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/diagnosis/simulator.py",
+      "percent": 100.0,
+      "statements": 21,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/logging_config.py",
+      "percent": 100.0,
+      "statements": 3,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/models.py",
+      "percent": 100.0,
+      "statements": 109,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/__init__.py",
+      "percent": 100.0,
+      "statements": 12,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/alert.py",
+      "percent": 100.0,
+      "statements": 16,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/api.py",
+      "percent": 100.0,
+      "statements": 82,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/audit.py",
+      "percent": 100.0,
+      "statements": 30,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/bench.py",
+      "percent": 100.0,
+      "statements": 29,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/common.py",
+      "percent": 100.0,
+      "statements": 26,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/detect.py",
+      "percent": 100.0,
+      "statements": 53,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/diagnosis.py",
+      "percent": 100.0,
+      "statements": 32,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/enums.py",
+      "percent": 100.0,
+      "statements": 74,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/explain.py",
+      "percent": 100.0,
+      "statements": 46,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/forecast.py",
+      "percent": 100.0,
+      "statements": 30,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/graph.py",
+      "percent": 100.0,
+      "statements": 22,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/incident.py",
+      "percent": 100.0,
+      "statements": 30,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/model.py",
+      "percent": 100.0,
+      "statements": 37,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/prediction.py",
+      "percent": 100.0,
+      "statements": 27,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/safety.py",
+      "percent": 100.0,
+      "statements": 25,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/simulation.py",
+      "percent": 100.0,
+      "statements": 37,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/source.py",
+      "percent": 100.0,
+      "statements": 16,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/stage5.py",
+      "percent": 100.0,
+      "statements": 132,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/telemetry.py",
+      "percent": 100.0,
+      "statements": 51,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/settings.py",
+      "percent": 100.0,
+      "statements": 36,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/sim/__init__.py",
+      "percent": 100.0,
+      "statements": 2,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/sim/baseline.py",
+      "percent": 100.0,
+      "statements": 35,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/sim/faults.py",
+      "percent": 100.0,
+      "statements": 65,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/topology/__init__.py",
+      "percent": 100.0,
+      "statements": 2,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/ws.py",
+      "percent": 100.0,
+      "statements": 21,
+      "missing": 0
+    },
+    {
+      "group": "safety",
+      "file": "app/diagnosis/actions.py",
+      "percent": 100.0,
+      "statements": 20,
+      "missing": 0
+    },
+    {
+      "group": "safety",
+      "file": "app/diagnosis/safety.py",
+      "percent": 100.0,
+      "statements": 52,
+      "missing": 0
+    },
+    {
+      "group": "scoring",
+      "file": "app/ml/metric_graph.py",
+      "percent": 81.5,
+      "statements": 54,
+      "missing": 10
+    },
+    {
+      "group": "scoring",
+      "file": "app/ml/artifacts.py",
+      "percent": 85.5,
+      "statements": 76,
+      "missing": 11
+    },
+    {
+      "group": "scoring",
+      "file": "app/ml/service.py",
+      "percent": 90.1,
+      "statements": 131,
+      "missing": 13
+    },
+    {
+      "group": "scoring",
+      "file": "app/detect/engine.py",
+      "percent": 93.4,
+      "statements": 213,
+      "missing": 14
+    },
+    {
+      "group": "scoring",
+      "file": "app/ml/dataset.py",
+      "percent": 94.3,
+      "statements": 106,
+      "missing": 6
+    },
+    {
+      "group": "scoring",
+      "file": "app/ml/model.py",
+      "percent": 95.5,
+      "statements": 22,
+      "missing": 1
+    },
+    {
+      "group": "scoring",
+      "file": "app/detect/alerts.py",
+      "percent": 96.8,
+      "statements": 157,
+      "missing": 5
+    },
+    {
+      "group": "scoring",
+      "file": "app/ml/calibration.py",
+      "percent": 96.9,
+      "statements": 97,
+      "missing": 3
+    },
+    {
+      "group": "scoring",
+      "file": "app/ml/forecast.py",
+      "percent": 97.1,
+      "statements": 137,
+      "missing": 4
+    },
+    {
+      "group": "scoring",
+      "file": "app/ml/features.py",
+      "percent": 97.4,
+      "statements": 39,
+      "missing": 1
+    },
+    {
+      "group": "scoring",
+      "file": "app/detect/scoring.py",
+      "percent": 97.7,
+      "statements": 129,
+      "missing": 3
+    },
+    {
+      "group": "scoring",
+      "file": "app/ml/aux_rf.py",
+      "percent": 97.9,
+      "statements": 48,
+      "missing": 1
+    },
+    {
+      "group": "scoring",
+      "file": "app/detect/windows.py",
+      "percent": 98.8,
+      "statements": 84,
+      "missing": 1
+    },
+    {
+      "group": "scoring",
+      "file": "app/detect/__init__.py",
+      "percent": 100.0,
+      "statements": 0,
+      "missing": 0
+    },
+    {
+      "group": "scoring",
+      "file": "app/detect/evalkit.py",
+      "percent": 100.0,
+      "statements": 116,
+      "missing": 0
+    },
+    {
+      "group": "scoring",
+      "file": "app/detect/localise.py",
+      "percent": 100.0,
+      "statements": 97,
+      "missing": 0
+    },
+    {
+      "group": "scoring",
+      "file": "app/ml/__init__.py",
+      "percent": 100.0,
+      "statements": 0,
+      "missing": 0
+    },
+    {
+      "group": "scoring",
+      "file": "app/ml/scorer.py",
+      "percent": 100.0,
+      "statements": 69,
+      "missing": 0
+    }
+  ]
+}

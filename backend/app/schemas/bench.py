@@ -29,4 +29,15 @@ class BenchmarkReport(ApiModel):
     localisation: dict[str, Any] = Field(default_factory=dict)
     safety: dict[str, Any] = Field(default_factory=dict)
     diagnosis: dict[str, Any] = Field(default_factory=dict)
-    ablations: dict[str, Any] = Field(default_factory=dict)
+    forecast: dict[str, Any] = Field(default_factory=dict)
+    calibration: dict[str, Any] = Field(default_factory=dict)
+
+
+class ResultFile(ApiModel):
+    """A stored result file served as is (ablations.json, performance.json, coverage.json)."""
+
+    available: bool
+    generated_at: str | None = None
+    note: str = ""
+    data: dict[str, Any] = Field(default_factory=dict)
+    coverage: dict[str, Any] = Field(default_factory=dict)

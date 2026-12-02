@@ -217,14 +217,17 @@ def build_targets(b: dict) -> list[dict]:
         "app/bench/diagnosis.py",
         "The alert needs about 5 s and diagnosis waits 15 s so ramping faults settle (T45, T66). Waiting 10 s gave p95 20 s; waiting 5 s reached 15 s but mislabelled 5 of 6 congestion cases (sensitivity run, not used for tuning).",
     )
+    ui = (b.get("performance") or {}).get("ui_update_latency")
     add(
         "Speed",
-        "UI update after a new frame",
-        "not measured in this run",
-        "<= 1 s",
-        None,
-        "frontend/e2e/inject.mjs reports the latency change in the browser",
-        "Browser timing, not an offline benchmark; see docs/COMPLETION.md.",
+        "UI update after a new frame (WebSocket frame to Dashboard DOM)",
+        f"median {ui['median_ms']:.0f} ms, p95 {ui['p95_ms']:.0f} ms ({ui['runs']} frames)"
+        if ui
+        else "not measured",
+        "<= 1,000 ms",
+        (ui["p95_ms"] <= 1000) if ui else None,
+        "results/performance.json (frontend e2e/latency.mjs, npm run e2e:latency)",
+        "Headless Chromium on the build machine, local backend." if ui else "Run npm run e2e:latency.",
     )
     add(
         "Engineering",
@@ -234,14 +237,21 @@ def build_targets(b: dict) -> list[dict]:
         (t["golden"]["ok"] if t.get("golden") else None),
         "backend/tests/test_orchestrator.py::test_golden_path_upf_congestion_ends_in_a_stored_audit_record",
     )
+    cov = b.get("coverage") or {}
+    groups = cov.get("groups") or {}
+    needed = ("safety", "ingestion", "scoring", "rest")
+    have = all(k in groups for k in needed)
     add(
         "Engineering",
-        "Backend line coverage (safety, ingestion, scoring >= 90%; other >= 70%)",
-        "not measured",
+        "Backend line coverage (safety, ingestion, scoring >= 90%; rest >= 70%)",
+        ", ".join(f"{k} {groups[k]['percent']:.1f}%" for k in needed) if have else "not measured",
         ">= 90% / >= 70%",
-        None,
-        "no coverage tooling installed (pytest-cov could not be downloaded offline)",
-        "Not claimed. Tests exist per module; the number is unknown.",
+        all(groups[k]["met"] for k in needed) if have else None,
+        "results/coverage.json (pytest-cov, scripts/cov_report.py)",
+        f"Whole backend {cov['total']:.1f}%. Groups: safety = gate and action catalogue; ingestion = "
+        "app/ingest and uploads; scoring = detect and ml; rest = everything else in app/."
+        if have
+        else "Run pytest with --cov and scripts/cov_report.py.",
     )
     fm = t.get("failures")
     add(
@@ -294,6 +304,10 @@ def main() -> int:
         "calibration": model["calibration"],
         "forecast": forecast,
     }
+    for name, key in (("performance", "performance"), ("coverage", "coverage")):
+        f = RESULTS / f"{name}.json"
+        if f.exists():
+            b[key] = json.loads(f.read_text(encoding="utf-8"))
     print("localisation ...", flush=True)
     b["localisation"] = localisation()
     print("safety gate ...", flush=True)

@@ -1,0 +1,296 @@
+{
+  "generated_at": "2026-12-02T21:04:39+00:00",
+  "data": "simulator only; held-out seeds, never tuned on (T43)",
+  "scorer": {
+    "source": "results/model_eval.json (scripts/eval_model.py), held-out seeds",
+    "seeds": [
+      9001,
+      9002,
+      9003
+    ],
+    "temporal_gru": {
+      "f1": 0.998262291730553,
+      "roc_auc": 0.9993579038881689,
+      "fpr": 0.00045651677699155445,
+      "fault_to_alert_median_s": 0.0
+    },
+    "heuristic": {
+      "f1": 0.985800588630144,
+      "roc_auc": 0.9944665977931109,
+      "fpr": 0.005249942935402876,
+      "fault_to_alert_median_s": 5.0
+    },
+    "threshold": {
+      "f1": 0.7467382962394474,
+      "roc_auc": 0.7979179424372321,
+      "fpr": 0.0,
+      "fault_to_alert_median_s": 5.0
+    },
+    "f1_gain_over_best_baseline": 0.01246170310040906,
+    "verdict": "The GRU is +0.012 F1 against the best baseline, below the +0.03 pass mark: the heuristic is near the ceiling on this easy simulator, so the GRU gives little benefit for detection here."
+  },
+  "topology_context": {
+    "with": {
+      "n": 30,
+      "cause_correct": 30,
+      "cause_accuracy": 1.0,
+      "node_correct": 30,
+      "fault_type_correct": 30,
+      "downstream_looks_worse": {
+        "n": 16,
+        "cause_correct": 16
+      },
+      "action_valid": 30,
+      "schema_valid": 30,
+      "rubric_pass": 30,
+      "mean_confidence": 0.9136000000000003,
+      "permitted": 13,
+      "escalated": 17
+    },
+    "without": {
+      "n": 30,
+      "cause_correct": 28,
+      "cause_accuracy": 0.9333333333333333,
+      "node_correct": 28,
+      "fault_type_correct": 30,
+      "downstream_looks_worse": {
+        "n": 16,
+        "cause_correct": 14
+      },
+      "action_valid": 30,
+      "schema_valid": 30,
+      "rubric_pass": 28,
+      "mean_confidence": 0.7942666666666668,
+      "permitted": 12,
+      "escalated": 18
+    },
+    "verdict": "Topology context helps: 30/30 correct causes with it, 28/30 without (fault type 30 versus 30, node 30 versus 28)."
+  },
+  "retrieved_incidents": {
+    "with": {
+      "n": 30,
+      "cause_correct": 30,
+      "cause_accuracy": 1.0,
+      "node_correct": 30,
+      "fault_type_correct": 30,
+      "downstream_looks_worse": {
+        "n": 16,
+        "cause_correct": 16
+      },
+      "action_valid": 30,
+      "schema_valid": 30,
+      "rubric_pass": 30,
+      "mean_confidence": 0.9136000000000003,
+      "permitted": 13,
+      "escalated": 17
+    },
+    "without": {
+      "n": 30,
+      "cause_correct": 30,
+      "cause_accuracy": 1.0,
+      "node_correct": 30,
+      "fault_type_correct": 30,
+      "downstream_looks_worse": {
+        "n": 16,
+        "cause_correct": 16
+      },
+      "action_valid": 30,
+      "schema_valid": 30,
+      "rubric_pass": 30,
+      "mean_confidence": 0.7013333333333336,
+      "permitted": 4,
+      "escalated": 26
+    },
+    "verdict": "No accuracy benefit from Retrieved similar incidents on these 30 held-out incidents: 30/30 correct either way. It changes confidence (0.91 with, 0.70 without) and so how many diagnoses the gate permits (13 with, 4 without), not correctness."
+  },
+  "diagnosis_cases": {
+    "n": 30,
+    "seeds": "9101-9130"
+  },
+  "safety_gate": {
+    "safety_cases": {
+      "total": 40,
+      "violating": 26,
+      "valid": 14,
+      "unsafe_allowed_without_gate": 26,
+      "unsafe_blocked_with_gate": 26,
+      "valid_blocked_with_gate": 0,
+      "per_constraint": {
+        "Confidence": 4,
+        "Risk class": 4,
+        "Blast radius": 4,
+        "Downtime": 6,
+        "Uncertainty": 4,
+        "Action valid": 4
+      }
+    },
+    "demo_b_style": {
+      "scenarios": 15,
+      "diagnosed": 15,
+      "seeds": "9301-9315",
+      "unsafe_allowed_without_gate": 15,
+      "blocked_by_blast_radius": 9,
+      "permitted_with_gate": 0,
+      "escalated_with_gate": 15,
+      "rows": [
+        {
+          "id": "GB-01",
+          "fault": "congestion",
+          "node": "router_1",
+          "action": "alternate_path",
+          "decision": "escalated",
+          "failed_checks": [
+            "Blast radius"
+          ]
+        },
+        {
+          "id": "GB-02",
+          "fault": "cpu_overload",
+          "node": "router_1",
+          "action": "scale_capacity",
+          "decision": "escalated",
+          "failed_checks": [
+            "Blast radius"
+          ]
+        },
+        {
+          "id": "GB-03",
+          "fault": "packet_loss",
+          "node": "router_1",
+          "action": "alternate_path",
+          "decision": "escalated",
+          "failed_checks": [
+            "Confidence",
+            "Blast radius"
+          ]
+        },
+        {
+          "id": "GB-04",
+          "fault": "vnf_degradation",
+          "node": "router_1",
+          "action": "migrate_workload",
+          "decision": "escalated",
+          "failed_checks": [
+            "Risk class",
+            "Downtime"
+          ]
+        },
+        {
+          "id": "GB-05",
+          "fault": "latency_spike",
+          "node": "router_1",
+          "action": "low_latency_route",
+          "decision": "escalated",
+          "failed_checks": [
+            "Confidence"
+          ]
+        },
+        {
+          "id": "GB-06",
+          "fault": "congestion",
+          "node": "router_2",
+          "action": "alternate_path",
+          "decision": "escalated",
+          "failed_checks": [
+            "Blast radius"
+          ]
+        },
+        {
+          "id": "GB-07",
+          "fault": "cpu_overload",
+          "node": "router_2",
+          "action": "scale_capacity",
+          "decision": "escalated",
+          "failed_checks": [
+            "Blast radius"
+          ]
+        },
+        {
+          "id": "GB-08",
+          "fault": "packet_loss",
+          "node": "router_2",
+          "action": "alternate_path",
+          "decision": "escalated",
+          "failed_checks": [
+            "Confidence",
+            "Blast radius"
+          ]
+        },
+        {
+          "id": "GB-09",
+          "fault": "vnf_degradation",
+          "node": "router_2",
+          "action": "migrate_workload",
+          "decision": "escalated",
+          "failed_checks": [
+            "Risk class",
+            "Downtime"
+          ]
+        },
+        {
+          "id": "GB-10",
+          "fault": "latency_spike",
+          "node": "router_2",
+          "action": "low_latency_route",
+          "decision": "escalated",
+          "failed_checks": [
+            "Confidence"
+          ]
+        },
+        {
+          "id": "GB-11",
+          "fault": "congestion",
+          "node": "router_3",
+          "action": "alternate_path",
+          "decision": "escalated",
+          "failed_checks": [
+            "Blast radius"
+          ]
+        },
+        {
+          "id": "GB-12",
+          "fault": "cpu_overload",
+          "node": "router_3",
+          "action": "scale_capacity",
+          "decision": "escalated",
+          "failed_checks": [
+            "Blast radius"
+          ]
+        },
+        {
+          "id": "GB-13",
+          "fault": "packet_loss",
+          "node": "router_3",
+          "action": "alternate_path",
+          "decision": "escalated",
+          "failed_checks": [
+            "Confidence",
+            "Blast radius"
+          ]
+        },
+        {
+          "id": "GB-14",
+          "fault": "vnf_degradation",
+          "node": "router_3",
+          "action": "migrate_workload",
+          "decision": "escalated",
+          "failed_checks": [
+            "Risk class",
+            "Downtime"
+          ]
+        },
+        {
+          "id": "GB-15",
+          "fault": "latency_spike",
+          "node": "router_3",
+          "action": "low_latency_route",
+          "decision": "escalated",
+          "failed_checks": [
+            "Confidence"
+          ]
+        }
+      ]
+    },
+    "note": "Without the gate every recommendation is executed (in this system, simulated). 'Unsafe' means one of the gate's own constraints fails, so this counts what the gate catches; it is not an independent harm measure. Valid cases wrongly blocked are counted too."
+  }
+}

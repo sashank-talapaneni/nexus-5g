@@ -24,7 +24,7 @@ from .schemas.api import (
     StateResponse,
     TelemetryResponse,
 )
-from .schemas.bench import BenchmarkReport
+from .schemas.bench import BenchmarkReport, ResultFile
 from .schemas.common import INCIDENT_ID_RE, NODE_ID_RE, utcnow
 from .schemas.detect import Neighbourhood, NodeDetail, NodeIncidentRef
 from .schemas.enums import DataSource, IncidentStatus, SafetyDecision
@@ -392,6 +392,42 @@ async def get_benchmarks(request: Request) -> BenchmarkReport:
         )
     except (OSError, ValueError, KeyError):
         return BenchmarkReport(available=False, note="results/benchmarks.json could not be read.")
+
+
+def _read_result(rt: Runtime, name: str, hint: str) -> tuple[dict | None, str]:
+    path = rt.intelligence.results_dir / name
+    if not path.is_file():
+        return None, f"{name} does not exist. Run {hint} (see docs/EVALUATION_REPORT.md)."
+    try:
+        return json.loads(path.read_text(encoding="utf-8")), ""
+    except (OSError, ValueError):
+        return None, f"{name} could not be read."
+
+
+@router.get("/ablations", response_model=ResultFile, tags=["audit"])
+async def get_ablations(request: Request) -> ResultFile:
+    """Ablation results (held-out scenarios only). Reads results/ablations.json."""
+    raw, note = await asyncio.to_thread(
+        _read_result, rt_of(request), "ablations.json", "scripts/run_ablations.py"
+    )
+    if raw is None:
+        return ResultFile(available=False, note=note)
+    return ResultFile(available=True, generated_at=raw.get("generated_at"), data=raw)
+
+
+@router.get("/performance", response_model=ResultFile, tags=["audit"])
+async def get_performance(request: Request) -> ResultFile:
+    """Repeated-run system performance and backend line coverage, from results/."""
+    rt = rt_of(request)
+    raw, note = await asyncio.to_thread(
+        _read_result, rt, "performance.json", "scripts/run_performance.py"
+    )
+    cov, _ = await asyncio.to_thread(_read_result, rt, "coverage.json", "scripts/cov_report.py")
+    if raw is None:
+        return ResultFile(available=False, note=note, coverage=cov or {})
+    return ResultFile(
+        available=True, generated_at=raw.get("generated_at"), data=raw, coverage=cov or {}
+    )
 
 
 @router.get("/monitoring", response_model=LiveMonitoring, tags=["audit"])

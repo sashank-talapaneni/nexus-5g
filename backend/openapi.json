@@ -611,13 +611,13 @@
       "BenchmarkReport": {
         "additionalProperties": false,
         "properties": {
-          "ablations": {
-            "title": "Ablations",
-            "type": "object"
-          },
           "available": {
             "title": "Available",
             "type": "boolean"
+          },
+          "calibration": {
+            "title": "Calibration",
+            "type": "object"
           },
           "detection": {
             "title": "Detection",
@@ -629,6 +629,10 @@
           },
           "environment": {
             "title": "Environment",
+            "type": "object"
+          },
+          "forecast": {
+            "title": "Forecast",
             "type": "object"
           },
           "generated_at": {
@@ -3635,6 +3639,45 @@
         "title": "RankedCandidate",
         "type": "object"
       },
+      "ResultFile": {
+        "additionalProperties": false,
+        "description": "A stored result file served as is (ablations.json, performance.json, coverage.json).",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "coverage": {
+            "title": "Coverage",
+            "type": "object"
+          },
+          "data": {
+            "title": "Data",
+            "type": "object"
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "ResultFile",
+        "type": "object"
+      },
       "RiskClass": {
         "enum": [
           "low",
@@ -4646,6 +4689,28 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/ablations": {
+      "get": {
+        "description": "Ablation results (held-out scenarios only). Reads results/ablations.json.",
+        "operationId": "get_ablations_api_ablations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultFile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Ablations",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
     "/api/alerts": {
       "get": {
         "operationId": "list_alerts_api_alerts_get",
@@ -5420,6 +5485,28 @@
         "summary": "Get Observatory",
         "tags": [
           "sources"
+        ]
+      }
+    },
+    "/api/performance": {
+      "get": {
+        "description": "Repeated-run system performance and backend line coverage, from results/.",
+        "operationId": "get_performance_api_performance_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultFile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Performance",
+        "tags": [
+          "audit"
         ]
       }
     },

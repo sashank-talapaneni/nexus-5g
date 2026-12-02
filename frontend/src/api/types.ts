@@ -54,6 +54,7 @@ export type LlmSetting = S["LlmSetting"];
 export type LiveMonitoring = S["LiveMonitoring"];
 export type BenchmarkReport = S["BenchmarkReport"];
 export type BenchmarkTarget = S["BenchmarkTarget"];
+export type ResultFile = S["ResultFile"];
 export type MetricAvailability = S["MetricAvailability"];
 export type SlaBreach = S["SlaBreach"];
 export type StreamMessage =

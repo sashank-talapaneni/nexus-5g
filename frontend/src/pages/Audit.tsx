@@ -7,9 +7,11 @@ import { DataState, type DataStatus } from "../components/DataState";
 import { useIncidentId } from "../components/Layout";
 import { Chip, DenseCard, Pass, Tabs } from "../components/ui";
 import { useLive } from "../live/store";
+import { AblationsTab } from "./AuditAblations";
 import { Offline } from "./AuditOffline";
+import { PerformanceCard } from "./AuditPerformance";
 
-type Tab = "offline" | "live";
+type Tab = "offline" | "ablations" | "live" | "audit";
 
 const FAULT_LABEL: Record<string, string> = {
   congestion: "Congestion",
@@ -76,6 +78,15 @@ function Live() {
       </div>
       <div className="note" style={{ marginTop: 8 }}>{m?.note} Uptime {m ? Math.round(m.uptime_s) : "n/a"} s.</div>
     </DataState>
+  );
+}
+
+function LiveTab() {
+  return (
+    <>
+      <Live />
+      <PerformanceCard />
+    </>
   );
 }
 
@@ -210,7 +221,7 @@ function History() {
           minHeight={120}
         >
           <table className="tbl" style={{ marginTop: 4 }} data-testid="audit-table">
-            <thead><tr><th>Incident</th><th>Time</th><th>Fault</th><th>Node</th><th>Mechanism</th><th>Diagnosis</th><th>Source</th><th>Decision</th><th>Reason</th></tr></thead>
+            <thead><tr><th>Incident</th><th>Time</th><th>Fault</th><th>Node</th><th>Mechanism</th><th>Reasoner</th><th>Source</th><th>Decision</th><th>Reason</th></tr></thead>
             <tbody>
               {shown.map((r) => (
                 <tr key={r.key} data-incident={r.incident} data-decision={r.decision} style={r.incident === incidentId ? { background: "rgba(139,92,246,.12)" } : undefined}>
@@ -240,15 +251,28 @@ function History() {
 }
 
 export default function Audit() {
-  const [tab, setTab] = useState<Tab>("offline");
+  const { incidentId } = useIncidentId();
+  const [tab, setTab] = useState<Tab>(incidentId ? "audit" : "offline");
   return (
     <>
       <div className="row between center">
-        <Tabs label="Validation sections" value={tab} onChange={setTab} tabs={[{ id: "offline", label: "Offline benchmarks" }, { id: "live", label: "Live monitoring" }]} />
+        <Tabs
+          label="Validation sections"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { id: "offline", label: "Offline benchmarks" },
+            { id: "ablations", label: "Ablations" },
+            { id: "live", label: "Live monitoring" },
+            { id: "audit", label: "Incident audit" },
+          ]}
+        />
         <span className="sub">Offline results come from held-out scenarios. Live statistics are shown separately.</span>
       </div>
-      {tab === "offline" ? <Offline /> : <Live />}
-      <History />
+      {tab === "offline" && <Offline />}
+      {tab === "ablations" && <AblationsTab />}
+      {tab === "live" && <LiveTab />}
+      {tab === "audit" && <History />}
     </>
   );
 }

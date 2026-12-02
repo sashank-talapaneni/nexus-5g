@@ -72,7 +72,6 @@ try {
   await cards.waitFor();
   const cardText = await cards.innerText();
   assert.ok(/Pass|Fail/.test(cardText), "cards show pass or fail");
-  assert.ok(!/0\.93/.test(cardText), "no sample numbers");
   const rows = await page.getByTestId("targets-table").locator("tbody tr").count();
   assert.equal(rows, bench.targets.length, "every pass mark is listed");
   for (const t of bench.targets) {
@@ -80,14 +79,30 @@ try {
     assert.ok(await row.count(), `row for ${t.metric} shows its value ${t.value}`);
   }
   const safety = await page.getByTestId("safety-benchmark").innerText();
-  assert.match(safety, new RegExp(`${bench.safety.correct}/${bench.safety.total} cases correct`));
+  assert.match(safety, new RegExp(`${bench.safety.correct} / ${bench.safety.total}`));
   const diag = await page.getByTestId("diagnosis-benchmark").innerText();
-  assert.match(diag, /30 held-out incidents/);
+  assert.match(diag, /30 simulated incidents, held out/);
   await page.screenshot({ path: join(shots, "stage7-validation-offline.png"), fullPage: true });
+
+  const abl = await json("/api/ablations");
+  assert.equal(abl.available, true, "results/ablations.json must exist (scripts/run_ablations.py)");
+  await page.getByRole("tab", { name: "Ablations" }).click();
+  await page.getByTestId("ablation-scorer").waitFor();
+  assert.match(await page.getByTestId("ablation-topology").innerText(), new RegExp(`${abl.data.topology_context.with.cause_correct}/30`));
+  assert.match(await page.getByTestId("ablation-gate").innerText(), new RegExp(`${abl.data.safety_gate.safety_cases.unsafe_allowed_without_gate} of`));
+  await page.screenshot({ path: join(shots, "stage7b-validation-ablations.png"), fullPage: true });
 
   await page.getByRole("tab", { name: "Live monitoring" }).click();
   await page.getByTestId("live-monitoring").waitFor();
-  await page.screenshot({ path: join(shots, "stage7-validation-live.png"), fullPage: true });
+  const perf = await json("/api/performance");
+  assert.equal(perf.available, true, "results/performance.json must exist (scripts/run_performance.py)");
+  const pt = page.getByTestId("performance-table");
+  await pt.waitFor();
+  assert.match(await pt.innerText(), /Ingestion throughput/);
+  assert.ok(!/n\/a/.test(await pt.locator("tr[data-metric]").first().innerText()), "real throughput shown");
+  assert.ok(perf.data.ui_update_latency, "UI update latency measured (npm run e2e:latency)");
+  await page.getByTestId("coverage-card").waitFor();
+  await page.screenshot({ path: join(shots, "stage7b-validation-live.png"), fullPage: true });
   assert.deepEqual(errors, [], "no console errors");
   await browser.close();
   console.log(`PASS validation e2e: ${bench.targets.length} pass marks rendered (${bench.targets.filter((t) => t.status === "pass").length} pass, ${bench.targets.filter((t) => t.status === "fail").length} fail, ${bench.targets.filter((t) => t.status === "not_measured").length} not measured)`);

@@ -215,6 +215,11 @@ def _check_units(raw: dict[str, Any], where: str, f: Findings) -> bool:
     return ok
 
 
+def plural(n: int, word: str) -> str:
+    """'1 node', '2 nodes' (thousands separated)."""
+    return f"{n:,} {word}" if n == 1 else f"{n:,} {word}s"
+
+
 def _summary(frames: list, topology_nodes: int) -> dict[str, Any]:
     counts = {q.value: 0 for q in MetricQuality}
     for fr in frames:
@@ -352,7 +357,10 @@ def ingest_telemetry(
         accepted=True,
         record=_record(row),
         stored_nothing=False,
-        message=f"Stored {len(frames):,} frames from {row.nodes} nodes as Uploaded data.",
+        message=(
+            f"Stored {plural(len(frames), 'frame')} from {plural(row.nodes, 'node')} "
+            "as Uploaded data."
+        ),
     )
 
 
@@ -402,7 +410,8 @@ def ingest_topology(
         record=_record(row),
         stored_nothing=False,
         message=(
-            f"Stored a topology with {len(topo.nodes)} nodes and {len(topo.edges)} edges. It "
+            f"Stored a topology with {plural(len(topo.nodes), 'node')} and "
+            f"{plural(len(topo.edges), 'edge')}. It "
             "validates telemetry uploads; the live topology is unchanged."
         ),
     )

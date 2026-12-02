@@ -135,6 +135,7 @@ def run_case(
             "cause": False,
             "evidence": False,
             "action": False,
+            "schema_valid": False,
             "passed": False,
         }
     d = outcome.diagnosis
@@ -160,6 +161,8 @@ def run_case(
         "action_taken": d.recommended_action.value,
         "confidence": d.confidence,
         "decision": outcome.safety.decision.value,
+        "failed_checks": list(outcome.safety.failed_checks),
+        "schema_valid": d.validation_passed,
         "provider_label": d.provider_label,
         "injection_to_audit_s": (decided_at - injected_at).total_seconds(),
         "cause": cause,

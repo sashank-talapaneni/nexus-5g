@@ -37,7 +37,7 @@ describe("pages render", () => {
     ["/diagnosis?incident=INC-001", /Suspected UPF congestion on upf_1/],
     ["/intelligence?incident=INC-001", /One section shows at a time/],
     ["/sources", /Metric availability/],
-    ["/audit", /Incident history and decisions/],
+    ["/audit", /Detection, localisation and calibration/],
   ];
   it.each(cases)("%s", async (path, text) => {
     renderAt(path);
@@ -96,22 +96,24 @@ describe("navigation and incident bar", () => {
 });
 
 describe("client-side tabs", () => {
-  it("validation tabs switch and keep the shared history table", async () => {
+  it("validation page has four tabs and switches between them", async () => {
     const user = userEvent.setup();
     installNetwork(routes());
     renderAt("/audit");
+    const tabs = within(await screen.findByRole("tablist", { name: "Validation sections" })).getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(["Offline benchmarks", "Ablations", "Live monitoring", "Incident audit"]);
     expect(await screen.findByText("Safety gate benchmark")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Live monitoring" }));
     expect(screen.queryByText("Safety gate benchmark")).toBeNull();
     expect(await screen.findByText("Ingestion rate")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Incident audit" }));
     expect(screen.getByText("Incident history and decisions")).toBeInTheDocument();
   });
 
   it("shows no benchmark numbers when none have been run", async () => {
     installNetwork((url) => (url.includes("/api/benchmarks") ? benchmarksOf(false) : routes()(url)));
     renderAt("/audit");
-    expect((await screen.findAllByText(/Not measured/)).length).toBe(8);
-    expect(screen.getByText(/No benchmark has been run/)).toBeInTheDocument();
+    expect(await screen.findByText(/No benchmark has been run/)).toBeInTheDocument();
     expect(screen.queryByTestId("targets-table")).toBeNull();
   });
 

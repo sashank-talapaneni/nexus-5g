@@ -23,3 +23,7 @@ frontend.log
 
 results/dataset/
 results/*.log
+
+.coverage
+scratch_*
+coverage_raw.json

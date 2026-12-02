@@ -37,9 +37,9 @@ measurement, and are not part of any benchmark.
 | Forecast | Time-to-breach within 60 s | 55% (17/31) | >= 70% | **fail** |
 | Speed | Injection to alert, median | 0.0 s GRU, 5.0 s heuristic | <= 5 s | pass (heuristic has no margin) |
 | Speed | Injection to audit record, p95 | 25 s (median 20 s) | <= 15 s | **fail** |
-| Speed | UI update after a frame | not measured here | <= 1 s | not measured |
+| Speed | UI update after a frame (WebSocket frame to Dashboard DOM) | median 9 ms, p95 13 ms (60 frames) | <= 1 s | pass |
 | Engineering | Golden-path test | passes | passes | pass |
-| Engineering | Backend line coverage | not measured | >= 90% / >= 70% | not measured |
+| Engineering | Backend line coverage | safety 100.0%, ingestion 94.4%, scoring 95.4%, rest 97.1% (whole 96.3%) | >= 90% / >= 70% | pass |
 | Reliability | Failure scenarios of roadmap 16.2 | 10/10 tests pass | pass | pass |
 
 ## 3. Detection (roadmap 16.3)
@@ -142,20 +142,75 @@ action would do on a network, and every one is labelled "Simulated".
 missing checkpoint, LLM unavailable, missing calibration labels, unsafe action, Open5GS disconnected, invalid
 upload, browser reconnect. All pass.
 
-## 11. Limitations
+## 11. Ablations (roadmap 16 and 17)
+
+`scripts/run_ablations.py` writes `results/ablations.json` (Validation page, Ablations tab). Held-out data only:
+the 30 diagnosis incidents of section 6 (seeds 9101-9130), detection seeds 9001-9003, the 40 safety cases and
+15 Demo B style incidents (every fault type on each of the three shared routers, seeds 9301-9315). Nothing was
+tuned on them. Reruns reproduce the same numbers (checked twice).
+
+| Ablation | With | Without | Reading |
+|---|---|---|---|
+| a. Scorer (detection F1) | GRU 0.998 | heuristic 0.986, threshold 0.747 | GRU +0.012 over the best baseline, below the +0.03 mark: little benefit on this easy simulator |
+| b. Topology (graph) context, correct cause and node | 30/30 | 28/30 | Helps: without localisation the node that first alerted is diagnosed, and on the 16 "downstream looks worse" incidents 14/16 are right instead of 16/16. Fault type is 30/30 either way |
+| c. Retrieved similar incidents, correct cause | 30/30 | 30/30 | **No accuracy benefit.** Retrieval only feeds a confidence term (mean 0.91 with, 0.70 without), so without it the gate permits 4 of 30 diagnoses instead of 13: it changes how much the system is trusted, not whether it is right |
+| d. Safety gate, unsafe actions that would run | 0 of 26 violating safety cases, 0 of 15 shared-router incidents | 26 of 26 and 15 of 15 | The gate blocked all of them (9 of the 15 on blast radius, the rest on other checks such as confidence) and wrongly blocked 0 of 14 valid cases |
+
+Limits: "unsafe" in (d) means one of the gate's own six constraints fails, so it counts what the gate catches and
+is not an independent harm measure. Ablations b and c remove information from the offline rules reasoner; they
+say nothing about a hosted LLM, which was not run. Retrieval (c) might matter more with a weaker rule set.
+
+## 12. System performance (roadmap 17)
+
+`scripts/run_performance.py` (7 runs, median / p95) writes `results/performance.json`; the browser test
+`npm run e2e:latency` adds the UI number. Machine: Windows 11 (10.0.26300), Intel 16 cores / 22 logical, 15.4 GB
+RAM, Python 3.11.18, torch 2.5.1+cpu, FastAPI 0.115.6, scorer `temporal_gru`. The backend ran on a private port with
+a temporary database and the clock stepped through `/api/sim/step` as fast as the machine allows, so wall times
+are compute cost, not real-time delay.
+
+| Measure | Median | p95 |
+|---|---|---|
+| Ingestion throughput (validate, score, store, broadcast) | 279 frames/s | 323 frames/s |
+| Fault to alert (simulation time) | 0 s | 0 s |
+| Diagnosis latency (diagnosis, gate, simulation, audit write; wall) | 10 ms | 19 ms |
+| Injection to audit record, Demo A (simulation time) | 15 s | 15 s |
+| End to end, inject request to audit readable (wall) | 220 ms | 390 ms |
+| Backend CPU (percent of one core, 0.2 s samples) | 122% | 143% |
+| Backend memory, peak resident | 388 MB | 400 MB |
+| UI update, WebSocket frame to Dashboard DOM (60 frames, 10x collector) | 9 ms | 13 ms |
+
+Fault-to-alert 0 s means the alert exists after the first faulty tick, matching the offline GRU evaluation. The
+15 s injection-to-audit time is the fixed diagnosis dwell (T66); the 25 s p95 in section 2 comes from the 30
+benchmark incidents, which include slower-ramping faults. CPU above 100% is the whole process tree during a burst.
+
+## 13. Backend coverage
+
+`uv add --dev pytest-cov` worked. `pytest --cov=app` over 457 tests: safety (gate and action catalogue) 100.0%,
+ingestion (`app/ingest`, uploads) 94.4%, scoring (`app/detect`, `app/ml`) 95.4%, everything else 97.1%, whole
+backend 96.3% (`results/coverage.json`, `scripts/cov_report.py`). The first run was scoring 80.6% because the
+evaluation kit and dataset builder had no tests; `tests/test_stage7b_coverage.py` now checks their behaviour
+(held-out split seeds are disjoint, label dead band, scenario coverage, checkpoint hash and tamper rejection).
+
+## 14. Clean-clone proof
+
+`scripts/clean_clone_test.ps1` clones HEAD into a temporary folder, runs only the README install and run steps,
+runs Demo A and asserts a permitted, simulated action with an audit record. Result and date: COMPLETION.md and
+`results/clean_clone.json`.
+
+## 15. Limitations
 
 - Simulator data only; no real-network or Open5GS lab result is reported. The recorded Open5GS session is a
   generated placeholder; the live lab has not been run.
 - Easy benchmarks: near-ceiling scores for the heuristic, GRU, localisation and diagnosis.
-- Not measured: backend line coverage (no coverage tool could be installed offline), UI update latency,
-  hosted-LLM diagnosis quality, and the optional ablations and system-performance runs (see COMPLETION.md).
+- Not measured: hosted-LLM diagnosis quality (no key), a hard simulation set and lab data (marked "not run" on
+  the Validation page).
 - Three pass marks are missed and reported as failed: GRU advantage (+0.012 vs 0.03), time-to-breach (55% vs
   70%), injection-to-audit p95 (25 s vs 15 s).
 - Safety thresholds are assumptions; the safety benchmark checks the implementation, not the policy.
 - Claims follow T17: fault classification and risk score, calibrated interval, plausible relationship,
   simulated remediation. No future-fault prediction, causal proof or autonomous control is claimed.
 
-## 12. Reproduce
+## 16. Reproduce
 
 ```powershell
 cd backend
@@ -163,6 +218,10 @@ uv run python ../scripts/make_dataset.py; uv run python ../scripts/train_model.p
 uv run python ../scripts/eval_model.py                                                  # detection, calibration (slow)
 uv run python ../scripts/eval_forecast.py                                               # forecast
 uv run python ../scripts/run_benchmarks.py --with-tests                                 # localisation, safety, diagnosis, writes results/benchmarks.json
+uv run python ../scripts/run_ablations.py                                               # results/ablations.json
+uv run --project . python ../scripts/run_performance.py                                 # results/performance.json (7 runs)
+uv run pytest -q --cov=app --cov-report=json:../results/coverage_raw.json; uv run python ../scripts/cov_report.py
+cd ..rontend; npm run e2e:latency                                                     # UI update latency into performance.json
 ```
 
 `--with-detection` re-runs `eval_model.py` first. Seeds fix every scenario, so reruns reproduce the numbers

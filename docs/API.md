@@ -13,6 +13,7 @@ disconnect call `GET /api/state?since=<last timestamp>` (T12).
 
 | Method | Path | Summary |
 |---|---|---|
+| GET | `/api/ablations` | Get Ablations |
 | GET | `/api/alerts` | List Alerts |
 | GET | `/api/audit/decisions` | Audit Decisions |
 | GET | `/api/audit/events` | Audit Events |
@@ -33,6 +34,7 @@ disconnect call `GET /api/state?since=<last timestamp>` (T12).
 | GET | `/api/monitoring` | Get Monitoring |
 | GET | `/api/nodes/{node_id}` | Get Node |
 | GET | `/api/observatory` | Get Observatory |
+| GET | `/api/performance` | Get Performance |
 | POST | `/api/sim/clear` | Sim Clear |
 | POST | `/api/sim/inject` | Sim Inject |
 | POST | `/api/sim/step` | Sim Step |

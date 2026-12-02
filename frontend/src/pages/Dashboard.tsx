@@ -286,7 +286,7 @@ export default function Dashboard() {
   return (
     <>
       <div className="row" style={{ minHeight: 392 }}>
-        <section className="f1 col" style={{ padding: "6px 4px", gap: 12 }} aria-label="Summary">
+        <section className="f1 col" style={{ padding: "6px 4px", gap: 12 }} aria-label="Summary" data-latest-frame={tick?.ts ?? ""}>
           <div className="row" style={{ gap: 8 }}>
             {isLive ? (
               <Chip tone="rose">{`Incident ${incident!.id} · ${incident!.status}`}</Chip>
