@@ -38,7 +38,7 @@ Explainable 5G fault intelligence and safety-gated remediation (simulated). Cour
 ## Commands (fill in during Stage 0 and keep current)
 - Backend: `cd backend; uv run python -m app.main` (or `python scripts/dev.py` for everything); health at http://127.0.0.1:8000/api/health
 - Frontend: `cd frontend; npm run dev` (http://127.0.0.1:5173); live e2e: `npm run e2e` (starts its own backend and Vite on spare ports; needs `npx playwright install chromium` once)
-- Tests: `cd backend; uv run pytest`, `npm test`; everything: `python scripts/check.py`
+- Tests: `cd backend; uv run pytest`, `npm test`; everything: `python scripts/check.py`; lifecycle e2e: `cd frontend; npm run e2e:lifecycle`; demos: `uv run --project backend python scripts/demo.py demo_a|demo_b` (run frontend commands from PowerShell)
 - Lint: `cd backend; uv run ruff check`
 - DB migrations: `cd backend; uv run alembic upgrade head`
 - Refresh API schema: `cd backend; uv run python scripts/export_openapi.py`

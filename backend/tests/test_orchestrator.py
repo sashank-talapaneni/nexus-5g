@@ -207,3 +207,23 @@ def test_nothing_real_is_touched_simulated_flag_everywhere(client: TestClient):
         for e in client.get("/api/audit/events").json()["events"]
         if e["event_type"] == "action_simulated"
     )
+
+
+def test_second_fault_after_the_first_cleared_is_not_blamed_on_the_first_faults_nodes(
+    client: TestClient,
+):
+    """Regression (found while building the Stage 3 UI test): stale episodes skewed localisation."""
+    warmed(client)
+    inject_upf_congestion(client)
+    step(client, 14)
+    client.post("/api/sim/clear")
+    step(client, 20)
+    assert client.get("/api/incidents/INC-001").json()["status"] == "resolved"
+    inject(client, "congestion", "router_1", 0.7)  # the Dashboard panel's default severity
+    step(client, 14)
+    inc = client.get("/api/incidents/INC-002").json()
+    assert inc["localisation"]["ranked"][0]["node_id"] == "router_1"
+    assert inc["diagnosis"]["affected_node"] == "router_1" and inc["fault_type"] == "congestion"
+    assert inc["status"] == "escalated"
+    assert inc["safety_result"]["failed_checks"] == ["Blast radius"]
+    assert [d["incident_id"] for d in decisions(client)] == ["INC-002", "INC-001"]

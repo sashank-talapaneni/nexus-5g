@@ -43,7 +43,10 @@ METRIC_LABEL = {
 
 # Offline fault rules, on the deviation (z) of the root node's metrics from its quiet baseline.
 # Checked in this order; the first rule that matches decides the fault category.
-Z_PRB, Z_MEMORY, Z_CPU, Z_LOSS, Z_LATENCY = 4.0, 4.0, 6.0, 8.0, 8.0
+Z_PRB, Z_MEMORY, Z_CPU, Z_LOSS, Z_LATENCY = 3.0, 3.0, 4.5, 6.0, 5.0
+MEMORY_VS_CPU = (
+    0.5  # memory must deviate at least this much relative to CPU to call it VNF degradation
+)
 
 
 class ProviderOutput(ApiModel):
@@ -91,7 +94,7 @@ def classify(ctx: DiagnosisContext) -> Classification:
             strength(z("prb_utilization"), Z_PRB),
             True,
         )
-    if z("memory") >= Z_MEMORY:
+    if z("memory") >= Z_MEMORY and z("memory") >= MEMORY_VS_CPU * z("cpu"):
         return Classification(
             FaultType.VNF_DEGRADATION,
             "memory far above baseline together with CPU and latency",

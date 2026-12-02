@@ -200,6 +200,7 @@ class DetectionEngine:
                 self.cfg.localisation,
                 result.timestamp,
                 self.interval_s,
+                since=inc.opened_at,
             )
             old_top = inc.localisation.top if inc.localisation else None
             old_set = set(inc.localisation.anomalous_nodes) if inc.localisation else set()

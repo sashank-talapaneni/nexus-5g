@@ -71,6 +71,17 @@ def run_demo(client: Any, scenario: Scenario, *, warm: bool | None = None) -> De
         warm = state["engine"]["warming_up"]
     if warm:
         step(WARM_STEPS)
+    # A new alert near a still-open incident would join it, so start from a settled network.
+    client.post("/api/sim/clear")
+    for _ in range(MAX_STEPS):
+        live = [
+            i
+            for i in client.get("/api/incidents").json()["incidents"]
+            if i["status"] not in ("resolved", "closed")
+        ]
+        if not live:
+            break
+        step(1)
     known = {i["id"] for i in client.get("/api/incidents").json()["incidents"]}
     for f in scenario.faults:
         body = {

@@ -1,9 +1,9 @@
 """Replay a scenario against a running backend and check it against the expected output.
 
 Usage (backend must be running, simulation source):
-    python scripts/demo.py demo_a          # UPF congestion, permitted and simulated
-    python scripts/demo.py demo_b          # shared router fault, escalated
-    python scripts/demo.py congestion_upf1 --base http://127.0.0.1:8000
+    uv run --project backend python scripts/demo.py demo_a          # UPF congestion, permitted and simulated
+    uv run --project backend python scripts/demo.py demo_b          # shared router fault, escalated
+    uv run --project backend python scripts/demo.py congestion_upf1 --base http://127.0.0.1:8000
 
 `demo_a` and `demo_b` are aliases for the Demo A and Demo B scenario files. Nothing here touches a
 real network: it injects a simulated fault and steps simulated time.

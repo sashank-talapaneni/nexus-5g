@@ -75,3 +75,76 @@ forecasting works without an active incident, and graph context is retrieved bef
 | Database and migrations | `backend/app/db.py`, `models.py`, `backend/migrations/` |
 | Topology, safety, SLA config | `config/` read through `backend/app/config_loader.py` |
 | Dev and check scripts | `scripts/dev.py`, `scripts/check.py` |
+
+## Stage 3: diagnose, gate, simulate, audit
+
+```
+Incident (opened by detection, localised)  ->  IncidentOrchestrator.run()
+  1. context      diagnosis/context.py     affected node = ranked source; baseline-vs-now deviation of each metric;
+                                           compact graph (1-hop neighbours + anomalous nodes, max 8); KB retrieval
+  2. diagnosis    diagnosis/providers.py   provider output -> Pydantic validation -> fallback to offline + human review
+  3. safety gate  diagnosis/safety.py      six checks, each with value, limit, pass, reason
+  4. simulation   diagnosis/simulator.py   only when permitted; before/after from config/effects.yaml; always "simulated"
+  5. audit        storage.save_audit       incident, diagnosis, audit events and one append-only decision record
+```
+
+The orchestrator runs automatically 15 simulated seconds after an incident opens (`DIAGNOSE_AFTER_S`), once
+localisation has settled, and again on request (`POST /api/incidents/{id}/diagnose`, which appends a new
+decision and never edits an old one). Status moves `open -> simulated` (permitted) or `open -> escalated`.
+
+### Retrieval (T9, T24)
+
+`config/incidents.json` holds 30 synthetic incidents. Text is turned into a 512-bucket vector by hashing
+word unigrams and bigrams (blake2b, signed, log-weighted, L2-normalised); similarity is the cosine. No model,
+no network, no FAISS, so the ranking is identical on every machine.
+
+### Providers (T8, T19)
+
+`DiagnosisProvider` is a small protocol (`kind`, `label`, `diagnose(ctx)`). The `offline` provider is
+deterministic rules over the root node's metric deviations plus the retrieved incidents. Any provider's
+output is validated against `ProviderOutput` (roadmap 11.3/11.4 fields, unknown keys rejected, action must be
+one of the five catalogue actions). A malformed result or a thrown exception becomes the offline
+diagnosis with `requires_human_review = true` and `validation_passed = false`, and the safety gate then
+refuses to trust it. A provider can never lower an action's risk: the gate uses the worse of the catalogue's
+risk and the provider's claim. Nothing a provider returns is executed.
+
+### How blast radius is computed (why Demo B happens by itself)
+
+The safety gate does not read a flag such as "shared fabric". It asks the topology which nodes the chosen
+action would touch, using the action's `blast_scope` in `config/effects.yaml`:
+
+- `downstream`: the target node plus every node that depends on it. Traffic flows `gnb -> router -> upf -> app`,
+  and router fabric links count in both directions, so the three routers form one dependency group.
+- `node`: the target node only.
+
+Examples with the shipped topology (12 nodes, three slices, routers in a full mesh, T33):
+
+| Fault and action | Nodes touched | Radius | Limit | Result |
+|---|---|---|---|---|
+| Congestion on `upf_1`, `scale_capacity` | `upf_1`, `app_1` | 2 | 4 | permitted (Demo A) |
+| Congestion on `router_1`, `alternate_path` | 3 routers, 3 UPFs, 3 apps | 9 | 4 | **escalated** (Demo B) |
+| Latency spike on `gnb_2`, `low_latency_route` | `gnb_2` (node scope) | 1 | 4 | permitted |
+| Packet loss on `gnb_1`, `alternate_path` | everything behind the gNB | 10 | 4 | escalated |
+
+Change the topology (for example remove a router fabric link) and the radius, and so the decision, changes
+with it. The limit lives in `config/safety.yaml` (`max_blast_radius: 4`, an assumption to validate in
+Stage 7). The other five checks are confidence (>= 0.70), risk class (must be low), downtime (<= 10 s, from
+the action's assumed downtime), uncertainty (interval width <= 0.30; reported as "not evaluated" while
+calibration is unavailable, T46) and action validity (the action must be an approved response to the
+diagnosed fault and the provider output must have passed validation). Any failure means escalate.
+
+### Simulator
+
+`config/effects.yaml` lists, per action, the multiplicative or additive effect on the target node's metrics,
+its risk, downtime and written assumptions. The simulator applies them to the node's current metrics and
+returns before and after values. Missing metrics stay null. `ActionSimulation.simulated` is typed
+`Literal[True]`, so a non-simulated result cannot be constructed. The numbers are assumptions, not predictions
+of a real network, and the UI says so.
+
+### Audit store
+
+`audit_decisions` (append-only) holds one row per decision: incident, fault, node, mechanism, diagnosis label,
+action, decision, reason, failed checks, all six constraint results, the full diagnosis and the simulation.
+`audit_events` holds the timeline (alert raised, incident opened, diagnosis created, safety evaluated, action
+simulated or escalated to human). Timestamps are the time the record was written (UTC); data timestamps are
+in each event's `details`. `GET /api/audit/export` returns everything as JSON.

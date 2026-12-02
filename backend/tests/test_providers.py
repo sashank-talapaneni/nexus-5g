@@ -37,6 +37,18 @@ def test_offline_diagnosis_names_the_injected_fault_and_a_catalogue_action(
     assert CATALOGUE.valid_for(d.recommended_action, d.fault_type)
 
 
+MILD = [c for c in CASES if c[1] != "router_1"]
+
+
+@pytest.mark.parametrize(("kind", "node", "fault", "action"), MILD)
+def test_mild_faults_are_still_named_correctly_once_the_incident_has_settled(
+    kind, node, fault, action
+):
+    """Severity 0.4 gives weak signatures (rule thresholds were set from these development runs)."""
+    ctx = context_for(kind, node, severity=0.4, ticks=10)
+    assert ctx.node_id == node and classify(ctx).fault == fault
+
+
 def test_offline_diagnosis_is_deterministic(ctx_upf):
     a = resolve_diagnosis(ctx_upf, OFFLINE, OFFLINE)
     b = resolve_diagnosis(ctx_upf, OFFLINE, OFFLINE)

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { elapsedBetween } from "../live/derive";
 import { latestTick, newestLiveIncident, useLive } from "../live/store";
@@ -61,13 +61,27 @@ export function useSelectedNode(fallback = "upf_1") {
 /** Brings the newest live incident into the bar when none is selected (and not dismissed). */
 function useAutoSelectIncident() {
   const incidents = useLive((s) => s.incidents);
+  const loaded = useLive((s) => s.loaded);
   const dismissed = useUi((s) => s.dismissed);
   const { incidentId, select } = useIncidentId();
   const live = newestLiveIncident(incidents);
+  const seen = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (!incidentId && live && !dismissed.includes(live.id)) select(live.id);
+    if (!loaded) return;
+    const first = seen.current === undefined;
+    const isNew = !first && live?.id !== seen.current;
+    seen.current = live?.id ?? null;
+    if (!live || dismissed.includes(live.id)) return;
+    if (!incidentId) {
+      select(live.id);
+      return;
+    }
+    // A new incident opened while the selected one is over: follow the new one.
+    const current = incidents[incidentId];
+    const over = !current || current.status === "resolved" || current.status === "closed";
+    if (isNew && over && current) select(live.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [incidentId, live?.id, dismissed.length]);
+  }, [loaded, incidentId, live?.id, dismissed.length]);
 }
 
 

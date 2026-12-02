@@ -44,7 +44,7 @@ class IncidentOrchestrator:
         offline: OfflineProvider,
         catalogue: ActionCatalogue,
         gate: SafetyGate,
-        diagnose_after_s: float = 10.0,
+        diagnose_after_s: float = 15.0,
         start_decision: int = 1,
         start_event: int = 1,
     ) -> None:

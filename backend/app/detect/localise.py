@@ -80,6 +80,7 @@ def localise(
     cfg: LocalisationConfig,
     now: datetime,
     interval_s: float,
+    since: datetime | None = None,
 ) -> Localisation:
     thr = cfg.anomalous_score
     cutoff = now - timedelta(seconds=cfg.lookback_ticks * interval_s)
@@ -87,6 +88,10 @@ def localise(
     for node, ep in episodes_in.items():
         hops = graph.hops(detected_node, node)
         if hops is None or hops > cfg.max_hops:
+            continue
+        # An episode that ended before this incident opened belongs to an earlier incident (found
+        # in Stage 3: a second fault soon after the first was blamed on the first fault's nodes).
+        if since is not None and ep.last_above < since - timedelta(seconds=interval_s):
             continue
         if ep.peak >= thr and ep.last_above >= cutoff:
             episodes[node] = ep

@@ -55,11 +55,11 @@ function GraphSketch({ node, ctx }: { node: string; ctx: GraphContext | null | u
   const spots = [
     [130, 60],
     [570, 60],
-    [210, 104],
-    [490, 104],
+    [215, 130],
+    [485, 130],
   ];
   return (
-    <svg viewBox="0 0 700 130" width="100%" role="img" aria-label={`Compact graph around ${node}`} data-testid="graph-context">
+    <svg viewBox="0 0 700 176" width="100%" role="img" aria-label={`Compact graph around ${node}`} data-testid="graph-context">
       <g stroke="#8b7fd6" strokeWidth={2}>
         {ns.map((n, i) => (
           <line key={n.node_id} x1={cx} y1={60} x2={spots[i][0]} y2={spots[i][1]} strokeDasharray={n.hops > 1 ? "4 4" : undefined} stroke={n.risk != null && n.risk >= 0.6 ? "#fb7185" : "#8b7fd6"} />
@@ -70,13 +70,13 @@ function GraphSketch({ node, ctx }: { node: string; ctx: GraphContext | null | u
           const c = tone(n.risk);
           return (
             <g key={n.node_id} data-neighbour={n.node_id}>
-              <circle cx={spots[i][0]} cy={spots[i][1]} r={i < 2 ? 30 : 18} fill={c.fill} stroke={c.stroke} />
-              <text x={spots[i][0]} y={spots[i][1] + (i < 2 ? 4 : 34)} fill={c.text}>{n.node_id}</text>
-              <text x={spots[i][0]} y={spots[i][1] + (i < 2 ? 18 : 46)} fill="#b6b1d9" fontSize={10}>{n.relationship}</text>
+              <circle cx={spots[i][0]} cy={spots[i][1]} r={i < 2 ? 36 : 18} fill={c.fill} stroke={c.stroke} />
+              <text x={spots[i][0]} y={spots[i][1] + (i < 2 ? 4 : 36)} fill={c.text}>{n.node_id}</text>
+              <text x={spots[i][0]} y={spots[i][1] + (i < 2 ? 18 : 48)} fill="#b6b1d9" fontSize={10}>{n.relationship}</text>
             </g>
           );
         })}
-        <circle cx={cx} cy={60} r={32} fill="#4a1226" stroke="#fb7185" strokeWidth={2.5} />
+        <circle cx={cx} cy={60} r={34} fill="#4a1226" stroke="#fb7185" strokeWidth={2.5} />
         <text x={cx} y={64} fill="#ffe4e6">{node}</text>
       </g>
     </svg>
@@ -250,7 +250,7 @@ export default function Diagnosis() {
               ))}
             </tbody>
           </table>
-          {failing.map((c) => (
+          {failing.length > 1 && failing.map((c) => (
             <div className="note warn" key={c.name} style={{ marginTop: 4 }}>{c.name}: {c.reason}</div>
           ))}
         </DenseCard>
