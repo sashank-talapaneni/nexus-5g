@@ -50,3 +50,35 @@ Top-1 by fault type (method / baseline): congestion 1.00/1.00, cpu_overload 1.00
 Scenarios with no incident opened: 0. Targets (DECISIONS.md Part 4): top-1 >= 0.80, top-3 >= 0.95, must beat the highest-risk baseline.
 Result: top-1 PASS, top-3 PASS, beats baseline PASS.
 
+### Stage 4 model evaluation, 2026-12-02 12:41 UTC (held-out test split, seeds 9001..9003, 183 scenarios, model `gru_v1-e51f1fb3`)
+
+Tick-level detection through the real engine (hysteresis alerts). Simulator data only; not evidence for real networks.
+
+| Metric | Threshold baseline | Heuristic (`heuristic_fallback`) | GRU (`temporal_gru`) | Target |
+|---|---|---|---|---|
+| F1 | 0.747 | 0.986 | 0.998 | >= 0.85 |
+| Precision / recall | 1.000 / 0.596 | 0.998 / 0.974 | 1.000 / 0.997 | |
+| False-positive rate | 0.000 | 0.005 | 0.000 | <= 0.05 |
+| ROC-AUC (max node score) | 0.798 (binary) | 0.994 | 0.999 | >= 0.95 |
+| Fault-to-alert median / p95 (s, sim time) | 5.000 / 80.000 | 5.000 / 10.000 | 0.000 / 5.000 | <= 5 |
+| Scenarios missed | 58 | 0 | 0 | |
+| Inference latency per window, median / p95 (ms, CPU) | 0.014 / 0.024 | 0.295 / 0.486 | 2.746 / 3.699 | reported |
+
+The GRU beats the best baseline by +0.012 F1: FAIL. The GRU is ahead, but by less than the 0.03 F1 the target requires; the heuristic baseline is already near the ceiling on this easy simulator, so the GRU did not clearly help detection.
+
+Per fault type (tick-level F1 / recall / FPR within that fault type's scenarios):
+
+| Fault type | Threshold | Heuristic | GRU |
+|---|---|---|---|
+| congestion (36 scenarios) | 0.941 / 0.889 / 0.000 | 0.988 / 0.980 / 0.010 | 1.000 / 1.000 / 0.000 |
+| cpu_overload (36 scenarios) | 0.420 / 0.266 / 0.000 | 0.981 / 0.962 / 0.000 | 0.995 / 0.990 / 0.001 |
+| latency_spike (36 scenarios) | 0.754 / 0.605 / 0.000 | 0.990 / 0.983 / 0.007 | 1.000 / 1.000 / 0.001 |
+| packet_loss (36 scenarios) | 0.997 / 0.993 / 0.000 | 0.991 / 0.981 / 0.000 | 0.998 / 0.995 / 0.000 |
+| vnf_degradation (36 scenarios) | 0.326 / 0.195 / 0.000 | 0.979 / 0.964 / 0.011 | 0.999 / 0.997 / 0.000 |
+
+Window level (GRU, no hysteresis, 145719 labelled test windows): precision 0.997, recall 0.996, F1 0.996, FPR 0.001, ROC-AUC 1.000. By fault type F1: congestion 1.000, cpu_overload 0.989, packet_loss 1.000, vnf_degradation 0.999, latency_spike 0.992.
+
+Localisation with the GRU scorer (top-1 / top-3 / highest-risk baseline top-1): 1.000 / 1.000 / 0.756; with the heuristic: 1.000 / 1.000 / 0.872. Targets: top-1 >= 0.80, top-3 >= 0.95, beat the baseline.
+
+Conformal calibration: 102969 calibration windows (target >= 1,000), 90% target, q = 0.00044, measured coverage on 145719 held-out test windows = 90.7% (target 87 to 93%: PASS); by class: fault 96.3%, clean 89.2%; mean interval width 0.00055. The interval covers the 0/1 window label. The width is tiny because the model is very sharp on this easy simulator; it would widen on harder data.
+

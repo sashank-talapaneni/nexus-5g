@@ -17,7 +17,7 @@ import { IsoSlice } from "../components/IsoTwin";
 import { DataState, type DataStatus } from "../components/DataState";
 import { Link } from "react-router-dom";
 import { useIncidentId } from "../components/Layout";
-import { Chip, DenseCard, GlassCard, Line, MetricTile, riskTone } from "../components/ui";
+import { CalibrationChip, Chip, DenseCard, GlassCard, Line, MetricTile, intervalText, riskTone } from "../components/ui";
 import {
   METRIC_VIEW,
   NODE_IDS,
@@ -271,8 +271,8 @@ export default function Dashboard() {
   const heroScore = isLive
     ? (topPred?.score ?? incident!.prediction?.score ?? overall?.score ?? null)
     : (overall?.score ?? null);
-  const mechanism =
-    (isLive ? (topPred ?? incident!.prediction) : undefined)?.mechanism ?? engine?.mechanism ?? "heuristic_fallback";
+  const heroPred = isLive ? (topPred ?? incident!.prediction) : undefined;
+  const mechanism = heroPred?.mechanism ?? engine?.mechanism ?? "heuristic_fallback";
   const warming = !!engine?.warming_up && Object.keys(predictions).length === 0;
   const heroSlice = topNode ? (frames.find((f) => f.node_id === topNode)?.slice_id ?? "eMBB") : "eMBB";
   const twinNodes = nodesOfSlice(heroSlice).map((id) => ({ id, status: statusOf(predictions[id]?.score) }));
@@ -320,8 +320,13 @@ export default function Dashboard() {
                 <Chip tone="vio" mono>
                   {mechanism}
                 </Chip>
-                <Chip tone="gray">Calibration unavailable</Chip>
+                <CalibrationChip pred={heroPred} />
               </div>
+              {intervalText(heroPred) && (
+                <div className="mono" data-testid="interval" style={{ marginBottom: 6 }}>
+                  {intervalText(heroPred)}
+                </div>
+              )}
               {heroScore == null
                 ? warming
                   ? `Fault risk: warming up (${engine?.scored_nodes ?? 0} of ${engine?.total_nodes ?? 12} nodes scored).`

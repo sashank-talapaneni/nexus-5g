@@ -56,9 +56,9 @@ export const incident001: Incident = {
       { node_id: "upf_2", node_type: "upf", relationship: "Peer in slice_2, shares router fabric", hops: 2, risk: 0.07 },
     ],
     metric_relationships: [
-      { cause_metric: "cpu", effect_metric: "latency_ms", strength: 0.71, note: "plausible relationship" },
-      { cause_metric: "latency_ms", effect_metric: "packet_loss", strength: 0.64, note: "plausible relationship" },
-      { cause_metric: "packet_loss", effect_metric: "throughput_mbps", strength: 0.58, note: "plausible relationship" },
+      { cause_metric: "cpu", effect_metric: "latency_ms", strength: 0.71, note: "plausible relationship", slice_votes: 3, slices_total: 3 },
+      { cause_metric: "latency_ms", effect_metric: "packet_loss", strength: 0.64, note: "plausible relationship", slice_votes: 3, slices_total: 3 },
+      { cause_metric: "packet_loss", effect_metric: "throughput_mbps", strength: 0.58, note: "plausible relationship", slice_votes: 3, slices_total: 3 },
     ],
   },
   diagnosis: {
@@ -189,7 +189,13 @@ export const forecast001: Forecast = {
     { horizon_s: 180, metric: "latency_ms", projected_value: 74, projected_risk: 0.8 },
     { horizon_s: 300, metric: "latency_ms", projected_value: 88, projected_risk: 0.9 },
   ],
-  breaches: [{ metric: "latency_ms", limit: 80, time_to_breach_s: 240 }],
+  history_points: 24,
+  history_span_s: 115,
+  sample_interval_s: 5,
+  sla_slice: "eMBB",
+  preventive_action: null,
+  preventive_note: null,
+  breaches: [{ metric: "latency_ms", limit: 80, time_to_breach_s: 240, current_value: 60, breached_now: false, slope_per_min: 4 }],
 };
 
 export const SLICES = [

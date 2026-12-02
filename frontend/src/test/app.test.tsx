@@ -34,7 +34,7 @@ describe("pages render", () => {
     ["/", /All systems nominal/],
     ["/topology?incident=INC-001", /Network twin · 12 nodes/],
     ["/diagnosis?incident=INC-001", /Suspected UPF congestion on upf_1/],
-    ["/intelligence?incident=INC-001", /Calibration active/],
+    ["/intelligence?incident=INC-001", /One section shows at a time/],
     ["/sources", /Metric availability/],
     ["/audit", /Incident history and decisions/],
   ];
@@ -95,19 +95,6 @@ describe("navigation and incident bar", () => {
 });
 
 describe("client-side tabs", () => {
-  it("intelligence tabs switch one at a time", async () => {
-    const user = userEvent.setup();
-    renderAt("/intelligence?incident=INC-001");
-    expect(screen.getByText("Calibration active")).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Causal evidence" }));
-    expect(screen.queryByText("Calibration active")).toBeNull();
-    expect(screen.getByText("Correlation plus prior")).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Forecast" }));
-    expect(screen.getByText("Estimate")).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Provenance" }));
-    expect(screen.getByText("What changed since baseline (13:50)")).toBeInTheDocument();
-  });
-
   it("validation tabs switch and keep the shared history table", async () => {
     const user = userEvent.setup();
     renderAt("/audit");

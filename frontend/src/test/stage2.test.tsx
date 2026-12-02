@@ -124,7 +124,7 @@ describe("dashboard on real detection", () => {
     expect(await screen.findByText("Anomaly localised at upf_1 (eMBB)", { selector: "h1" })).toBeInTheDocument();
     expect(screen.getByTestId("risk")).toHaveTextContent("0.95");
     expect(screen.getAllByText("heuristic_fallback").length).toBeGreaterThan(0);
-    expect(screen.getByText("Calibration unavailable")).toBeInTheDocument();
+    expect(screen.getAllByText("Calibration unavailable")[0]).toBeInTheDocument();
     expect(screen.getByText(/Incident INC-001 · open/)).toBeInTheDocument();
     const table = await screen.findByTestId("alerts-table");
     const rows = within(table).getAllByRole("row");

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import type { Prediction } from "../api/types";
 
 type Tone = "rose" | "amber" | "teal" | "vio" | "gray";
 
@@ -169,4 +170,19 @@ export function Line({
       strokeDasharray={dashed ? "5 5" : undefined}
     />
   );
+}
+
+/** "90% interval 0.97 to 1.00", or null when the score has no interval. */
+export function intervalText(p: Prediction | null | undefined): string | null {
+  if (!p?.interval) return null;
+  const pct = Math.round(p.interval.target_coverage * 100);
+  return `${pct}% interval ${p.interval.lower.toFixed(2)} to ${p.interval.upper.toFixed(2)}`;
+}
+
+/** Calibration state beside every score: calibrated, stale (labels went missing) or unavailable. */
+export function CalibrationChip({ pred }: { pred: Prediction | null | undefined }) {
+  const status = pred?.calibration_status ?? "unavailable";
+  if (status === "calibrated") return <Chip tone="teal">Calibrated</Chip>;
+  if (status === "stale") return <Chip tone="amber">Calibration stale</Chip>;
+  return <Chip tone="gray">Calibration unavailable</Chip>;
 }

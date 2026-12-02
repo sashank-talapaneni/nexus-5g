@@ -38,6 +38,12 @@ export type AuditDecision = S["AuditDecision"];
 export type AuditEvent = S["AuditEvent"];
 export type AuditExport = S["AuditExport"];
 export type MetricChange = S["MetricChange"];
+export type ModelInfo = S["ModelInfo"];
+export type CalibrationInfo = S["CalibrationInfo"];
+export type MetricGraphResponse = S["MetricGraphResponse"];
+export type Explanation = S["Explanation"];
+export type MetricChangeExplained = S["MetricChangeExplained"];
+export type SlaBreach = S["SlaBreach"];
 export type StreamMessage =
   | HelloMessage
   | FramesMessage

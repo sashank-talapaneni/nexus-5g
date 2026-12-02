@@ -1,8 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Chip, DenseCard, Line, Tabs } from "../components/ui";
-import { DataState } from "../components/DataState";
+import { api } from "../api/client";
+import type { Explanation, Forecast, MetricGraphResponse, ModelInfo } from "../api/types";
+import { DataState, type DataStatus } from "../components/DataState";
 import { useIncidentId } from "../components/Layout";
-import { forecast001, getIncident } from "../mocks";
+import { CalibrationChip, Chip, DenseCard, Tabs, intervalText } from "../components/ui";
+import { useIncident } from "../live/useIncident";
+import { newestLiveIncident, useLive } from "../live/store";
 
 type Tab = "uncertainty" | "causal" | "forecast" | "provenance";
 const TABS: { id: Tab; label: string }[] = [
@@ -12,98 +16,172 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "provenance", label: "Provenance" },
 ];
 
-function Uncertainty({ lower, upper, score }: { lower: number; upper: number; score: number }) {
+const LABEL: Record<string, string> = {
+  latency_ms: "Latency",
+  packet_loss: "Packet loss",
+  throughput_mbps: "Throughput",
+  cpu: "CPU",
+  memory: "Memory",
+  prb_utilization: "PRB utilization",
+};
+const FRACTION = new Set(["cpu", "memory", "packet_loss", "prb_utilization"]);
+const show = (metric: string, v: number | null | undefined) => {
+  if (v == null) return "n/a";
+  if (FRACTION.has(metric)) return `${(v * 100).toFixed(1)}%`;
+  return `${v.toFixed(1)} ${metric === "latency_ms" ? "ms" : "Mbps"}`;
+};
+const pct = (v: number | null | undefined, digits = 1) => (v == null ? "Not measured" : `${(v * 100).toFixed(digits)}%`);
+
+function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
+  const cal = model?.calibration;
+  const iv = e.interval;
+  const score = e.risk ?? 0;
+  const lower = iv?.lower ?? score;
+  const upper = iv?.upper ?? score;
+  const scale = 400;
   return (
-    <DenseCard style={{ minHeight: 420 }}>
-      <div className="row between"><span className="t">Uncertainty</span><Chip tone="teal">Calibration active</Chip></div>
-      <svg viewBox="0 0 420 110" width="100%" style={{ marginTop: 14 }} role="img" aria-label={`Risk ${score} with 90% interval ${lower} to ${upper}`}>
-        <rect x={10} y={50} width={400} height={12} rx={6} fill="rgba(255,255,255,.12)" />
-        <rect x={10 + lower * 400} y={44} width={(upper - lower) * 400} height={24} rx={6} fill="#fb7185" opacity={0.35} />
-        <circle cx={10 + score * 400} cy={56} r={9} fill="#fb7185" />
-        <g fontSize={11} fill="#b6b1d9" fontFamily="JetBrains Mono, monospace">
-          <text x={10} y={90}>0</text><text x={198} y={90}>0.5</text><text x={396} y={90}>1</text>
-          <text x={10 + lower * 400 - 16} y={30}>{lower}</text><text x={10 + upper * 400 - 8} y={30}>{upper}</text>
-        </g>
-      </svg>
+    <DenseCard style={{ minHeight: 420 }} data-testid="uncertainty">
+      <div className="row between">
+        <span className="t">Uncertainty</span>
+        <div className="row" style={{ gap: 6 }}>
+          {e.mechanism && <Chip tone="vio" mono>{e.mechanism}</Chip>}
+          <CalibrationChip pred={{ calibration_status: e.calibration_status } as never} />
+        </div>
+      </div>
+      {iv ? (
+        <svg viewBox="0 0 420 110" width="100%" style={{ marginTop: 14 }} role="img" aria-label={`Risk ${score.toFixed(3)} with interval ${lower.toFixed(3)} to ${upper.toFixed(3)}`}>
+          <rect x={10} y={50} width={scale} height={12} rx={6} fill="rgba(255,255,255,.12)" />
+          <rect x={10 + lower * scale} y={44} width={Math.max(3, (upper - lower) * scale)} height={24} rx={6} fill="#fb7185" opacity={0.45} />
+          <circle cx={10 + score * scale} cy={56} r={9} fill="#fb7185" />
+          <g fontSize={11} fill="#b6b1d9" fontFamily="JetBrains Mono, monospace">
+            <text x={10} y={90}>0</text><text x={198} y={90}>0.5</text><text x={396} y={90}>1</text>
+          </g>
+        </svg>
+      ) : (
+        <div className="note" style={{ marginTop: 14 }}>
+          Calibration unavailable, so no interval is shown. {e.calibration_note ?? ""}
+        </div>
+      )}
       <table className="tbl">
         <tbody>
-          <tr><td>Point estimate</td><td className="mono">{score.toFixed(2)}</td></tr>
-          <tr><td>90% interval</td><td className="mono">{lower.toFixed(2)} to {upper.toFixed(2)}</td></tr>
-          <tr><td>Calibration windows</td><td className="mono">Not measured</td></tr>
-          <tr><td>Measured coverage (test)</td><td className="mono">Not measured (Stage 4)</td></tr>
+          <tr><td>Node scored</td><td className="mono">{e.node_id}</td></tr>
+          <tr><td>Point estimate (fault-classification risk)</td><td className="mono">{e.risk == null ? "n/a" : e.risk.toFixed(3)}</td></tr>
+          <tr><td>Interval</td><td className="mono">{intervalText({ interval: iv } as never) ?? "Unavailable"}</td></tr>
+          <tr><td>Calibration windows</td><td className="mono">{cal && cal.calibration_windows > 0 ? `${cal.calibration_windows.toLocaleString("en-US")}${cal.meets_min_windows ? "" : " (below the 1,000 minimum)"}` : "Not measured"}</td></tr>
+          <tr><td>Measured coverage (held-out test, target {pct(cal?.target_coverage, 0)})</td><td className="mono">{pct(cal?.measured_coverage)}{cal?.test_windows ? ` on ${cal.test_windows.toLocaleString("en-US")} windows` : ""}</td></tr>
+          <tr><td>Coverage by class (fault / clean)</td><td className="mono">{cal ? `${pct(cal.coverage_by_class?.fault)} / ${pct(cal.coverage_by_class?.clean)}` : "Not measured"}</td></tr>
+          <tr><td>Mean interval width</td><td className="mono">{cal?.mean_interval_width == null ? "Not measured" : cal.mean_interval_width.toFixed(4)}</td></tr>
         </tbody>
       </table>
-      <div className="note" style={{ marginTop: 6 }}>Interval from calibration scores. Not a guarantee for the true probability of failure.</div>
+      {cal?.status === "stale" && <div className="note warn" style={{ marginTop: 6 }}>Calibration is stale: {cal.note}</div>}
+      <div className="note" style={{ marginTop: 6 }}>
+        Split conformal interval for the window label (fault or not), measured on simulator data. It is narrow because the model is very sharp on this easy simulator. Not a guarantee.
+      </div>
     </DenseCard>
   );
 }
 
-function Causal() {
+function Causal({ e, graph }: { e: Explanation; graph?: MetricGraphResponse }) {
+  const edges = e.relevant_edges ?? [];
   return (
-    <DenseCard style={{ minHeight: 420 }}>
-      <div className="row between"><span className="t">Causal evidence</span><Chip tone="gray">Correlation plus prior</Chip></div>
-      <svg viewBox="0 0 420 200" width="100%" style={{ marginTop: 6 }} role="img" aria-label="Metric chain CPU to latency to loss to throughput">
-        <g stroke="#a78bfa" strokeWidth={2} fill="none"><path d="M96 100 L150 100" /><path d="M222 100 L276 100" /><path d="M348 100 L380 100" strokeDasharray="3 3" /></g>
-        <g fontSize={12} fontFamily="JetBrains Mono, monospace" textAnchor="middle">
-          <rect x={10} y={80} width={86} height={40} rx={12} fill="#2a2260" stroke="#c4b5fd" /><text x={53} y={105} fill="#e9e5ff">CPU</text>
-          <rect x={150} y={80} width={72} height={40} rx={12} fill="#4a1226" stroke="#fb7185" /><text x={186} y={105} fill="#ffe4e6">Latency</text>
-          <rect x={276} y={80} width={72} height={40} rx={12} fill="#3a2a10" stroke="#fcd34d" /><text x={312} y={105} fill="#fef3c7">Loss</text>
-          <rect x={380} y={80} width={36} height={40} rx={12} fill="#2a2260" stroke="#c4b5fd" /><text x={398} y={105} fill="#e9e5ff">Tput</text>
-        </g>
-        <g fontSize={11} fill="#b6b1d9" fontFamily="JetBrains Mono, monospace" textAnchor="middle"><text x={123} y={76}>0.71</text><text x={249} y={76}>0.64</text></g>
-      </svg>
-      <div className="note">Edges are plausible relationships supported by correlation and direction priors, seen in 3 of 3 slices. They are not proof of causation.</div>
-    </DenseCard>
-  );
-}
-
-function ForecastCard() {
-  const f = forecast001;
-  const breach = (f.breaches ?? [])[0];
-  return (
-    <DenseCard style={{ minHeight: 420 }}>
-      <div className="row between"><span className="t">Forecast</span><Chip tone="amber">{f.label}</Chip></div>
-      <DataState status={f.available ? "ready" : "empty"} emptyText={f.unavailable_reason ?? "Forecast unavailable."} minHeight={160}>
-        <svg viewBox="0 0 420 190" width="100%" style={{ marginTop: 6 }} role="img" aria-label="Latency history and projected values against the SLA line">
-          <line x1={10} y1={50} x2={410} y2={50} stroke="#fcd34d" strokeDasharray="5 5" />
-          <text x={14} y={44} fontSize={11} fill="#fde68a" fontFamily="JetBrains Mono, monospace">SLA {breach.limit} ms</text>
-          <g transform="translate(10,10)">
-            <Line values={[0.25, 0.27, 0.3, 0.36, 0.45, 0.55, 0.62]} w={220} h={150} color="#c4b5fd" />
-            <g transform="translate(220,0)"><Line values={[0.62, 0.66, 0.7, 0.77]} w={170} h={150} color="#fb7185" dashed /></g>
-          </g>
-          <g fontSize={11} fill="#b6b1d9" fontFamily="JetBrains Mono, monospace"><text x={10} y={182}>now</text><text x={262} y={182}>+1 min</text><text x={330} y={182}>+3</text><text x={396} y={182}>+5</text></g>
-        </svg>
-        <table className="tbl">
+    <DenseCard style={{ minHeight: 420 }} data-testid="causal">
+      <div className="row between"><span className="t">Causal evidence</span><Chip tone="gray">Correlation plus direction priors</Chip></div>
+      <div className="sub" style={{ marginTop: 4 }}>Abnormal metrics at {e.node_id} and the plausible relationships among them.</div>
+      <DataState status={edges.length ? "ready" : "empty"} emptyText="No relationship in the metric graph links this incident's abnormal metrics." minHeight={160}>
+        <table className="tbl" style={{ marginTop: 8 }}>
+          <thead><tr><th>From</th><th>To</th><th>Strength</th><th>Slices agreeing</th><th>Status</th></tr></thead>
           <tbody>
-            <tr><td>Breach of slice SLA</td><td className="mono warn">~{Math.round((breach.time_to_breach_s ?? 0) / 60)} min</td></tr>
-            <tr><td>Method</td><td>{f.method}</td></tr>
+            {edges.map((x) => (
+              <tr key={`${x.cause_metric}-${x.effect_metric}`}>
+                <td>{LABEL[x.cause_metric] ?? x.cause_metric}</td>
+                <td>{LABEL[x.effect_metric] ?? x.effect_metric}</td>
+                <td className="mono">{x.strength.toFixed(2)}</td>
+                <td className="mono">{x.slice_votes} of {x.slices_total}</td>
+                <td><Chip tone="gray">plausible relationship</Chip></td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </DataState>
+      {graph && <div className="sub" style={{ marginTop: 8 }}>Graph: {graph.method}. Built from {graph.built_from ?? "n/a"}; {graph.edges.length} edges survive.</div>}
+      <div className="note" style={{ marginTop: 6 }}>Edges are plausible relationships supported by correlation inside a stated direction prior. They are not proof of causation.</div>
     </DenseCard>
   );
 }
 
-function Provenance({ incidentId }: { incidentId: string }) {
-  const steps: [string, string][] = [
-    ["Telemetry", "Simulation, seed 42"],
-    ["Normalised", "6 metrics, units checked"],
-    ["Model input", "12 steps x 6 features"],
-    ["Mechanism", "Sample only, no model yet"],
-    ["Calibration", "Unavailable until Stage 4"],
-    ["Evidence", "3 metrics, 2 edges"],
-    ["Safety", "Permitted"],
-  ];
-  const rows = [
-    ["CPU", "41%", "82%", "+41 pts", "Start of the chain", "bad"],
-    ["Latency", "30 ms", "94 ms", "+213%", "CPU to latency edge (0.71)", "bad"],
-    ["Packet loss", "0.5%", "8.0%", "+7.5 pts", "Latency to loss edge (0.64)", "warn"],
-    ["Throughput", "80 Mbps", "38 Mbps", "-52%", "Loss to throughput edge", "bad"],
-  ];
+function ForecastCard({ f }: { f: Forecast }) {
+  const lat = (f.points ?? []).filter((p) => p.metric === "latency_ms");
+  const risk = (f.points ?? []).filter((p) => p.metric === "latency_ms" && p.projected_risk != null);
   return (
-    <div className="row" style={{ minHeight: 385 }}>
+    <DenseCard style={{ minHeight: 420 }} data-testid="forecast">
+      <div className="row between"><span className="t">Forecast for {f.node_id}</span><Chip tone="amber">{f.label}</Chip></div>
+      <DataState status={f.available ? "ready" : "empty"} emptyText={f.unavailable_reason ?? "Forecast unavailable."} minHeight={160}>
+        <table className="tbl" style={{ marginTop: 8 }}>
+          <thead><tr><th>Metric</th><th>Now (fit)</th><th>+1 min</th><th>+3 min</th><th>+5 min</th></tr></thead>
+          <tbody>
+            {["latency_ms", "packet_loss", "prb_utilization", "cpu"].map((m) => {
+              const row = (f.points ?? []).filter((p) => p.metric === m).sort((a, b) => a.horizon_s - b.horizon_s);
+              if (!row.length) return null;
+              const now = (f.breaches ?? []).find((b) => b.metric === m)?.current_value;
+              return (
+                <tr key={m}>
+                  <td>{LABEL[m]}</td>
+                  <td className="mono">{show(m, now)}</td>
+                  {row.map((p) => <td className="mono" key={p.horizon_s}>{show(m, p.projected_value)}</td>)}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <div className="t2" style={{ marginTop: 10, fontSize: 13 }}>Slice SLA checks ({f.sla_slice ?? "n/a"})</div>
+        <table className="tbl" data-testid="sla">
+          <thead><tr><th>Metric</th><th>Limit</th><th>Time to breach</th></tr></thead>
+          <tbody>
+            {(f.breaches ?? []).map((b) => (
+              <tr key={b.metric}>
+                <td>{LABEL[b.metric] ?? b.metric}</td>
+                <td className="mono">{show(b.metric, b.limit)}</td>
+                <td className={`mono ${b.breached_now ? "bad" : b.time_to_breach_s != null ? "warn" : ""}`}>
+                  {b.breached_now ? "Already beyond limit" : b.time_to_breach_s != null ? `~${Math.round(b.time_to_breach_s)} s` : "No breach projected"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {risk.length > 0 && (
+          <div className="sub" style={{ marginTop: 6 }}>
+            Heuristic risk of the projected values: {risk.map((p) => `+${p.horizon_s / 60} min ${p.projected_risk?.toFixed(2)}`).join(", ")}
+          </div>
+        )}
+        {lat.length === 0 && <div className="sub">Latency is not available in the recent window.</div>}
+        {f.preventive_action && (
+          <div className="note warn" style={{ marginTop: 8 }} data-testid="preventive">
+            Preventive action (suggestion, simulated only): <span className="mono">{f.preventive_action}</span>. {f.preventive_note}
+          </div>
+        )}
+        <div className="sub" style={{ marginTop: 6 }}>Method: {f.method}. {f.history_points} samples over {f.history_span_s ?? 0} s, interval {f.sample_interval_s ?? "?"} s.</div>
+      </DataState>
+      <div className="note" style={{ marginTop: 6 }}>An estimate from recent trend, not a prediction that a fault will occur. Unavailable when sample spacing is irregular.</div>
+    </DenseCard>
+  );
+}
+
+function Provenance({ e, model }: { e: Explanation; model?: ModelInfo }) {
+  const steps: [string, string][] = [
+    ["Telemetry", e.evidence_source],
+    ["Normalised", "6 metrics, canonical units"],
+    ["Model input", `${model?.window_length ?? 12} steps x 6 features`],
+    ["Mechanism", e.mechanism ?? "n/a"],
+    ["Calibration", e.calibration_status],
+    ["Evidence", `${(e.abnormal_metrics ?? []).length} metrics, ${(e.relevant_edges ?? []).length} edges`],
+    ["Safety", "See Diagnosis"],
+  ];
+  const attn = e.attention?.steps ?? [];
+  const maxA = Math.max(0.0001, ...attn.map((s) => s.weight));
+  return (
+    <div className="row" style={{ minHeight: 385 }} data-testid="provenance">
       <DenseCard style={{ flex: 2 }}>
-        <div className="row between"><span className="t">Signal provenance for {incidentId}</span><span className="sub">Where each result came from</span></div>
+        <div className="row between"><span className="t">Signal provenance for {e.incident_id}</span><span className="sub">Where each result came from</span></div>
         <div className="row" style={{ marginTop: 14, gap: 6, alignItems: "stretch" }}>
           {steps.map(([a, b], i) => (
             <div className="tile f1" key={a} style={{ padding: 10 }}>
@@ -113,28 +191,64 @@ function Provenance({ incidentId }: { incidentId: string }) {
             </div>
           ))}
         </div>
-        <div className="t" style={{ marginTop: 16, fontSize: 14 }}>What changed since baseline (13:50)</div>
-        <table className="tbl" style={{ marginTop: 2 }}>
+        <div className="t" style={{ marginTop: 16, fontSize: 14 }}>What changed since baseline ({e.node_id})</div>
+        <table className="tbl" style={{ marginTop: 2 }} data-testid="metric-changes">
           <thead><tr><th>Metric</th><th>Baseline</th><th>Now</th><th>Change</th><th>Linked evidence</th></tr></thead>
           <tbody>
-            {rows.map(([m, b, n, c, e, tone]) => (
-              <tr key={m}><td>{m}</td><td className="mono">{b}</td><td className={`mono ${tone}`}>{n}</td><td className="mono">{c}</td><td className="sub">{e}</td></tr>
+            {(e.metric_changes ?? []).map((r) => (
+              <tr key={r.metric}>
+                <td>{LABEL[r.metric] ?? r.metric}</td>
+                <td className="mono">{show(r.metric, r.baseline)}</td>
+                <td className={`mono ${r.abnormal ? "bad" : ""}`}>{show(r.metric, r.current)}</td>
+                <td className="mono">{r.change_pct == null ? "n/a" : `${r.change_pct > 0 ? "+" : ""}${r.change_pct}%`}</td>
+                <td className="sub">{(r.linked_evidence ?? []).length ? (r.linked_evidence ?? []).join("; ") : r.abnormal ? "No linked edge" : ""}</td>
+              </tr>
             ))}
           </tbody>
         </table>
-        <div className="note" style={{ marginTop: 8 }}>Checkpoint hash 3fa9…c1, trained on 14 scenarios, scaler stored with checkpoint.</div>
+        <div className="note" style={{ marginTop: 8 }} data-testid="model-identity">
+          {model?.loaded
+            ? `Model ${model.model_id}, checkpoint SHA-256 ${model.checkpoint_sha256?.slice(0, 12)}…, ${model.trained_on}. Scaler and feature order are stored with the checkpoint.`
+            : `No neural model in use: ${model?.fallback_reason ?? "unknown"}. Scores are from the heuristic fallback.`}
+        </div>
+        {(e.limits ?? []).map((l) => <div className="sub" key={l} style={{ marginTop: 3 }}>{l}</div>)}
       </DenseCard>
-      <DenseCard className="f1">
-        <div className="t">Attention over last 12 steps</div>
-        <svg viewBox="0 0 300 80" width="100%" style={{ marginTop: 8 }} role="img" aria-label="Attention weights over the last 12 time steps">
-          <g fill="#a78bfa">
-            {[0.1, 0.1, 0.12, 0.12, 0.15, 0.18, 0.25, 0.4, 0.6, 0.8, 0.95, 1].map((v, i) => (
-              <rect key={i} x={i * 25 + 2} y={70 - v * 64} width={19} height={v * 64} rx={3} />
-            ))}
-          </g>
-        </svg>
-        <div className="note">Attention is not a full explanation of the model. SHAP values explain the auxiliary random forest, not the GRU.</div>
-      </DenseCard>
+      <div className="col f1">
+        <DenseCard>
+          <div className="t">Attention over last 12 steps</div>
+          {attn.length ? (
+            <svg viewBox="0 0 300 80" width="100%" style={{ marginTop: 8 }} role="img" aria-label="Attention weights over the last 12 time steps">
+              <g fill="#a78bfa">
+                {attn.map((s, i) => {
+                  const h = (s.weight / maxA) * 64;
+                  return <rect key={s.timestamp} x={i * 25 + 2} y={70 - h} width={19} height={h} rx={3} />;
+                })}
+              </g>
+            </svg>
+          ) : (
+            <div className="sub" style={{ marginTop: 8 }}>No attention available: the GRU is not scoring this node.</div>
+          )}
+          <div className="note">{e.attention?.disclaimer ?? "Attention is not a full explanation of the model."}</div>
+        </DenseCard>
+        <DenseCard>
+          <div className="t">Auxiliary random forest (SHAP)</div>
+          {e.aux_model ? (
+            <>
+              <Chip tone="gray">{e.aux_model.label}</Chip>
+              <table className="tbl" style={{ marginTop: 6 }}>
+                <tbody>
+                  {(e.aux_model.top_features ?? []).map((f) => (
+                    <tr key={f.feature}><td className="mono">{f.feature}</td><td className="mono">{f.shap > 0 ? "+" : ""}{f.shap.toFixed(3)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="sub">Forest score {e.aux_model.score.toFixed(2)}; {e.aux_model.agrees_with_primary == null ? "no comparison" : e.aux_model.agrees_with_primary ? "agrees with the primary score" : "disagrees with the primary score"}.</div>
+            </>
+          ) : (
+            <div className="sub" style={{ marginTop: 6 }}>Not available for this incident.</div>
+          )}
+        </DenseCard>
+      </div>
     </div>
   );
 }
@@ -142,29 +256,70 @@ function Provenance({ incidentId }: { incidentId: string }) {
 export default function Intelligence() {
   const [tab, setTab] = useState<Tab>("uncertainty");
   const { incidentId, select } = useIncidentId();
-  const inc = getIncident(incidentId);
-  const p = inc?.prediction;
-  return (
-    <>
-      <div className="row between center">
-        <Tabs label="Intelligence sections" tabs={TABS} value={tab} onChange={setTab} />
-        <span className="sub">One section shows at a time. Mechanism and calibration are always labelled.</span>
-      </div>
-      {!inc || !p ? (
+  const lookup = useIncident(incidentId);
+  const incidents = useLive((s) => s.incidents);
+  const inc = lookup.status === "ready" ? lookup.incident : null;
+  const explanation = useQuery({
+    queryKey: ["explanation", inc?.id, inc?.status, inc?.prediction?.timestamp],
+    queryFn: () => api.explanation(inc!.id),
+    enabled: !!inc,
+    retry: false,
+  });
+  const model = useQuery({ queryKey: ["model"], queryFn: api.model, retry: false });
+  const graph = useQuery({ queryKey: ["metric-graph"], queryFn: api.metricGraph, retry: false });
+  const node = explanation.data?.node_id ?? inc?.node_id;
+  const forecast = useQuery({
+    queryKey: ["forecast", node, inc?.prediction?.timestamp],
+    queryFn: () => api.forecast(node!),
+    enabled: !!node && tab === "forecast",
+    retry: false,
+  });
+  const newest = newestLiveIncident(incidents) ?? Object.values(incidents).sort((a, b) => (a.id < b.id ? 1 : -1))[0];
+
+  const head = (
+    <div className="row between center">
+      <Tabs label="Intelligence sections" tabs={TABS} value={tab} onChange={setTab} />
+      <span className="sub">One section shows at a time. Mechanism and calibration are always labelled.</span>
+    </div>
+  );
+  if (!inc) {
+    const status: DataStatus = lookup.status === "loading" ? "loading" : lookup.status === "error" ? "error" : "empty";
+    return (
+      <>
+        {head}
         <DenseCard>
-          <DataState status="empty" emptyText="No incident selected, so there is no score to explain yet." emptyActionLabel="Open sample incident INC-001" onEmptyAction={() => select("INC-001")} minHeight={300}>
+          <DataState
+            status={status}
+            emptyText={lookup.status === "missing" ? `No incident ${incidentId} exists.` : "No incident selected, so there is no score to explain yet."}
+            emptyActionLabel={newest ? `Open ${newest.id}` : undefined}
+            onEmptyAction={newest ? () => select(newest.id) : undefined}
+            errorText={lookup.status === "error" ? lookup.message : undefined}
+            onRetry={lookup.status === "error" ? lookup.retry : undefined}
+            minHeight={300}
+          >
             {null}
           </DataState>
         </DenseCard>
-      ) : (
-        <>
-          {tab === "uncertainty" && p.interval && <Uncertainty lower={p.interval.lower} upper={p.interval.upper} score={p.score} />}
-          {tab === "uncertainty" && !p.interval && <DenseCard><div className="t">Calibration unavailable</div></DenseCard>}
-          {tab === "causal" && <Causal />}
-          {tab === "forecast" && <ForecastCard />}
-          {tab === "provenance" && <Provenance incidentId={inc.id} />}
-        </>
-      )}
+      </>
+    );
+  }
+  const e = explanation.data;
+  const status: DataStatus = explanation.isPending ? "loading" : explanation.isError ? "error" : "ready";
+  return (
+    <>
+      {head}
+      <DenseCard>
+        <DataState status={status} errorText="The explanation could not be loaded. Check that the backend is running, then retry." onRetry={() => void explanation.refetch()} minHeight={300}>
+          {e && tab === "uncertainty" && <Uncertainty e={e} model={model.data} />}
+          {e && tab === "causal" && <Causal e={e} graph={graph.data} />}
+          {e && tab === "forecast" && (
+            <DataState status={forecast.isPending ? "loading" : forecast.isError ? "error" : "ready"} onRetry={() => void forecast.refetch()} minHeight={300}>
+              {forecast.data && <ForecastCard f={forecast.data} />}
+            </DataState>
+          )}
+          {e && tab === "provenance" && <Provenance e={e} model={model.data} />}
+        </DataState>
+      </DenseCard>
     </>
   );
 }

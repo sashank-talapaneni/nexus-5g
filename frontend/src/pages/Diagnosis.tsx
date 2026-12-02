@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import type { GraphContext, Incident } from "../api/types";
 import { DataState } from "../components/DataState";
 import { useIncidentId } from "../components/Layout";
-import { Chip, DenseCard, GlassCard, Pass } from "../components/ui";
+import { CalibrationChip, Chip, DenseCard, GlassCard, Pass, intervalText } from "../components/ui";
 import { useIncident } from "../live/useIncident";
 import { newestLiveIncident, useLive } from "../live/store";
 
@@ -160,6 +160,14 @@ export default function Diagnosis() {
             </div>
           </div>
           <h1 style={{ fontSize: 30, fontWeight: 500, marginTop: 6, marginBottom: 0 }} data-testid="root-cause">{d.root_cause}</h1>
+          {inc.prediction && (
+            <div className="row" style={{ gap: 6, marginTop: 8 }} data-testid="diagnosis-risk">
+              <Chip tone="vio" mono>{inc.prediction.mechanism}</Chip>
+              <Chip tone="gray">{`Risk ${inc.prediction.score.toFixed(2)}`}</Chip>
+              <CalibrationChip pred={inc.prediction} />
+              {intervalText(inc.prediction) && <span className="mono sub">{intervalText(inc.prediction)}</span>}
+            </div>
+          )}
           <div className="t2" style={{ marginTop: 14, fontSize: 13 }}>Supporting evidence</div>
           <table className="tbl" data-testid="evidence">
             <tbody>

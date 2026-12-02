@@ -1,5 +1,9 @@
 import type {
   Alert,
+  Explanation,
+  Forecast,
+  MetricGraphResponse,
+  ModelInfo,
   AuditDecision,
   AuditEvent,
   AuditExport,
@@ -80,5 +84,9 @@ export const api = {
   sources: () => request<SourceStatus[]>("/api/sources/status"),
   inject: (body: Omit<InjectRequest, "downstream_gain"> & { downstream_gain?: number }) =>
     request<{ ground_truth: GroundTruth }>("/api/sim/inject", { method: "POST", body: JSON.stringify(body) }),
+  model: () => request<ModelInfo>("/api/model"),
+  metricGraph: () => request<MetricGraphResponse>("/api/metric-graph"),
+  explanation: (id: string) => request<Explanation>(`/api/incidents/${encodeURIComponent(id)}/explanation`),
+  forecast: (node: string) => request<Forecast>(`/api/forecast/${encodeURIComponent(node)}`),
   clear: () => request<{ cleared: number }>("/api/sim/clear", { method: "POST" }),
 };

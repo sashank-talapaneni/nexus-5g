@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/forecast/{node_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Forecast
+         * @description Trend forecast from real timestamps with SLA checks. An estimate, not a fault prediction.
+         */
+        get: operations["get_forecast_api_forecast__node_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -139,6 +159,63 @@ export interface paths {
          *     The decision is appended to the audit trail; earlier records are never changed.
          */
         post: operations["diagnose_incident_api_incidents__incident_id__diagnose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/explanation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Explanation */
+        get: operations["get_explanation_api_incidents__incident_id__explanation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/metric-graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Metric Graph
+         * @description Plausible metric relationships (correlation within directional priors), never causation.
+         */
+        get: operations["get_metric_graph_api_metric_graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Model
+         * @description Which mechanism scores nodes now, the model identity and calibration, or why we fell back.
+         */
+        get: operations["get_model_api_model_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -414,6 +491,23 @@ export interface components {
             /** Alerts */
             alerts: components["schemas"]["Alert"][];
         };
+        /** AttentionInfo */
+        AttentionInfo: {
+            /** Disclaimer */
+            disclaimer: string;
+            /** Steps */
+            steps: components["schemas"]["AttentionStep"][];
+        };
+        /** AttentionStep */
+        AttentionStep: {
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Weight */
+            weight: number;
+        };
         /**
          * AuditDecision
          * @description One remediation decision, kept forever (append-only). Never edited after it is written.
@@ -504,11 +598,73 @@ export interface components {
             /** Source Label */
             source_label: string;
         };
+        /** AuxExplanation */
+        AuxExplanation: {
+            /** Agrees With Primary */
+            agrees_with_primary?: boolean | null;
+            /** Label */
+            label: string;
+            /**
+             * Model
+             * @default random_forest
+             */
+            model: string;
+            /** Score */
+            score: number;
+            /** Top Features */
+            top_features?: components["schemas"]["AuxFeature"][];
+        };
+        /** AuxFeature */
+        AuxFeature: {
+            /** Feature */
+            feature: string;
+            /** Shap */
+            shap: number;
+            /** Value */
+            value: number;
+        };
+        /** CalibrationInfo */
+        CalibrationInfo: {
+            /**
+             * Calibration Windows
+             * @default 0
+             */
+            calibration_windows: number;
+            /** Coverage By Class */
+            coverage_by_class?: {
+                [key: string]: number;
+            };
+            /** Fitted At */
+            fitted_at?: string | null;
+            /** Mean Interval Width */
+            mean_interval_width?: number | null;
+            /** Measured Coverage */
+            measured_coverage?: number | null;
+            /**
+             * Meets Min Windows
+             * @default false
+             */
+            meets_min_windows: boolean;
+            /**
+             * Method
+             * @default split conformal on |label - score|
+             */
+            method: string;
+            /** Note */
+            note?: string | null;
+            /** Q */
+            q?: number | null;
+            status: components["schemas"]["CalibrationStatus"];
+            /** Target Coverage */
+            target_coverage?: number | null;
+            /** Test Windows */
+            test_windows?: number | null;
+        };
         /**
          * CalibrationStatus
          * @enum {string}
          */
-        CalibrationStatus: "calibrated" | "unavailable";
+        CalibrationStatus: "calibrated" | "unavailable" | "stale";
         /** ClearResponse */
         ClearResponse: {
             /** Cleared */
@@ -630,6 +786,46 @@ export interface components {
              */
             type: "event";
         };
+        /** Explanation */
+        Explanation: {
+            /** Abnormal Metrics */
+            abnormal_metrics?: components["schemas"]["MetricChange"][];
+            attention?: components["schemas"]["AttentionInfo"] | null;
+            aux_model?: components["schemas"]["AuxExplanation"] | null;
+            /** Calibration Note */
+            calibration_note?: string | null;
+            /** @default unavailable */
+            calibration_status: components["schemas"]["CalibrationStatus"];
+            /** Drivers */
+            drivers?: components["schemas"]["FeatureContribution"][];
+            /** Evidence Source */
+            evidence_source: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Incident Id */
+            incident_id: string;
+            interval?: components["schemas"]["ConformalInterval"] | null;
+            /** Limits */
+            limits?: string[];
+            /** Live */
+            live: boolean;
+            mechanism?: components["schemas"]["Mechanism"] | null;
+            /** Metric Changes */
+            metric_changes?: components["schemas"]["MetricChangeExplained"][];
+            /** Model Id */
+            model_id?: string | null;
+            /** Node Id */
+            node_id: string;
+            /** Relevant Edges */
+            relevant_edges?: components["schemas"]["MetricRelationship"][];
+            /** Risk */
+            risk?: number | null;
+            risk_class?: components["schemas"]["RiskClass"] | null;
+            source: components["schemas"]["DataSource"];
+        };
         /**
          * FaultType
          * @enum {string}
@@ -659,6 +855,16 @@ export interface components {
              */
             generated_at: string;
             /**
+             * History Points
+             * @default 0
+             */
+            history_points: number;
+            /**
+             * History Span S
+             * @default null
+             */
+            history_span_s: number | null;
+            /**
              * Label
              * @default Estimate
              */
@@ -672,6 +878,23 @@ export interface components {
             node_id: string;
             /** Points */
             points?: components["schemas"]["ForecastPoint"][];
+            /** @default null */
+            preventive_action: components["schemas"]["ActionName"] | null;
+            /**
+             * Preventive Note
+             * @default null
+             */
+            preventive_note: string | null;
+            /**
+             * Sample Interval S
+             * @default null
+             */
+            sample_interval_s: number | null;
+            /**
+             * Sla Slice
+             * @default null
+             */
+            sla_slice: string | null;
             /**
              * Unavailable Reason
              * @default null
@@ -976,6 +1199,47 @@ export interface components {
             z: number | null;
         };
         /**
+         * MetricChangeExplained
+         * @description Baseline versus now versus change, with the evidence that links it to other metrics.
+         */
+        MetricChangeExplained: {
+            /**
+             * Abnormal
+             * @default false
+             */
+            abnormal: boolean;
+            /** Baseline */
+            baseline: number | null;
+            /** Change Pct */
+            change_pct: number | null;
+            /** Current */
+            current: number | null;
+            /** Linked Evidence */
+            linked_evidence?: string[];
+            /** Metric */
+            metric: string;
+            /**
+             * Quality
+             * @default measured
+             */
+            quality: string;
+            /** Z */
+            z: number | null;
+        };
+        /** MetricGraphResponse */
+        MetricGraphResponse: {
+            /** Built From */
+            built_from?: string | null;
+            /** Edges */
+            edges: components["schemas"]["MetricRelationship"][];
+            /** Method */
+            method: string;
+            /** Note */
+            note: string;
+            /** Priors */
+            priors?: string[];
+        };
+        /**
          * MetricQuality
          * @enum {string}
          */
@@ -991,8 +1255,50 @@ export interface components {
              * @default plausible relationship
              */
             note: string;
+            /**
+             * Slice Votes
+             * @default 0
+             */
+            slice_votes: number;
+            /**
+             * Slices Total
+             * @default 0
+             */
+            slices_total: number;
             /** Strength */
             strength: number;
+        };
+        /** ModelInfo */
+        ModelInfo: {
+            /** Architecture */
+            architecture?: string | null;
+            calibration: components["schemas"]["CalibrationInfo"];
+            /** Checkpoint Sha256 */
+            checkpoint_sha256?: string | null;
+            /**
+             * Disclaimer
+             * @default Trained and evaluated on simulator data only. A GRU with temporal attention over one node window; no graph message passing.
+             */
+            disclaimer: string;
+            /** Evaluation */
+            evaluation?: {
+                [key: string]: number | string | null;
+            };
+            /** Fallback Reason */
+            fallback_reason?: string | null;
+            /** Feature Order */
+            feature_order?: string[];
+            /** Inference Latency Ms Median */
+            inference_latency_ms_median?: number | null;
+            /** Loaded */
+            loaded: boolean;
+            mechanism: components["schemas"]["Mechanism"];
+            /** Model Id */
+            model_id?: string | null;
+            /** Trained On */
+            trained_on?: string | null;
+            /** Window Length */
+            window_length?: number | null;
         };
         /** Neighbourhood */
         Neighbourhood: {
@@ -1203,10 +1509,25 @@ export interface components {
         };
         /** SlaBreach */
         SlaBreach: {
+            /**
+             * Breached Now
+             * @default false
+             */
+            breached_now: boolean;
+            /**
+             * Current Value
+             * @default null
+             */
+            current_value: number | null;
             /** Limit */
             limit: number;
             /** Metric */
             metric: string;
+            /**
+             * Slope Per Min
+             * @default null
+             */
+            slope_per_min: number | null;
             /**
              * Time To Breach S
              * @default null
@@ -1527,6 +1848,37 @@ export interface operations {
             };
         };
     };
+    get_forecast_api_forecast__node_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Forecast"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_health_get: {
         parameters: {
             query?: never;
@@ -1637,6 +1989,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_explanation_api_incidents__incident_id__explanation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Explanation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_metric_graph_api_metric_graph_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricGraphResponse"];
+                };
+            };
+        };
+    };
+    get_model_api_model_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelInfo"];
                 };
             };
         };

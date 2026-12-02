@@ -6,7 +6,7 @@ import { useLiveConnection } from "../live/useLive";
 import { useIncident } from "../live/useIncident";
 import type { Incident } from "../api/types";
 import { useUi } from "../store/ui";
-import { Chip, riskTone } from "./ui";
+import { CalibrationChip, Chip, intervalText, riskTone } from "./ui";
 
 export const NAV = [
   { to: "/", label: "Dashboard", end: true },
@@ -159,6 +159,8 @@ export function IncidentBar() {
       <span style={{ fontWeight: 500 }}>{inc.title}</span>
       {score != null && <Chip tone={riskTone(score)}>{`Risk ${score.toFixed(2)}`}</Chip>}
       {inc.prediction && <Chip tone="vio" mono>{inc.prediction.mechanism}</Chip>}
+      {inc.prediction && <CalibrationChip pred={inc.prediction} />}
+      {intervalText(inc.prediction) && <span className="mono sub">{intervalText(inc.prediction)}</span>}
       <Chip tone={resolved ? "gray" : "amber"}>{inc.status.charAt(0).toUpperCase() + inc.status.slice(1)}</Chip>
       <span className="sub" style={{ marginLeft: "auto" }}>
         {inc.slice_id} · {resolved ? "lasted" : "open"} {age} · {sourceLabel}
