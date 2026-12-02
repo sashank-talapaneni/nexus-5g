@@ -65,11 +65,24 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 | Failure scenarios tested | Done | `tests/test_stage7_failures.py`, 10/10 for the 10 rows of roadmap 16.2 |
 | Benchmark results reproducible | Done | `run_benchmarks.py` run twice: identical apart from test timings; earlier audits re-ran `eval_model.py` with identical results (CPU timings differ) |
 | Technical report and README complete | Done | `README.md`, `docs/EVALUATION_REPORT.md`, ARCHITECTURE, DATASET, MODEL, API, DEMO |
-| End-to-end demonstration rehearsed | Partly | Demos A and B pass in a real browser (`e2e:lifecycle`, Demo A 2.5 s wall); Demo C only on recorded placeholder and the disconnected path; the clean-clone run (optional item 11) was not done |
+| End-to-end demonstration rehearsed | Done (Demo C partly) | Demos A and B pass in a real browser (`e2e:lifecycle`, `e2e:demo` walks the whole map story across six pages at 1280 and 1440). **Clean-clone test passed 2026-12-03** (`scripts/clean_clone_test.ps1`, `results/clean_clone.json`): fresh `git clone` of HEAD, README steps only, Demo A ended `scale_capacity` permitted and simulated with audit record AUD-0001. It failed twice first and the README or repo was fixed each time (npm blocked by PowerShell execution policy: README note added; `demo.py` crashed printing "≥" on a cp1252 pipe: fixed). Demo C (LLM down) is only the no-LLM case: no key was available, so the amber "LLM unavailable" banner is not built or run |
 | Original and course-specific contributions documented | Done | Greenfield (T0, T1): all code written for this course; NetOracle credited only as the originating concept |
+
+## Stage 7b evidence (2026-12-03)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Ablations (scorer, topology context, retrieved incidents, safety gate) | Done | `scripts/run_ablations.py`, `results/ablations.json`, EVALUATION_REPORT 11, Validation Ablations tab. Topology helps (30/30 vs 28/30); retrieval gives **no accuracy benefit** (30/30 both, only confidence changes); gate blocked 26/26 and 15/15 unsafe cases; GRU +0.012 F1 only |
+| System performance, 7 runs, median and p95 | Done | `scripts/run_performance.py`, `results/performance.json`, EVALUATION_REPORT 12, Live monitoring tab |
+| Backend line coverage | Done | pytest-cov: safety 100.0%, ingestion 94.4%, scoring 95.4%, rest 97.1% (457 tests), `results/coverage.json` |
+| UI update latency | Done | `npm run e2e:latency`: median 33 ms, p95 38 ms over 60 frames (target 1 s) |
+| Forecast per horizon, time to breach and abrupt caveat | Done | EVALUATION_REPORT 8, Offline tab card, Intelligence Forecast tab "Forecast accuracy" |
+| Whole demo story and layout rules | Done | `npm run e2e:demo` (six routes, incident bar and source label on every page, new elements only on their page and tab, no overflow at 1280 and 1440, no console errors) |
+| Upload message "1 node" | Done | `uploads.plural`, `test_upload_message_uses_singular_and_plural` |
 
 ## Part 4 pass marks not met or not measured
 
-Failed: GRU advantage (+0.012 vs 0.03), time-to-breach (55% vs 70%), injection-to-audit p95 (25 s vs 15 s, T66).
-Not measured: backend line coverage (no coverage tooling could be installed offline), UI update latency as an
-offline number. Not run: optional ablations, system-performance profiling, clean-clone test.
+Failed (reported, not tuned): GRU advantage (+0.012 vs 0.03), time-to-breach (55% vs 70%), injection-to-audit p95 on
+the 30 benchmark incidents (25 s vs 15 s, T66; Demo A alone measures 15 s).
+Not measured: hosted-LLM diagnosis quality (no key), hard simulation set and lab data (shown as "not run").
+Not done: live Open5GS lab and real capture (Stage 6 stays unticked).

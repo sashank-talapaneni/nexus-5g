@@ -100,6 +100,6 @@ Time to breach (forecast issued 120 s and 180 s before a mid-ramp SLA breach, de
 ### 2026-12-03 Stage 7b: ablations, performance, coverage (new results; earlier numbers above unchanged)
 
 - Ablations (held-out): scorer GRU 0.998 vs heuristic 0.986 vs threshold 0.747; topology context 30/30 vs 28/30 correct cause and node; retrieved incidents 30/30 vs 30/30 (no accuracy benefit, confidence 0.91 vs 0.70, gate permits 13 vs 4); safety gate 26/26 unsafe cases and 15/15 shared-router incidents would pass without it, 0/14 valid cases wrongly blocked.
-- Performance (7 runs, median / p95): ingestion 279 / 323 frames/s; fault to alert 0 / 0 s; diagnosis 10 / 19 ms; injection to audit 15 / 15 s (Demo A); end to end 220 / 390 ms; CPU 122 / 143%; memory 388 / 400 MB; UI update 9 / 13 ms over 60 frames.
+- Performance (7 runs, median / p95): ingestion 279 / 323 frames/s; fault to alert 0 / 0 s; diagnosis 10 / 19 ms; injection to audit 15 / 15 s (Demo A); end to end 220 / 390 ms; CPU 122 / 143%; memory 388 / 400 MB; UI update 33 / 38 ms over 60 frames.
 - Coverage: safety 100.0%, ingestion 94.4%, scoring 95.4% (80.6% before new tests), rest 97.1%, whole 96.3%; 457 pytest.
 - Unchanged and still missed: GRU +0.012 vs +0.03, time to breach 55% vs 70%, injection-to-audit p95 25 s vs 15 s.

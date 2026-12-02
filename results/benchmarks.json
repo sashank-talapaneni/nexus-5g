@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T21:08:32+00:00",
+  "generated_at": "2026-12-02T21:29:40+00:00",
   "environment": {
     "python": "3.11.18",
     "platform": "Windows-10-10.0.26300-SP0",
@@ -818,13 +818,13 @@
       "CPU is the median of 0.2 s samples (percent of one core) over each run, summed over the backend process tree; memory is the peak resident size in each run."
     ],
     "ui_update_latency": {
-      "median_ms": 9.2,
-      "p95_ms": 13.1,
-      "max_ms": 15.9,
+      "median_ms": 33.1,
+      "p95_ms": 37.8,
+      "max_ms": 42.7,
       "runs": 60,
       "target_ms": 1000,
       "method": "Headless Chromium on the build machine; a page-side listener stamps each WebSocket frames message, a MutationObserver stamps data-latest-frame on the Dashboard summary changing to that frame; backend collector at 10x speed (one tick every 0.5 s).",
-      "measured_at": "2026-12-02T20:55:45.669Z"
+      "measured_at": "2026-12-02T21:27:27.112Z"
     }
   },
   "coverage": {
@@ -2993,7 +2993,7 @@
     {
       "area": "Speed",
       "metric": "UI update after a new frame (WebSocket frame to Dashboard DOM)",
-      "value": "median 9 ms, p95 13 ms (60 frames)",
+      "value": "median 33 ms, p95 38 ms (60 frames)",
       "target": "<= 1,000 ms",
       "status": "pass",
       "evidence": "results/performance.json (frontend e2e/latency.mjs, npm run e2e:latency)",

@@ -110,6 +110,7 @@ try {
 
   // ---- 4. Validation and audit names the source of each incident ----
   await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Validation and audit" }).click();
+  await page.getByRole("tab", { name: "Incident audit" }).click();
   await page.getByText("Incident history and decisions").waitFor();
   await page.screenshot({ path: join(shots, "stage6-audit.png") });
 

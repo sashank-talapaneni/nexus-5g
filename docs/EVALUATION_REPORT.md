@@ -37,7 +37,7 @@ measurement, and are not part of any benchmark.
 | Forecast | Time-to-breach within 60 s | 55% (17/31) | >= 70% | **fail** |
 | Speed | Injection to alert, median | 0.0 s GRU, 5.0 s heuristic | <= 5 s | pass (heuristic has no margin) |
 | Speed | Injection to audit record, p95 | 25 s (median 20 s) | <= 15 s | **fail** |
-| Speed | UI update after a frame (WebSocket frame to Dashboard DOM) | median 9 ms, p95 13 ms (60 frames) | <= 1 s | pass |
+| Speed | UI update after a frame (WebSocket frame to Dashboard DOM) | median 33 ms, p95 38 ms (60 frames) | <= 1 s | pass |
 | Engineering | Golden-path test | passes | passes | pass |
 | Engineering | Backend line coverage | safety 100.0%, ingestion 94.4%, scoring 95.4%, rest 97.1% (whole 96.3%) | >= 90% / >= 70% | pass |
 | Reliability | Failure scenarios of roadmap 16.2 | 10/10 tests pass | pass | pass |
@@ -177,7 +177,7 @@ are compute cost, not real-time delay.
 | End to end, inject request to audit readable (wall) | 220 ms | 390 ms |
 | Backend CPU (percent of one core, 0.2 s samples) | 122% | 143% |
 | Backend memory, peak resident | 388 MB | 400 MB |
-| UI update, WebSocket frame to Dashboard DOM (60 frames, 10x collector) | 9 ms | 13 ms |
+| UI update, WebSocket frame to Dashboard DOM (60 frames, 10x collector) | 33 ms | 38 ms |
 
 Fault-to-alert 0 s means the alert exists after the first faulty tick, matching the offline GRU evaluation. The
 15 s injection-to-audit time is the fixed diagnosis dwell (T66); the 25 s p95 in section 2 comes from the 30
