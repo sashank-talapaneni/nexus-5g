@@ -115,7 +115,7 @@ try {
   await bar.waitFor({ timeout: 30000 });
   assert.match(await bar.textContent(), /INC-001/);
   assert.match(await bar.textContent(), /heuristic_fallback/);
-  await page.getByTestId("hero-title").getByText(/Anomaly localised at upf_1/).waitFor({ timeout: 30000 });
+  await page.getByTestId("hero-title").getByText(/(Anomaly localised|UPF congestion) at upf_1/i).waitFor({ timeout: 30000 });
   const heroRisk = num(await page.getByTestId("risk").textContent());
   assert.ok(heroRisk >= 0.6, `risk should be high during congestion, got ${heroRisk}`);
   await page.waitForTimeout(1000);

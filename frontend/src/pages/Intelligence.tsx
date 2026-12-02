@@ -29,8 +29,8 @@ function Uncertainty({ lower, upper, score }: { lower: number; upper: number; sc
         <tbody>
           <tr><td>Point estimate</td><td className="mono">{score.toFixed(2)}</td></tr>
           <tr><td>90% interval</td><td className="mono">{lower.toFixed(2)} to {upper.toFixed(2)}</td></tr>
-          <tr><td>Calibration windows</td><td className="mono">1,024</td></tr>
-          <tr><td>Measured coverage (test)</td><td className="mono">89.6%</td></tr>
+          <tr><td>Calibration windows</td><td className="mono">Not measured</td></tr>
+          <tr><td>Measured coverage (test)</td><td className="mono">Not measured (Stage 4)</td></tr>
         </tbody>
       </table>
       <div className="note" style={{ marginTop: 6 }}>Interval from calibration scores. Not a guarantee for the true probability of failure.</div>
@@ -89,8 +89,8 @@ function Provenance({ incidentId }: { incidentId: string }) {
     ["Telemetry", "Simulation, seed 42"],
     ["Normalised", "6 metrics, units checked"],
     ["Model input", "12 steps x 6 features"],
-    ["Mechanism", "temporal_gru v1"],
-    ["Calibration", "Conformal, 90%"],
+    ["Mechanism", "Sample only, no model yet"],
+    ["Calibration", "Unavailable until Stage 4"],
     ["Evidence", "3 metrics, 2 edges"],
     ["Safety", "Permitted"],
   ];
