@@ -215,7 +215,7 @@ def build_targets(b: dict) -> list[dict]:
         "<= 15 s",
         p95 <= 15,
         "app/bench/diagnosis.py",
-        "The alert needs about 5 s and diagnosis waits 15 s so ramping faults settle (T45, T66). Waiting 10 s gave p95 20 s; waiting 5 s reached 15 s but mislabelled 5 of 30 congestion cases (sensitivity run, not used for tuning).",
+        "The alert needs about 5 s and diagnosis waits 15 s so ramping faults settle (T45, T66). Waiting 10 s gave p95 20 s; waiting 5 s reached 15 s but mislabelled 5 of 6 congestion cases (sensitivity run, not used for tuning).",
     )
     add(
         "Speed",

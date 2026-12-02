@@ -1,44 +1,101 @@
 # NEXUS-5G
 
-Explainable 5G fault intelligence and safety-gated remediation. Everything runs on simulated data by
-default, and remediation is simulated only. Course engineering project, built from scratch.
+Explainable 5G fault intelligence and safety-gated remediation. The system watches (simulated) 5G
+telemetry, scores nodes for faults, finds the source node, explains a diagnosis with evidence, checks the
+proposed action against six safety constraints and, only if all pass, **simulates** the fix and records an
+audit entry. Nothing real is ever changed. Course engineering project, built from scratch.
 
-Status: Stage 0 complete (backend contracts plus the frontend shell with all six pages on typed mock data). See [docs/PROGRESS.md](docs/PROGRESS.md).
+Simulation is the default data source and the primary demo. Open5GS is optional, and any recorded or
+fallback data is labelled as such, never as live 5G telemetry.
 
 ## Requirements
 
-Python 3.11, [uv](https://docs.astral.sh/uv/), Node 20 or newer.
-Works natively on Windows, Linux and WSL2.
+Python 3.11, [uv](https://docs.astral.sh/uv/), Node 20 or newer, Git. Windows, Linux and WSL2 all work.
+Commands below are PowerShell. First install downloads the CPU build of PyTorch (about 200 MB).
+Optional, for the browser tests only: `cd frontend; npx playwright install chromium`.
 
-## Quick start
-
-```powershell
-cd backend
-uv sync                      # install pinned dependencies
-uv run alembic upgrade head  # create the local SQLite database
-cd ..
-cd frontend; npm ci; cd ..   # first time only (dev.py also does this)
-python scripts/dev.py        # starts the backend and the frontend, prints both URLs
-```
-
-Open http://127.0.0.1:5173 for the app (add `?incident=INC-001` to see the incident state, or press
-"Inject fault" on the dashboard). Backend health: http://127.0.0.1:8000/api/health. Copy `.env.example` to `.env` to change settings.
-The backend binds to 127.0.0.1 only.
-
-## Checks
+## Install
 
 ```powershell
-python scripts/check.py      # ruff, pytest, API type drift, frontend lint/test/build
-cd backend; uv run pytest    # tests only
-cd backend; uv run ruff check
-cd backend; uv run python scripts/export_openapi.py   # refresh backend/openapi.json
-cd frontend; npm run gen:api   # regenerate TypeScript API types (CI fails if this changes the file)
-cd frontend; npm test          # Vitest + React Testing Library
-cd frontend; npm run screenshots   # Playwright, 1440x1100, needs the app running; writes docs/design/screenshots/
+git clone <this repository> nexus-5g
+cd nexus-5g
+cd backend; uv sync; uv run alembic upgrade head; cd ..   # dependencies and the local SQLite database
+cd frontend; npm ci; cd ..
+copy .env.example .env                                     # optional; the defaults work
 ```
+
+## Configuration
+
+`.env` (see `.env.example`): `DATA_SOURCE` (`simulation` default, `open5gs_recorded`, `open5gs_live`),
+`SIM_SEED` (42), `LLM_PROVIDER` (`offline` default), optional `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,
+`OLLAMA_URL` for hosted diagnosis, `PROMETHEUS_URL` for the Open5GS lab. `SCORER=heuristic` forces the
+heuristic fallback instead of the GRU. Thresholds live in `config/` (`safety.yaml`, `scoring.yaml`,
+`sla.yaml`, `effects.yaml`, `topology.json`, `incidents.json`). Never commit a real key.
+
+## Run
+
+```powershell
+python scripts/dev.py
+```
+
+Open http://127.0.0.1:5173. Backend health: http://127.0.0.1:8000/api/health, API docs at
+http://127.0.0.1:8000/docs. The backend binds to 127.0.0.1 only.
+
+## What you get
+
+Six pages: **Dashboard** (live risk, slice view, fault injection, alerts, telemetry), **Topology and twin**
+(isometric 3D with a 2D fallback, node detail, dependency neighbourhood), **Diagnosis** (root cause,
+evidence, similar incidents, six-check safety gate, simulated outcome), **Intelligence** (calibrated
+interval, causal evidence, forecast, provenance), **Data sources** (simulation, Open5GS live and recorded,
+CSV/JSON upload, observatory), **Validation and audit** (benchmarks with pass marks, live monitoring,
+append-only decision history, JSON export). Every prediction shows its mechanism (`temporal_gru`,
+`mlp_checkpoint`, `heuristic_fallback`); every diagnosis says "LLM" or "Offline rules"; every remediation
+outcome says "Simulated".
+
+## Demo steps (about two minutes, no network needed)
+
+Full steps with expected output are in [docs/DEMO.md](docs/DEMO.md). Short version:
+
+1. `python scripts/dev.py`, open http://127.0.0.1:5173, wait for "Live".
+2. Demo A: on the Dashboard inject **Congestion** on `upf_1`, severity 0.8. Within about 20 s the alert
+   raises INC-001, Diagnosis shows "UPF congestion at upf_1", all six checks pass and `scale_capacity`
+   is simulated.
+3. Demo B: clear, then inject **Congestion** on `router_1`. The gate fails "Blast radius 9 exceeds 4" and
+   the incident is escalated to human review, with no simulation.
+4. Open **Validation and audit** for the benchmark results and the two audit records.
+
+Headless version: `uv run --project backend python scripts/demo.py demo_a` (and `demo_b`) against the
+running backend.
+
+## Tests and evidence
+
+```powershell
+python scripts/check.py                  # ruff, pytest, API type drift, lint, vitest, build
+cd frontend; npm run e2e:lifecycle       # Demo A and B in a real browser (also: e2e, e2e:follow, e2e:open5gs, e2e:validation)
+cd backend; uv run python ../scripts/run_benchmarks.py --with-tests   # writes results/benchmarks.json
+```
+
+Results, method and limits: [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md). Every item of the
+final checklist mapped to evidence: [docs/COMPLETION.md](docs/COMPLETION.md).
+
+## Documentation
+
+[ARCHITECTURE](docs/ARCHITECTURE.md), [DATASET](docs/DATASET.md), [MODEL](docs/MODEL.md),
+[EVALUATION_REPORT](docs/EVALUATION_REPORT.md), [API](docs/API.md), [DEMO](docs/DEMO.md),
+[COMPLETION](docs/COMPLETION.md), [DECISIONS](docs/DECISIONS.md), [LAB_SETUP](docs/LAB_SETUP.md) (Open5GS),
+[PROGRESS](docs/PROGRESS.md).
+
+## Honest limits
+
+All headline numbers are from a seeded simulator, which is far easier than a real network. The system
+classifies current faults and scores risk; it does not predict future faults. Confidence is not
+calibrated, intervals cover the model's own score, relationships between metrics are plausible rather than
+causal, and remediation is simulated only. The live Open5GS lab has not been run on this machine; the
+committed recorded session is a labelled placeholder.
 
 ## Layout
 
-`backend/` API, schemas, migrations, tests. `config/` topology, safety and SLA files.
-`docs/` decisions, roadmap, architecture. `scripts/` dev and check scripts.
-`frontend/` React + Vite + TypeScript + Tailwind (mock data until Stage 1). `scenarios/`, `fixtures/` are filled in by later stages.
+`backend/` API, simulator, detection, ML, diagnosis, benchmarks, tests. `frontend/` React + Vite +
+TypeScript. `config/` thresholds, topology, incident knowledge base. `scenarios/` seeded scenario files with
+expected outputs. `results/` committed evaluation outputs. `fixtures/` recorded session. `scripts/` dev,
+check, evaluation and demo scripts. `docs/` everything else.

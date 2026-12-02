@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T14:58:17+00:00",
+  "generated_at": "2026-12-02T15:07:56+00:00",
   "environment": {
     "python": "3.11.18",
     "platform": "Windows-10-10.0.26300-SP0",
@@ -2013,13 +2013,13 @@
       "passed": 10,
       "failed": 0,
       "ok": true,
-      "summary": "10 passed, 1 warning in 21.68s"
+      "summary": "10 passed, 1 warning in 19.30s"
     },
     "golden": {
       "passed": 1,
       "failed": 0,
       "ok": true,
-      "summary": "1 passed, 1 warning in 1.91s"
+      "summary": "1 passed, 1 warning in 1.45s"
     }
   },
   "targets": [
@@ -2147,7 +2147,7 @@
       "target": "<= 15 s",
       "status": "fail",
       "evidence": "app/bench/diagnosis.py",
-      "note": "The alert needs about 5 s and diagnosis waits 15 s so ramping faults settle (T45, T66). Waiting 10 s gave p95 20 s; waiting 5 s reached 15 s but mislabelled 5 of 30 congestion cases (sensitivity run, not used for tuning)."
+      "note": "The alert needs about 5 s and diagnosis waits 15 s so ramping faults settle (T45, T66). Waiting 10 s gave p95 20 s; waiting 5 s reached 15 s but mislabelled 5 of 6 congestion cases (sensitivity run, not used for tuning)."
     },
     {
       "area": "Speed",

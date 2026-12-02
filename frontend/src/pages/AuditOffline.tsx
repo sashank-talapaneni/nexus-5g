@@ -81,7 +81,7 @@ export function Offline() {
               <div className="sub">{label}</div>
               <div className="row between" style={{ alignItems: "baseline" }}>
                 <span className="big mono" style={{ fontSize: 22 }}>
-                  {t && t.status !== "not_measured" ? t.value : "n/a"}
+                  {t && t.status !== "not_measured" ? t.value.split(" (")[0] : "n/a"}
                 </span>
                 {t ? <StatusChip status={t.status} /> : <Chip tone="gray">Not measured</Chip>}
               </div>
