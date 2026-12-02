@@ -55,8 +55,8 @@ function Cube({
         <ellipse
           cx={x}
           cy={y + h + H}
-          rx={w * 1.25}
-          ry={h * 1.25}
+          rx={w * 1.12}
+          ry={h * 1.1}
           fill="none"
           stroke={ring === "source" ? "#fb7185" : "#c4b5fd"}
           strokeWidth={2.5}
@@ -76,7 +76,7 @@ function Cube({
       )}
       <text
         x={x}
-        y={y + h + H + 18}
+        y={y + h + H + 20}
         textAnchor="middle"
         fontSize={12}
         fontWeight={bold ? 700 : 400}
@@ -86,7 +86,7 @@ function Cube({
         {label}
       </text>
       {(ring === "source" || relation) && (
-        <text x={x} y={y + h + H + 32} textAnchor="middle" fontSize={11} fill={ring === "source" ? "#fda4af" : "#c4b5fd"}>
+        <text x={x} y={y + h + H + 36} textAnchor="middle" fontSize={11} fill={ring === "source" ? "#fda4af" : "#c4b5fd"}>
           {ring === "source" ? "ranked source" : relation}
         </text>
       )}

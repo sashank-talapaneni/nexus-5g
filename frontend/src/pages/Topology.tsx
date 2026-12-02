@@ -48,8 +48,7 @@ function Detail({ detail, status, onRetry }: { detail: NodeDetail | undefined; s
               <div>
                 <div className="t mono" style={{ fontSize: 18 }}>{detail.node_id}</div>
                 <div className="sub">
-                  {TYPE_LABEL[detail.node_type]} · {detail.slice_id}
-                  {sliceIdx >= 0 ? ` · ${SLICE_NAME[sliceIdx]}` : ""}
+                  {TYPE_LABEL[detail.node_type]} · slice {sliceIdx >= 0 ? sliceIdx + 1 : "?"} · {sliceIdx >= 0 ? SLICE_NAME[sliceIdx] : detail.slice_id}
                 </div>
               </div>
               {chip}
@@ -67,9 +66,9 @@ function Detail({ detail, status, onRetry }: { detail: NodeDetail | undefined; s
               <div className="note" style={{ marginTop: 14 }}>No telemetry received from this node yet.</div>
             )}
             <div className="row between center" style={{ marginTop: 14 }}>
-              <span className="sub">Risk score</span>
+              <span className="sub" style={{ whiteSpace: "nowrap" }}>Risk score</span>
               {detail.prediction ? (
-                <span className="row" style={{ gap: 6 }}>
+                <span className="row" style={{ gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
                   <Chip tone="vio" mono>{`${detail.prediction.mechanism} · ${detail.prediction.score.toFixed(2)}`}</Chip>
                   <Chip tone="gray">Calibration unavailable</Chip>
                 </span>

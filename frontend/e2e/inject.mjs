@@ -107,6 +107,55 @@ try {
   await page.getByLabel("Chart node").selectOption("upf_1");
   await page.getByText("injected").first().waitFor({ timeout: 10000 });
 
+  // Stage 2: the alert, INC-001 and the localisation are visible in the UI.
+  const alertsTable = page.getByTestId("alerts-table");
+  await alertsTable.waitFor({ timeout: 30000 });
+  await alertsTable.getByText("upf_1").first().waitFor({ timeout: 30000 });
+  const bar = page.getByTestId("incident-bar");
+  await bar.waitFor({ timeout: 30000 });
+  assert.match(await bar.textContent(), /INC-001/);
+  assert.match(await bar.textContent(), /heuristic_fallback/);
+  await page.getByTestId("hero-title").getByText(/Anomaly localised at upf_1/).waitFor({ timeout: 30000 });
+  const heroRisk = num(await page.getByTestId("risk").textContent());
+  assert.ok(heroRisk >= 0.6, `risk should be high during congestion, got ${heroRisk}`);
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: join(shots, "stage2-dashboard-incident.png") });
+
+  // Open Topology: upf_1 is the ranked source, its dependency neighbours are listed and highlighted.
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Topology and twin" }).click();
+  const detail = page.getByTestId("node-detail");
+  await detail.waitFor({ timeout: 20000 });
+  assert.equal(await detail.getAttribute("data-node"), "upf_1");
+  await page.getByTestId("node-active-incident").getByText(/INC-001 · ranked source/).waitFor({ timeout: 20000 });
+  const table = page.getByTestId("neighbour-table");
+  await table.waitFor({ timeout: 20000 });
+  for (const n of ["router_1", "app_1"]) await table.locator(`[data-neighbour="${n}"]`).waitFor();
+  assert.match(await table.locator('[data-neighbour="app_1"]').textContent(), /downstream/);
+  assert.match(await table.locator('[data-neighbour="router_1"]').textContent(), /upstream/);
+  await page.getByTestId("why-node").getByText(/ranked source upf_1/).waitFor({ timeout: 20000 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: join(shots, "stage2-topology-3d.png"), fullPage: true });
+  await page.getByRole("tab", { name: "2D graph" }).click();
+  const graph = page.getByTestId("graph2d");
+  await graph.waitFor();
+  assert.equal(await graph.locator('[data-node="upf_1"]').getAttribute("data-ring"), "source");
+  for (const n of ["router_1", "app_1"]) assert.equal(await graph.locator(`[data-node="${n}"]`).getAttribute("data-ring"), "neighbour");
+  assert.equal(await graph.locator('[data-node="gnb_3"]').getAttribute("data-ring"), null);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(shots, "stage2-topology-2d.png"), fullPage: true });
+  // Selecting another node keeps the URL in sync (?node=).
+  await graph.locator('[data-node="app_1"]').click();
+  await page.waitForURL(/node=app_1/);
+  await detail.and(page.locator('[data-node="app_1"]')).waitFor({ timeout: 20000 });
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Dashboard" }).click();
+  await page.getByText("Injected fault running on upf_1").waitFor();
+
+  // Exactly one incident for one injected fault (neighbours join it).
+  const incs = (await (await fetch(`${API}/api/incidents`)).json()).incidents;
+  assert.deepEqual(incs.map((i) => i.id), ["INC-001"]);
+  assert.equal(incs[0].localisation.ranked[0].node_id, "upf_1");
+
   // Clear: the badge goes away and latency falls back.
   await page.getByRole("button", { name: "Clear faults" }).click();
   await page.getByText("Cleared 1 fault.").waitFor();
@@ -119,6 +168,10 @@ try {
     during,
     { timeout: 30000 },
   );
+
+  await page.getByTestId("incident-bar").getByText("Resolved").waitFor({ timeout: 30000 });
+  await page.getByText("No active incident").waitFor({ timeout: 30000 });
+  await page.screenshot({ path: join(shots, "stage2-dashboard-resolved.png") });
 
   // Disconnect recovery: stop the backend, the UI says "Reconnecting...", then restart it and the
   // UI returns to Live and receives newer frames again.
