@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     preroll_ticks: int = 36  # quiet simulated history generated at start so scoring is warm
     collector_speed: float = 1.0  # wall-clock speed multiplier; tests never really sleep
     frontend_origins: list[str] = ["http://127.0.0.1:5173", "http://localhost:5173"]
+    diagnose_after_s: float = (
+        10.0  # simulated seconds after an incident opens before it is diagnosed
+    )
     log_level: str = "INFO"
 
 

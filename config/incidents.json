@@ -1,0 +1,605 @@
+{
+  "version": 1,
+  "note": "Synthetic incidents written for this course project. They describe invented events and are not real operator records.",
+  "incidents": [
+    {
+      "id": "KB-001",
+      "title": "UPF user-plane congestion during evening peak",
+      "fault_type": "congestion",
+      "description": "User-plane traffic through the UPF exceeded the capacity provisioned for the slice during a busy period.",
+      "component_types": [
+        "upf",
+        "app"
+      ],
+      "symptoms": [
+        "prb utilization high",
+        "latency high",
+        "packet loss up",
+        "throughput low",
+        "cpu moderately high on the upf"
+      ],
+      "known_cause": "Offered load above provisioned UPF capacity, queues filling.",
+      "action": "scale_capacity",
+      "corrective_action": "Scale UPF capacity for the affected slice and review the admission limit.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-002",
+      "title": "eMBB slice saturated after a stadium event",
+      "fault_type": "congestion",
+      "description": "A crowd of video users pushed the eMBB slice past its radio and transport capacity.",
+      "component_types": [
+        "upf",
+        "gnb",
+        "router"
+      ],
+      "symptoms": [
+        "prb utilization high",
+        "latency high",
+        "throughput low",
+        "packet loss up"
+      ],
+      "known_cause": "Sudden demand surge on a shared slice with no headroom.",
+      "action": "scale_capacity",
+      "corrective_action": "Add capacity to the saturated function and shape non-priority flows.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-003",
+      "title": "Backhaul router queue build-up",
+      "fault_type": "congestion",
+      "description": "A router egress queue stayed full because aggregate traffic exceeded the link rate.",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "prb utilization high",
+        "latency high",
+        "packet loss up",
+        "throughput low",
+        "queue depth high"
+      ],
+      "known_cause": "Aggregate load above link rate on the router fabric.",
+      "action": "alternate_path",
+      "corrective_action": "Shift part of the traffic to a pre-provisioned alternate path.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-004",
+      "title": "gNB cell congestion at a busy cell",
+      "fault_type": "congestion",
+      "description": "Radio resource blocks stayed nearly fully used and users saw slow transfers.",
+      "component_types": [
+        "gnb"
+      ],
+      "symptoms": [
+        "prb utilization high",
+        "throughput low",
+        "latency high",
+        "packet loss up"
+      ],
+      "known_cause": "Too many active users on one cell.",
+      "action": "reroute_slice",
+      "corrective_action": "Rebalance slice traffic towards neighbouring cells.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-005",
+      "title": "Application tier overload from a traffic spike",
+      "fault_type": "congestion",
+      "description": "The application behind the UPF could not serve a burst of requests and traffic backed up.",
+      "component_types": [
+        "app",
+        "upf"
+      ],
+      "symptoms": [
+        "latency high",
+        "throughput low",
+        "prb utilization high",
+        "packet loss up"
+      ],
+      "known_cause": "Request burst above what the application tier was sized for.",
+      "action": "scale_capacity",
+      "corrective_action": "Scale out the application tier and keep an admission limit in place.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-006",
+      "title": "Shared transport link congestion across slices",
+      "fault_type": "congestion",
+      "description": "Heavy traffic on one slice filled shared transport capacity and slowed neighbouring slices.",
+      "component_types": [
+        "router",
+        "upf"
+      ],
+      "symptoms": [
+        "prb utilization high",
+        "latency high",
+        "packet loss up",
+        "throughput low",
+        "several slices slow"
+      ],
+      "known_cause": "Shared router fabric saturated by a burst on one slice.",
+      "action": "alternate_path",
+      "corrective_action": "Move the heaviest slice to an alternate path and review fabric capacity.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-007",
+      "title": "UPF process pinned at full CPU",
+      "fault_type": "cpu_overload",
+      "description": "The UPF packet-processing threads used nearly all CPU and added delay to every flow.",
+      "component_types": [
+        "upf"
+      ],
+      "symptoms": [
+        "cpu very high",
+        "latency high",
+        "throughput low",
+        "memory slightly up",
+        "packet loss normal",
+        "prb utilization normal"
+      ],
+      "known_cause": "Packet-processing load above the CPU allocated to the UPF.",
+      "action": "scale_capacity",
+      "corrective_action": "Give the UPF more CPU cores or scale it out.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-008",
+      "title": "Application server CPU exhaustion",
+      "fault_type": "cpu_overload",
+      "description": "The application server hit its CPU limit after a code path started doing expensive work per request.",
+      "component_types": [
+        "app"
+      ],
+      "symptoms": [
+        "cpu very high",
+        "latency high",
+        "throughput low",
+        "memory slightly up",
+        "packet loss normal"
+      ],
+      "known_cause": "Compute-heavy request handling with too little CPU.",
+      "action": "scale_capacity",
+      "corrective_action": "Increase CPU allocation and scale out replicas.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-009",
+      "title": "Router control-plane CPU spike",
+      "fault_type": "cpu_overload",
+      "description": "The router control plane used almost all CPU while recomputing routes.",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "cpu very high",
+        "latency high",
+        "throughput low",
+        "memory slightly up",
+        "packet loss normal"
+      ],
+      "known_cause": "Route recalculation storm consuming router CPU.",
+      "action": "scale_capacity",
+      "corrective_action": "Move routing work to a larger control-plane instance and dampen route updates.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-010",
+      "title": "gNB baseband CPU overload",
+      "fault_type": "cpu_overload",
+      "description": "Baseband processing used nearly all CPU at the gNB.",
+      "component_types": [
+        "gnb"
+      ],
+      "symptoms": [
+        "cpu very high",
+        "latency high",
+        "throughput low",
+        "packet loss normal",
+        "prb utilization normal"
+      ],
+      "known_cause": "Baseband workload above processing capacity.",
+      "action": "scale_capacity",
+      "corrective_action": "Add baseband processing capacity or offload to another unit.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-011",
+      "title": "Runaway background job on the UPF host",
+      "fault_type": "cpu_overload",
+      "description": "A background task on the UPF host consumed CPU and starved the data plane.",
+      "component_types": [
+        "upf",
+        "app"
+      ],
+      "symptoms": [
+        "cpu very high",
+        "latency high",
+        "memory slightly up",
+        "throughput low"
+      ],
+      "known_cause": "Uncontrolled background process sharing the host CPU.",
+      "action": "scale_capacity",
+      "corrective_action": "Limit the background job and give the data plane dedicated CPU.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-012",
+      "title": "Application CPU saturation under retry storm",
+      "fault_type": "cpu_overload",
+      "description": "Clients retried failed calls, multiplying load until the application CPU saturated.",
+      "component_types": [
+        "app"
+      ],
+      "symptoms": [
+        "cpu very high",
+        "latency high",
+        "throughput low",
+        "memory slightly up",
+        "packet loss normal"
+      ],
+      "known_cause": "Retry storm raising request rate above CPU capacity.",
+      "action": "scale_capacity",
+      "corrective_action": "Scale out and enable retry back-off.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-013",
+      "title": "UPF memory leak after upgrade",
+      "fault_type": "vnf_degradation",
+      "description": "UPF memory use grew steadily after a software update while CPU and delay also drifted up.",
+      "component_types": [
+        "upf"
+      ],
+      "symptoms": [
+        "memory high",
+        "cpu high",
+        "latency high",
+        "throughput low",
+        "packet loss slightly up"
+      ],
+      "known_cause": "Memory leak in the packet-processing function.",
+      "action": "migrate_workload",
+      "corrective_action": "Migrate the UPF to a healthy host and roll back the update.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-014",
+      "title": "Application instance degraded by memory pressure",
+      "fault_type": "vnf_degradation",
+      "description": "The application instance swapped under memory pressure and slowed every request.",
+      "component_types": [
+        "app"
+      ],
+      "symptoms": [
+        "memory high",
+        "cpu high",
+        "latency high",
+        "throughput low",
+        "packet loss slightly up"
+      ],
+      "known_cause": "Memory pressure causing swapping on the application host.",
+      "action": "migrate_workload",
+      "corrective_action": "Move the instance to a host with more memory.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-015",
+      "title": "Virtual network function stuck in a degraded state",
+      "fault_type": "vnf_degradation",
+      "description": "The function kept running but processed packets slowly with rising memory use.",
+      "component_types": [
+        "upf",
+        "app"
+      ],
+      "symptoms": [
+        "memory high",
+        "cpu high",
+        "latency high",
+        "throughput low",
+        "packet loss slightly up"
+      ],
+      "known_cause": "Internal queue growth and memory growth inside the function.",
+      "action": "migrate_workload",
+      "corrective_action": "Migrate the function to a fresh instance and restart the old one.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-016",
+      "title": "Router virtual instance degradation",
+      "fault_type": "vnf_degradation",
+      "description": "A virtual router instance degraded with rising memory use and slower forwarding.",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "memory high",
+        "cpu high",
+        "latency high",
+        "throughput low",
+        "packet loss slightly up"
+      ],
+      "known_cause": "Forwarding table growth exhausting instance memory.",
+      "action": "migrate_workload",
+      "corrective_action": "Migrate the virtual router to a larger instance.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-017",
+      "title": "gNB software function degradation",
+      "fault_type": "vnf_degradation",
+      "description": "A gNB software function became slow with high memory and CPU use.",
+      "component_types": [
+        "gnb"
+      ],
+      "symptoms": [
+        "memory high",
+        "cpu high",
+        "latency high",
+        "throughput low",
+        "packet loss slightly up"
+      ],
+      "known_cause": "Resource leak in a gNB software component.",
+      "action": "migrate_workload",
+      "corrective_action": "Move the function to a healthy host and restart the degraded one.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-018",
+      "title": "Lossy backhaul link",
+      "fault_type": "packet_loss",
+      "description": "A transport link dropped a large share of packets while delay stayed about normal.",
+      "component_types": [
+        "router",
+        "gnb"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "throughput low",
+        "latency normal",
+        "cpu normal"
+      ],
+      "known_cause": "Degraded physical link or optics.",
+      "action": "alternate_path",
+      "corrective_action": "Switch to the alternate path and ask transport to inspect the link.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-019",
+      "title": "Router interface drops",
+      "fault_type": "packet_loss",
+      "description": "A router interface discarded packets after a faulty line card started to fail.",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "throughput low",
+        "latency normal",
+        "cpu normal"
+      ],
+      "known_cause": "Failing line card or interface.",
+      "action": "alternate_path",
+      "corrective_action": "Move traffic to an alternate path and replace the interface.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-020",
+      "title": "gNB uplink packet loss",
+      "fault_type": "packet_loss",
+      "description": "Packets from the gNB were lost on the access link while processing load stayed normal.",
+      "component_types": [
+        "gnb"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "throughput low",
+        "latency normal",
+        "cpu normal"
+      ],
+      "known_cause": "Access link error rate above tolerance.",
+      "action": "alternate_path",
+      "corrective_action": "Use the alternate access path and check the link.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-021",
+      "title": "UPF drops on a faulty network interface",
+      "fault_type": "packet_loss",
+      "description": "The UPF dropped packets at its interface with no sign of CPU or memory stress.",
+      "component_types": [
+        "upf"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "throughput low",
+        "latency normal",
+        "memory normal"
+      ],
+      "known_cause": "Interface or virtual switch fault on the UPF host.",
+      "action": "alternate_path",
+      "corrective_action": "Switch the UPF to an alternate path or interface.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-022",
+      "title": "Application path loss behind the UPF",
+      "fault_type": "packet_loss",
+      "description": "Requests to the application lost packets between the UPF and the application.",
+      "component_types": [
+        "app",
+        "upf"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "throughput low",
+        "latency normal"
+      ],
+      "known_cause": "Faulty virtual link between the UPF and the application.",
+      "action": "reroute_slice",
+      "corrective_action": "Reroute the slice traffic around the faulty link.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-023",
+      "title": "Microburst loss on a shared link",
+      "fault_type": "packet_loss",
+      "description": "Short bursts overflowed shallow buffers and caused heavy packet loss on a shared link.",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "throughput low",
+        "latency normal",
+        "prb utilization normal"
+      ],
+      "known_cause": "Shallow buffers combined with bursty traffic.",
+      "action": "reroute_slice",
+      "corrective_action": "Reroute the affected slice and enlarge the buffers.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-024",
+      "title": "Sudden delay increase on the transport path",
+      "fault_type": "latency_spike",
+      "description": "End-to-end delay jumped to several times normal with no matching load increase.",
+      "component_types": [
+        "router",
+        "gnb"
+      ],
+      "symptoms": [
+        "latency very high",
+        "throughput slightly low",
+        "cpu normal",
+        "packet loss normal",
+        "prb utilization normal"
+      ],
+      "known_cause": "Routing change sent traffic over a longer path.",
+      "action": "low_latency_route",
+      "corrective_action": "Pin the flows to a low-latency route.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-025",
+      "title": "gNB scheduling delay spike",
+      "fault_type": "latency_spike",
+      "description": "Scheduling delay at the gNB rose sharply while load stayed normal.",
+      "component_types": [
+        "gnb"
+      ],
+      "symptoms": [
+        "latency very high",
+        "throughput slightly low",
+        "cpu normal",
+        "packet loss normal"
+      ],
+      "known_cause": "Scheduler misconfiguration adding queueing delay.",
+      "action": "low_latency_route",
+      "corrective_action": "Apply a low-latency forwarding class and correct the scheduler setting.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-026",
+      "title": "Router buffer delay spike",
+      "fault_type": "latency_spike",
+      "description": "A router held packets in a large buffer and delay jumped.",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "latency very high",
+        "throughput slightly low",
+        "packet loss normal",
+        "cpu normal"
+      ],
+      "known_cause": "Oversized buffers causing delay without loss.",
+      "action": "low_latency_route",
+      "corrective_action": "Use a low-latency class for the affected flows.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-027",
+      "title": "UPF processing delay spike",
+      "fault_type": "latency_spike",
+      "description": "Per-packet delay on the UPF rose sharply with normal CPU and memory.",
+      "component_types": [
+        "upf"
+      ],
+      "symptoms": [
+        "latency very high",
+        "throughput slightly low",
+        "cpu normal",
+        "memory normal",
+        "packet loss normal"
+      ],
+      "known_cause": "Lock contention or a slow lookup path on the UPF.",
+      "action": "low_latency_route",
+      "corrective_action": "Pin the flows to the low-latency path and investigate the lookup path.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-028",
+      "title": "Application response delay spike",
+      "fault_type": "latency_spike",
+      "description": "The application answered slowly although the network showed no loss and normal load.",
+      "component_types": [
+        "app"
+      ],
+      "symptoms": [
+        "latency very high",
+        "throughput slightly low",
+        "cpu normal",
+        "packet loss normal"
+      ],
+      "known_cause": "Slow dependency such as a database call.",
+      "action": "low_latency_route",
+      "corrective_action": "Route to the low-latency instance while the dependency is fixed.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-029",
+      "title": "Latency spike on the URLLC slice",
+      "fault_type": "latency_spike",
+      "description": "The URLLC slice saw delay several times its budget with no loss.",
+      "component_types": [
+        "gnb",
+        "router",
+        "upf"
+      ],
+      "symptoms": [
+        "latency very high",
+        "throughput slightly low",
+        "packet loss normal",
+        "cpu normal"
+      ],
+      "known_cause": "Traffic temporarily sent over a longer path.",
+      "action": "low_latency_route",
+      "corrective_action": "Apply the low-latency route for the slice.",
+      "synthetic": true
+    },
+    {
+      "id": "KB-030",
+      "title": "Core function slowed by a stuck worker pool",
+      "fault_type": "vnf_degradation",
+      "description": "A function in the user-plane path slowed down as its worker pool filled and memory use climbed.",
+      "component_types": [
+        "upf",
+        "app"
+      ],
+      "symptoms": [
+        "memory high",
+        "cpu high",
+        "latency high",
+        "throughput low",
+        "packet loss slightly up"
+      ],
+      "known_cause": "Worker threads stuck, holding memory and adding queueing delay.",
+      "action": "migrate_workload",
+      "corrective_action": "Migrate the function to a fresh instance and drain the stuck one.",
+      "synthetic": true
+    }
+  ]
+}

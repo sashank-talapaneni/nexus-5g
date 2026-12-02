@@ -8,6 +8,9 @@ from sqlalchemy.orm import Session
 from .config_loader import Topology
 from .models import (
     AlertRow,
+    AuditDecisionRow,
+    AuditRow,
+    DiagnosisRow,
     GroundTruthRow,
     IncidentRow,
     IngestionRejectRow,
@@ -15,6 +18,8 @@ from .models import (
     TopologyRow,
 )
 from .schemas.alert import Alert
+from .schemas.audit import AuditDecision, AuditEvent
+from .schemas.common import utcnow
 from .schemas.incident import Incident
 from .schemas.simulation import GroundTruth
 from .schemas.telemetry import TelemetryFrame
@@ -302,3 +307,83 @@ def live_incidents(session: Session) -> list[Incident]:
     terminal = ("resolved", "closed")
     rows = session.scalars(select(IncidentRow).where(IncidentRow.status.notin_(terminal)))
     return [Incident.model_validate(r.document) for r in rows]
+
+
+# ---- audit trail (append-only) ---------------------------------------------------------------
+def save_audit(
+    session: Session, incident: Incident, decision: AuditDecision | None, events: list[AuditEvent]
+) -> None:
+    """Persist the incident, its diagnosis, audit events and (if any) the decision in one commit."""
+    save_incident(session, incident)
+    if incident.diagnosis is not None:
+        session.add(
+            DiagnosisRow(
+                incident_id=incident.id,
+                created_at=to_db_time(decision.timestamp if decision else utcnow()),
+                provider=incident.diagnosis.provider.value,
+                document=incident.diagnosis.model_dump(mode="json"),
+            )
+        )
+    for ev in events:
+        session.add(
+            AuditRow(
+                id=ev.id,
+                timestamp=to_db_time(ev.timestamp),
+                incident_id=ev.incident_id,
+                event_type=ev.event_type.value,
+                document=ev.model_dump(mode="json"),
+            )
+        )
+    if decision is not None:
+        session.add(
+            AuditDecisionRow(
+                id=decision.id,
+                timestamp=to_db_time(decision.timestamp),
+                incident_id=decision.incident_id,
+                fault_type=decision.fault_type.value if decision.fault_type else None,
+                node_id=decision.node_id,
+                action=decision.action.value,
+                decision=decision.decision.value,
+                document=decision.model_dump(mode="json"),
+            )
+        )
+    session.commit()
+
+
+def list_decisions(
+    session: Session,
+    *,
+    incident_id: str | None = None,
+    decision: str | None = None,
+    limit: int = 200,
+) -> list[AuditDecision]:
+    stmt = select(AuditDecisionRow).order_by(
+        AuditDecisionRow.timestamp.desc(), AuditDecisionRow.id.desc()
+    )
+    if incident_id:
+        stmt = stmt.where(AuditDecisionRow.incident_id == incident_id)
+    if decision:
+        stmt = stmt.where(AuditDecisionRow.decision == decision)
+    return [AuditDecision.model_validate(r.document) for r in session.scalars(stmt.limit(limit))]
+
+
+def list_audit_events(
+    session: Session, *, incident_id: str | None = None, limit: int = 500
+) -> list[AuditEvent]:
+    stmt = select(AuditRow).order_by(AuditRow.timestamp.desc(), AuditRow.id.desc())
+    if incident_id:
+        stmt = stmt.where(AuditRow.incident_id == incident_id)
+    return [AuditEvent.model_validate(r.document) for r in session.scalars(stmt.limit(limit))]
+
+
+def max_audit_numbers(session: Session) -> tuple[int, int]:
+    """Highest numeric part of stored decision ids (AUD-0007) and event ids (EVT-000012)."""
+
+    def top(ids: list[str]) -> int:
+        nums = [int(i.split("-")[1]) for i in ids if "-" in i and i.split("-")[1].isdigit()]
+        return max(nums, default=0)
+
+    return (
+        top(list(session.scalars(select(AuditDecisionRow.id)))),
+        top(list(session.scalars(select(AuditRow.id)))),
+    )

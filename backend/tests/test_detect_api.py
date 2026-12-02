@@ -55,7 +55,9 @@ def test_upf_congestion_raises_alert_and_opens_inc_001(client: TestClient):
     incidents = client.get("/api/incidents").json()["incidents"]
     assert [i["id"] for i in incidents] == ["INC-001"]
     inc = client.get("/api/incidents/INC-001").json()
-    assert inc["status"] == "open" and inc["source"] == "simulation"
+    assert (
+        inc["status"] in ("open", "simulated") and inc["source"] == "simulation"
+    )  # Stage 3 diagnoses it
     assert inc["node_id"] == "upf_1"  # detected node
     loc = inc["localisation"]
     assert loc["detected_node"] == "upf_1" and loc["ranked"][0]["node_id"] == "upf_1"
@@ -165,7 +167,7 @@ def test_restart_resolves_stale_incidents_and_continues_numbering(tmp_path: Path
         warmed(c1)
         inject_upf_congestion(c1)
         step(c1, 6)
-        assert c1.get("/api/incidents/INC-001").json()["status"] == "open"
+        assert c1.get("/api/incidents/INC-001").json()["status"] in ("open", "simulated")
     with TestClient(create_app(s)) as c2:
         inc = c2.get("/api/incidents/INC-001").json()
         assert inc["status"] == "resolved" and inc["closed_at"] is not None

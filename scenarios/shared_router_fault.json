@@ -15,10 +15,18 @@
     }
   ],
   "expected": {
-    "status": "placeholder",
+    "status": "filled",
+    "demo": "B",
     "root_cause_node": "router_1",
     "fault_type": "congestion",
-    "alert_within_s": null,
-    "notes": "Filled by the benchmark stages; Stage 1 does not score detection."
+    "action": "alternate_path",
+    "decision": "escalated",
+    "failed_checks": [
+      "Blast radius"
+    ],
+    "blast_radius": 9,
+    "diagnosis_label": "Offline rules",
+    "reason_contains": "Blast radius 9 exceeds 4",
+    "notes": "Demo B: congestion on the shared router fabric. The alternate-path action would touch every router, UPF and app, so the gate escalates; nothing is simulated."
   }
 }

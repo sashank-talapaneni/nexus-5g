@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import Field
 
 from .alert import Alert
+from .audit import AuditDecision, AuditEvent
 from .common import ApiModel, UtcDatetime
 from .enums import DataSource
 from .incident import Incident
@@ -100,3 +101,20 @@ class AlertsResponse(ApiModel):
 
 class IncidentsResponse(ApiModel):
     incidents: list[Incident]
+
+
+class AuditDecisionsResponse(ApiModel):
+    decisions: list[AuditDecision]
+
+
+class AuditEventsResponse(ApiModel):
+    events: list[AuditEvent]
+
+
+class AuditExport(ApiModel):
+    """Everything in the audit trail, for the Export JSON button. Simulated remediation only."""
+
+    exported_at: UtcDatetime
+    source_label: str
+    decisions: list[AuditDecision]
+    events: list[AuditEvent]

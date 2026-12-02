@@ -13,6 +13,7 @@ from ..config_loader import ScoringConfig
 from ..schemas.alert import Alert
 from ..schemas.api import EngineInfo
 from ..schemas.common import utcnow
+from ..schemas.diagnosis import MetricChange
 from ..schemas.enums import DataSource, RiskClass
 from ..schemas.graph import GraphContext, GraphNeighbour
 from ..schemas.incident import Incident
@@ -204,7 +205,8 @@ class DetectionEngine:
             old_set = set(inc.localisation.anomalous_nodes) if inc.localisation else set()
             inc.localisation = loc
             if loc.top:
-                inc.title = f"Anomaly localised at {loc.top} ({self.graph.slices[loc.top]})"
+                if inc.fault_type is None:  # once diagnosed (Stage 3) the title names the fault
+                    inc.title = f"Anomaly localised at {loc.top} ({self.graph.slices[loc.top]})"
                 inc.prediction = self.latest.get(loc.top) or inc.prediction
                 ctx = self._context(loc.top)
                 ctx.affected_slices = sorted({self.graph.slices[n] for n in loc.anomalous_nodes})
@@ -274,6 +276,53 @@ class DetectionEngine:
             total_nodes=len(self.nodes),
             mechanism=self.scorer.mechanism.value,
         )
+
+    def node_evidence(self, node_id: str) -> list[MetricChange]:
+        """Baseline vs recent value and deviation for every scorable metric of a node.
+
+        Missing metrics are reported with null values, never filled in (T6).
+        """
+        st = self.nodes.get(node_id)
+        baseline = st.baseline.stats() if st else None
+        if st is None or baseline is None or not st.frames:
+            return []
+        h = self.cfg.heuristic
+        window = make_window(
+            list(st.frames),
+            interval_s=self.interval_s,
+            max_gap_factor=self.cfg.window.max_gap_factor,
+        )
+        out: list[MetricChange] = []
+        for j, name in enumerate(FEATURES):
+            col = window.values[:, j]
+            ok = ~np.isnan(col)
+            mean = baseline.mean[j]
+            if not ok.any() or np.isnan(mean):
+                out.append(
+                    MetricChange(
+                        metric=name,
+                        baseline=None,
+                        current=None,
+                        change_pct=None,
+                        z=None,
+                        quality="unavailable",
+                    )
+                )
+                continue
+            recent = float(col[ok][-h.recent_steps :].mean())
+            base = float(mean)
+            out.append(
+                MetricChange(
+                    metric=name,
+                    baseline=round(base, 6),
+                    current=round(recent, 6),
+                    change_pct=round((recent - base) / abs(base) * 100.0, 1)
+                    if abs(base) > 1e-9
+                    else None,
+                    z=round((recent - base) / float(baseline.std[j]), 2),
+                )
+            )
+        return out
 
     def node_note(self, node_id: str) -> str | None:
         st = self.nodes.get(node_id)

@@ -137,3 +137,18 @@ class GraphEdgeRow(Base):
     kind: Mapped[str] = mapped_column(String(32))
     directed: Mapped[bool] = mapped_column(Boolean)  # false for symmetric router fabric links
     props: Mapped[dict] = mapped_column(JSON)
+
+
+class AuditDecisionRow(Base):
+    """Append-only record of every remediation decision (Stage 3). Never updated or deleted."""
+
+    __tablename__ = "audit_decisions"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)  # AUD-0001
+    timestamp: Mapped[datetime] = mapped_column(DateTime, index=True)
+    incident_id: Mapped[str] = mapped_column(ForeignKey("incidents.id"), index=True)
+    fault_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    node_id: Mapped[str] = mapped_column(String(32))
+    action: Mapped[str] = mapped_column(String(32))
+    decision: Mapped[str] = mapped_column(String(16), index=True)
+    document: Mapped[dict] = mapped_column(JSON)  # full AuditDecision schema

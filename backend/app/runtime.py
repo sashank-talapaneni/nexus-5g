@@ -13,9 +13,15 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from . import storage
-from .config_loader import load_scoring, load_topology
+from .config_loader import load_effects, load_safety, load_scoring, load_topology
 from .db import make_engine
+from .detect.alerts import IncidentEvent
 from .detect.engine import DetectionEngine, TickResult
+from .diagnosis.actions import ActionCatalogue
+from .diagnosis.kb import KnowledgeBase
+from .diagnosis.orchestrator import IncidentOrchestrator, Outcome
+from .diagnosis.providers import OfflineProvider
+from .diagnosis.safety import SafetyGate
 from .ingest import IngestionService, SimulationAdapter
 from .schemas.api import (
     AlertMessage,
@@ -81,6 +87,7 @@ class Runtime:
             PropertyGraph(s).load(self.topology)
             stored_latest = storage.latest_timestamp(s, self.source.value)
             alert_n, incident_n = storage.max_numbers(s)
+            decision_n, event_n = storage.max_audit_numbers(s)
         self.engine = DetectionEngine(
             self.graph,
             self.scoring,
@@ -88,6 +95,19 @@ class Runtime:
             interval_s=self.interval_s,
             start_alert_id=alert_n + 1,
             start_incident_number=incident_n + 1,
+        )
+        self.catalogue = ActionCatalogue(load_effects(settings.config_dir), self.graph)
+        self.offline = OfflineProvider(self.catalogue)
+        self.orchestrator = IncidentOrchestrator(
+            engine=self.engine,
+            kb=KnowledgeBase(),
+            provider=self.offline,  # T19: offline by default; hosted providers in Stage 5
+            offline=self.offline,
+            catalogue=self.catalogue,
+            gate=SafetyGate(load_safety(settings.config_dir), self.catalogue),
+            diagnose_after_s=settings.diagnose_after_s,
+            start_decision=decision_n + 1,
+            start_event=event_n + 1,
         )
         now_floor = _floor(utcnow(), self.interval_s)
         start = now_floor
@@ -150,6 +170,27 @@ class Runtime:
                 inc.closed_at = inc.closed_at or now
                 storage.save_incident(s, inc)
 
+    def diagnose_due(self, result: TickResult) -> list[Outcome]:
+        """Diagnose, gate, simulate and audit every incident whose localisation has settled."""
+        outcomes = []
+        for inc in self.engine.incidents.live():
+            if self.orchestrator.due(inc, result.timestamp):
+                outcomes.append(self._orchestrate(inc))
+                result.incident_events.append(IncidentEvent("updated", inc))
+        return outcomes
+
+    def _orchestrate(self, inc) -> Outcome:
+        outcome = self.orchestrator.run(inc)
+        with self.session_factory() as s:
+            storage.save_audit(s, inc, outcome.decision, outcome.events)
+        return outcome
+
+    def diagnose_now(self, incident_id: str) -> Outcome | None:
+        """Run the pipeline again for a live incident (operator request). Appends a new decision."""
+        with self.lock:
+            inc = self.engine.incidents.incidents.get(incident_id)
+            return None if inc is None else self._orchestrate(inc)
+
     def persist_detection(self, result: TickResult) -> None:
         with self.session_factory() as s:
             for inc in result.live_incidents:
@@ -178,7 +219,8 @@ class Runtime:
     def _detect_sync(self, frames: list) -> TickResult:
         with self.lock:
             result = self.engine.process_tick(frames)
-        self.persist_detection(result)
+            self.persist_detection(result)
+            self.diagnose_due(result)  # persists its own audit records; adds "updated" events
         return result
 
     # ---- simulation control (sync; callers use asyncio.to_thread) ---------------------------

@@ -15,10 +15,15 @@
     }
   ],
   "expected": {
-    "status": "placeholder",
+    "status": "filled",
+    "demo": "A",
     "root_cause_node": "upf_1",
     "fault_type": "congestion",
-    "alert_within_s": null,
-    "notes": "Filled by the benchmark stages; Stage 1 does not score detection."
+    "action": "scale_capacity",
+    "decision": "permitted",
+    "failed_checks": [],
+    "blast_radius": 2,
+    "diagnosis_label": "Offline rules",
+    "notes": "Demo A: UPF congestion on eMBB. Scale capacity touches upf_1 and app_1 only, so every safety check passes and the action is simulated."
   }
 }

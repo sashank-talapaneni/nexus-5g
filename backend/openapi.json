@@ -259,6 +259,126 @@
         "title": "AlertsResponse",
         "type": "object"
       },
+      "AuditDecision": {
+        "additionalProperties": false,
+        "description": "One remediation decision, kept forever (append-only). Never edited after it is written.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ActionName"
+          },
+          "constraints": {
+            "items": {
+              "$ref": "#/components/schemas/SafetyCheck"
+            },
+            "title": "Constraints",
+            "type": "array"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/SafetyDecision"
+          },
+          "diagnosis": {
+            "$ref": "#/components/schemas/Diagnosis"
+          },
+          "diagnosis_label": {
+            "title": "Diagnosis Label",
+            "type": "string"
+          },
+          "failed_checks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failed Checks",
+            "type": "array"
+          },
+          "fault_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FaultType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "mechanism": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mechanism"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "simulation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActionSimulation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "default": "simulation",
+            "title": "Source",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "timestamp",
+          "incident_id",
+          "node_id",
+          "diagnosis_label",
+          "action",
+          "decision",
+          "reason",
+          "constraints",
+          "diagnosis"
+        ],
+        "title": "AuditDecision",
+        "type": "object"
+      },
+      "AuditDecisionsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/AuditDecision"
+            },
+            "title": "Decisions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "decisions"
+        ],
+        "title": "AuditDecisionsResponse",
+        "type": "object"
+      },
       "AuditEvent": {
         "additionalProperties": false,
         "properties": {
@@ -321,6 +441,60 @@
         ],
         "title": "AuditEventType",
         "type": "string"
+      },
+      "AuditEventsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "title": "AuditEventsResponse",
+        "type": "object"
+      },
+      "AuditExport": {
+        "additionalProperties": false,
+        "description": "Everything in the audit trail, for the Export JSON button. Simulated remediation only.",
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/AuditDecision"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "exported_at": {
+            "format": "date-time",
+            "title": "Exported At",
+            "type": "string"
+          },
+          "source_label": {
+            "title": "Source Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exported_at",
+          "source_label",
+          "decisions",
+          "events"
+        ],
+        "title": "AuditExport",
+        "type": "object"
       },
       "CalibrationStatus": {
         "enum": [
@@ -422,6 +596,18 @@
       "Diagnosis": {
         "additionalProperties": false,
         "properties": {
+          "abnormal_metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricChange"
+            },
+            "title": "Abnormal Metrics",
+            "type": "array"
+          },
+          "action_rationale": {
+            "default": "",
+            "title": "Action Rationale",
+            "type": "string"
+          },
           "affected_node": {
             "title": "Affected Node",
             "type": "string"
@@ -437,12 +623,28 @@
             "title": "Confidence Label",
             "type": "string"
           },
+          "fault_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FaultType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "incident_id": {
             "title": "Incident Id",
             "type": "string"
           },
           "provider": {
             "$ref": "#/components/schemas/DiagnosisProvider"
+          },
+          "provider_label": {
+            "default": "Offline rules",
+            "title": "Provider Label",
+            "type": "string"
           },
           "recommended_action": {
             "$ref": "#/components/schemas/ActionName"
@@ -1391,6 +1593,74 @@
           "quality"
         ],
         "title": "Metric",
+        "type": "object"
+      },
+      "MetricChange": {
+        "additionalProperties": false,
+        "description": "One abnormal metric at the root node: baseline vs now (units per T5).",
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "quality": {
+            "default": "measured",
+            "title": "Quality",
+            "type": "string"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z"
+          }
+        },
+        "required": [
+          "metric",
+          "baseline",
+          "current",
+          "change_pct",
+          "z"
+        ],
+        "title": "MetricChange",
         "type": "object"
       },
       "MetricQuality": {
@@ -2591,6 +2861,193 @@
         ]
       }
     },
+    "/api/audit/decisions": {
+      "get": {
+        "operationId": "audit_decisions_api_audit_decisions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "incident",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Incident"
+            }
+          },
+          {
+            "in": "query",
+            "name": "decision",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SafetyDecision"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Decision"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditDecisionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Audit Decisions",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/audit/events": {
+      "get": {
+        "operationId": "audit_events_api_audit_events_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "incident",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Incident"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 2000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEventsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Audit Events",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/audit/export": {
+      "get": {
+        "operationId": "audit_export_api_audit_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "incident",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Incident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditExport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Audit Export",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "health_api_health_get",
@@ -2710,6 +3167,49 @@
           }
         },
         "summary": "Get Incident",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/incidents/{incident_id}/diagnose": {
+      "post": {
+        "description": "Run diagnosis, the safety gate, simulation and audit again for a live incident.\n\nThe decision is appended to the audit trail; earlier records are never changed.",
+        "operationId": "diagnose_incident_api_incidents__incident_id__diagnose_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Diagnose Incident",
         "tags": [
           "incidents"
         ]

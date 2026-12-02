@@ -1,0 +1,96 @@
+# Action catalogue, effect assumptions and fault-to-action recommendations (Stage 3, T44).
+# Every number here is an ASSUMPTION for the simulated remediation. Nothing here is measured from a real
+# network, and no action in this file ever executes anything real.
+#
+# blast_scope: which nodes an action touches (computed from the topology, never hard-coded per incident)
+#   downstream  the target node plus everything that depends on it (traffic flows gnb -> router -> upf -> app;
+#               router fabric links count both ways, so a router action reaches every slice)
+#   node        the target node only
+# effects: how the target node's current metrics change after the action.
+#   mul k: value * k      add k: value + k      (clamped to each metric's valid range afterwards)
+
+actions:
+  scale_capacity:
+    label: Scale capacity
+    description: Add simulated compute and radio or transport capacity to the faulted node.
+    risk: low
+    downtime_s: 4
+    blast_scope: downstream
+    valid_for: [congestion, cpu_overload]
+    effects:
+      cpu: {op: mul, k: 0.60}
+      prb_utilization: {op: mul, k: 0.65}
+      latency_ms: {op: mul, k: 0.45}
+      packet_loss: {op: mul, k: 0.30}
+      throughput_mbps: {op: mul, k: 1.55}
+    assumptions:
+      - Extra capacity absorbs the excess load and cuts CPU by about 40 percent (assumed).
+      - Queueing delay falls with utilisation, so latency drops by about 55 percent (assumed).
+      - Throughput recovers to about 1.5 times the degraded value, capped by what the link can carry (assumed).
+  reroute_slice:
+    label: Reroute slice traffic
+    description: Move the slice's traffic to a different path through the transport network.
+    risk: medium
+    downtime_s: 6
+    blast_scope: downstream
+    valid_for: [packet_loss, latency_spike, congestion]
+    effects:
+      latency_ms: {op: mul, k: 0.55}
+      packet_loss: {op: mul, k: 0.35}
+      throughput_mbps: {op: mul, k: 1.40}
+      prb_utilization: {op: mul, k: 0.85}
+    assumptions:
+      - The alternative path is healthy and has spare capacity (assumed, not checked against a real network).
+      - Loss falls by about 65 percent because the faulty hop is bypassed (assumed).
+  alternate_path:
+    label: Switch to alternate path
+    description: Switch the affected link to a pre-provisioned alternate path.
+    risk: low
+    downtime_s: 2
+    blast_scope: downstream
+    valid_for: [packet_loss, congestion, latency_spike]
+    effects:
+      latency_ms: {op: mul, k: 0.50}
+      packet_loss: {op: mul, k: 0.25}
+      throughput_mbps: {op: mul, k: 1.45}
+      prb_utilization: {op: mul, k: 0.80}
+    assumptions:
+      - A pre-provisioned alternate path exists and carries the traffic with about half the delay (assumed).
+      - The switch-over interrupts traffic for about 2 seconds (assumed).
+  migrate_workload:
+    label: Migrate workload
+    description: Move the faulted network function or application instance to a healthy host.
+    risk: high
+    downtime_s: 25
+    blast_scope: node
+    valid_for: [vnf_degradation, cpu_overload]
+    effects:
+      cpu: {op: mul, k: 0.55}
+      memory: {op: mul, k: 0.55}
+      latency_ms: {op: mul, k: 0.45}
+      packet_loss: {op: mul, k: 0.30}
+      throughput_mbps: {op: mul, k: 1.65}
+    assumptions:
+      - The new host is healthy and state transfer completes without loss (assumed).
+      - Stateful migration interrupts the function for about 25 seconds (assumed), which is why it is high risk.
+  low_latency_route:
+    label: Apply low-latency route
+    description: Pin the affected flows to a low-latency forwarding class.
+    risk: low
+    downtime_s: 1
+    blast_scope: node
+    valid_for: [latency_spike, congestion]
+    effects:
+      latency_ms: {op: mul, k: 0.40}
+      throughput_mbps: {op: mul, k: 1.10}
+    assumptions:
+      - A low-latency forwarding class is available on the node and cuts delay by about 60 percent (assumed).
+      - Throughput is barely affected (assumed).
+
+# Which action the offline provider proposes for a diagnosed fault on a given node type.
+recommendations:
+  congestion: {gnb: reroute_slice, router: alternate_path, upf: scale_capacity, app: scale_capacity}
+  cpu_overload: {gnb: scale_capacity, router: scale_capacity, upf: scale_capacity, app: scale_capacity}
+  packet_loss: {gnb: alternate_path, router: alternate_path, upf: alternate_path, app: reroute_slice}
+  vnf_degradation: {gnb: migrate_workload, router: migrate_workload, upf: migrate_workload, app: migrate_workload}
+  latency_spike: {gnb: low_latency_route, router: low_latency_route, upf: low_latency_route, app: low_latency_route}

@@ -2,13 +2,13 @@
 
 import json
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
 import yaml
 from pydantic import Field, model_validator
 
 from .schemas.common import ApiModel, NodeIdStr
-from .schemas.enums import NodeType, RiskClass
+from .schemas.enums import ActionName, FaultType, NodeType, RiskClass
 from .settings import get_settings
 
 
@@ -63,6 +63,7 @@ class SafetyConfig(ApiModel):
     max_downtime_s: float = Field(ge=0)
     max_interval_width: float = Field(ge=0, le=1)
     require_action_valid_for_fault: bool
+    on_missing_interval: Literal["skip", "fail"] = "skip"
 
 
 class SliceSla(ApiModel):
@@ -169,3 +170,47 @@ def load_sla(config_dir: Path | None = None) -> SlaConfig:
 def load_scoring(config_dir: Path | None = None) -> ScoringConfig:
     path = _dir(config_dir) / "scoring.yaml"
     return ScoringConfig.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+class EffectRule(ApiModel):
+    op: Literal["mul", "add"]
+    k: float
+
+
+class ActionSpec(ApiModel):
+    label: str
+    description: str
+    risk: RiskClass
+    downtime_s: float = Field(ge=0)
+    blast_scope: Literal["downstream", "node"]
+    valid_for: list[FaultType]
+    effects: dict[str, EffectRule]
+    assumptions: list[str] = Field(min_length=1)
+
+
+class EffectsConfig(ApiModel):
+    actions: dict[ActionName, ActionSpec]
+    recommendations: dict[FaultType, dict[NodeType, ActionName]]
+
+    @model_validator(mode="after")
+    def _complete(self) -> Self:
+        if set(self.actions) != set(ActionName):
+            raise ValueError("effects.yaml must define exactly the five catalogue actions")
+        for fault in FaultType:
+            for ntype in NodeType:
+                try:
+                    action = self.recommendations[fault][ntype]
+                except KeyError as exc:
+                    raise ValueError(
+                        f"no recommendation for {fault.value} on {ntype.value}"
+                    ) from exc
+                if fault not in self.actions[action].valid_for:
+                    raise ValueError(
+                        f"{action.value} is recommended for {fault.value} but is not valid for it"
+                    )
+        return self
+
+
+def load_effects(config_dir: Path | None = None) -> EffectsConfig:
+    path = _dir(config_dir) / "effects.yaml"
+    return EffectsConfig.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))

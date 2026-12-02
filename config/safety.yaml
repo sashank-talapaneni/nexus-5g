@@ -5,3 +5,7 @@ max_blast_radius: 4
 max_downtime_s: 10
 max_interval_width: 0.30
 require_action_valid_for_fault: true
+# What to do when no calibrated interval exists (before Stage 4 conformal calibration):
+#   skip  the uncertainty check is reported as "not evaluated" and passes, with that reason shown
+#   fail  a missing interval fails the check (fail closed)
+on_missing_interval: skip

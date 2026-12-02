@@ -1,13 +1,24 @@
 from pydantic import Field
 
 from .common import ApiModel, IncidentIdStr, NodeIdStr
-from .enums import ActionName, DiagnosisProvider, RiskClass
+from .enums import ActionName, DiagnosisProvider, FaultType, RiskClass
 
 
 class SimilarIncident(ApiModel):
     kb_id: str
     title: str
     match: float = Field(ge=0, le=1)
+
+
+class MetricChange(ApiModel):
+    """One abnormal metric at the root node: baseline vs now (units per T5)."""
+
+    metric: str
+    baseline: float | None
+    current: float | None
+    change_pct: float | None  # relative change, None when the baseline is zero or missing
+    z: float | None  # deviation in baseline standard deviations
+    quality: str = "measured"
 
 
 class Diagnosis(ApiModel):
@@ -25,3 +36,9 @@ class Diagnosis(ApiModel):
     similar_incidents: list[SimilarIncident] = Field(default_factory=list)
     validation_passed: bool = True
     validation_notes: list[str] = Field(default_factory=list)
+    # Additive Stage 3 fields (T31): the label shown beside every diagnosis, the diagnosed fault
+    # category, the metrics behind it and why this action was chosen.
+    provider_label: str = "Offline rules"
+    fault_type: FaultType | None = None
+    abnormal_metrics: list[MetricChange] = Field(default_factory=list)
+    action_rationale: str = ""

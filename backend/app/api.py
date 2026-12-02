@@ -1,5 +1,6 @@
 """HTTP and WebSocket routes (T12, T38)."""
 
+import asyncio
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
@@ -10,6 +11,9 @@ from .detect.alerts import risk_class
 from .runtime import SOURCE_LABELS, Runtime
 from .schemas.api import (
     AlertsResponse,
+    AuditDecisionsResponse,
+    AuditEventsResponse,
+    AuditExport,
     HelloMessage,
     IncidentsResponse,
     SimInfo,
@@ -18,7 +22,7 @@ from .schemas.api import (
 )
 from .schemas.common import INCIDENT_ID_RE, NODE_ID_RE, utcnow
 from .schemas.detect import Neighbourhood, NodeDetail, NodeIncidentRef
-from .schemas.enums import IncidentStatus
+from .schemas.enums import IncidentStatus, SafetyDecision
 from .schemas.incident import Incident
 from .schemas.simulation import (
     ClearResponse,
@@ -136,6 +140,75 @@ async def get_incident(request: Request, incident_id: str) -> Incident:
     if inc is None:
         raise HTTPException(404, f"No incident {incident_id}. Open the list at /api/incidents.")
     return inc
+
+
+@router.post("/incidents/{incident_id}/diagnose", response_model=Incident, tags=["incidents"])
+async def diagnose_incident(request: Request, incident_id: str) -> Incident:
+    """Run diagnosis, the safety gate, simulation and audit again for a live incident.
+
+    The decision is appended to the audit trail; earlier records are never changed.
+    """
+    if not INCIDENT_ID_RE.match(incident_id):
+        raise HTTPException(422, f"incident id {incident_id!r} must look like 'INC-001'")
+    rt = rt_of(request)
+    try:
+        outcome = await asyncio.to_thread(rt.diagnose_now, incident_id)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    if outcome is None:
+        raise HTTPException(
+            404,
+            f"No live incident {incident_id}. Only incidents seen by this run can be re-diagnosed.",
+        )
+    return outcome.incident
+
+
+def _check_incident_filter(incident: str | None) -> None:
+    if incident is not None and not INCIDENT_ID_RE.match(incident):
+        raise HTTPException(422, f"incident {incident!r} must look like 'INC-001'")
+
+
+@router.get("/audit/decisions", response_model=AuditDecisionsResponse, tags=["audit"])
+async def audit_decisions(
+    request: Request,
+    incident: str | None = None,
+    decision: SafetyDecision | None = None,
+    limit: int = Query(default=200, ge=1, le=1000),
+) -> AuditDecisionsResponse:
+    _check_incident_filter(incident)
+    rt = rt_of(request)
+    with rt.session_factory() as s:
+        rows = storage.list_decisions(
+            s, incident_id=incident, decision=decision.value if decision else None, limit=limit
+        )
+    return AuditDecisionsResponse(decisions=rows)
+
+
+@router.get("/audit/events", response_model=AuditEventsResponse, tags=["audit"])
+async def audit_events(
+    request: Request,
+    incident: str | None = None,
+    limit: int = Query(default=500, ge=1, le=2000),
+) -> AuditEventsResponse:
+    _check_incident_filter(incident)
+    rt = rt_of(request)
+    with rt.session_factory() as s:
+        return AuditEventsResponse(
+            events=storage.list_audit_events(s, incident_id=incident, limit=limit)
+        )
+
+
+@router.get("/audit/export", response_model=AuditExport, tags=["audit"])
+async def audit_export(request: Request, incident: str | None = None) -> AuditExport:
+    _check_incident_filter(incident)
+    rt = rt_of(request)
+    with rt.session_factory() as s:
+        return AuditExport(
+            exported_at=utcnow(),
+            source_label=SOURCE_LABELS[rt.source],
+            decisions=storage.list_decisions(s, incident_id=incident, limit=1000),
+            events=storage.list_audit_events(s, incident_id=incident, limit=2000),
+        )
 
 
 @router.get("/alerts", response_model=AlertsResponse, tags=["incidents"])
