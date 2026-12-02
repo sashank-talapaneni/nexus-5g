@@ -27,6 +27,8 @@ ALIASES = {"demo_a": "congestion_upf1", "demo_b": "shared_router_fault"}
 
 
 def main() -> int:
+    # Windows pipes default to cp1252, which cannot print the safety limits ("≥ 0.70").
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("scenario", help="scenario file name (without .json) or demo_a / demo_b")
     ap.add_argument("--base", default="http://127.0.0.1:8000", help="backend URL")

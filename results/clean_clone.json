@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-02T21:15:53+00:00",
-  "commit": "49166d6ee550da698d479e83dc9231f9a6a75ee8",
+  "date": "2026-12-02T21:19:10+00:00",
+  "commit": "ebbf733d082867b7e7d012e8d464188b3ec9d055",
   "passed": false,
-  "detail": "README install step failed: cd frontend; npm ci; cd ..",
+  "detail": "Demo A did not end PASS and PERMITTED",
   "steps": [
     {
       "step": "clone",
-      "command": "git clone C:\\Users\\sasha\\nexus-5g (HEAD 49166d6e)",
+      "command": "git clone C:\\Users\\sasha\\nexus-5g (HEAD ebbf733d)",
       "ok": true,
       "seconds": 0
     },
@@ -14,13 +14,31 @@
       "step": "install",
       "command": "cd backend; uv sync; uv run alembic upgrade head; cd ..",
       "ok": true,
-      "seconds": 67.9
+      "seconds": 35.8
     },
     {
       "step": "install",
       "command": "cd frontend; npm ci; cd ..",
+      "ok": true,
+      "seconds": 33.1
+    },
+    {
+      "step": "install",
+      "command": "copy .env.example .env",
+      "ok": true,
+      "seconds": 0.8
+    },
+    {
+      "step": "start",
+      "command": "python scripts/dev.py",
+      "ok": true,
+      "seconds": 0
+    },
+    {
+      "step": "demo_a",
+      "command": "uv run --project backend python scripts/demo.py demo_a",
       "ok": false,
-      "seconds": 1.6
+      "seconds": 4.3
     }
   ]
 }
