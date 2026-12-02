@@ -5,10 +5,18 @@ import { useLive } from "./store";
 export interface Deps {
   createSocket: (url: string) => WebSocket;
   fetchState: typeof api.state;
+  fetchIncidents?: typeof api.incidents;
+  fetchAlerts?: typeof api.alerts;
   url: string;
 }
 
-const defaults: Deps = { createSocket: (u) => new WebSocket(u), fetchState: api.state, url: WS_URL };
+const defaults: Deps = {
+  createSocket: (u) => new WebSocket(u),
+  fetchState: api.state,
+  fetchIncidents: api.incidents,
+  fetchAlerts: api.alerts,
+  url: WS_URL,
+};
 
 export const BACKOFF_MS = [1000, 2000, 4000, 8000, 10000];
 
@@ -49,6 +57,18 @@ export class LiveConnection {
       st.applyState(await this.deps.fetchState(since));
     } catch (e) {
       st.setError((e as Error).message);
+      return;
+    }
+    // Incidents and alerts are recovered over HTTP too (T12). A failure here is not fatal.
+    try {
+      const [inc, alr] = await Promise.all([
+        (this.deps.fetchIncidents ?? api.incidents)(),
+        (this.deps.fetchAlerts ?? api.alerts)(),
+      ]);
+      useLive.getState().setIncidents(inc?.incidents ?? []);
+      useLive.getState().setAlerts(alr?.alerts ?? []);
+    } catch {
+      /* the stream will fill these in */
     }
   }
 
@@ -72,6 +92,10 @@ export class LiveConnection {
       }
       const st = useLive.getState();
       if (msg.type === "frames") st.mergeFrames(msg.frames);
+      else if (msg.type === "predictions")
+        st.setPredictions(msg.predictions, { scored_nodes: msg.scored_nodes, total_nodes: msg.total_nodes });
+      else if (msg.type === "alert") st.upsertAlert(msg.alert);
+      else if (msg.type === "incident") st.upsertIncident(msg.incident);
       else if (msg.type === "event") {
         if (msg.event === "fault_injected" && msg.ground_truth) st.addFault(msg.ground_truth);
         else if (msg.event === "faults_cleared") st.setFaults([]);

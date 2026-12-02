@@ -9,6 +9,9 @@ interface UiState {
   /** Selected node on the twin (syncs 3D, 2D and the detail panel). */
   selectedNode: string;
   setSelectedNode: (id: string) => void;
+  /** Incidents the user cleared from the bar, so auto-select does not bring them back. */
+  dismissed: string[];
+  dismiss: (id: string) => void;
 }
 
 const STORAGE_KEY = "nexus.reduceMotion";
@@ -43,5 +46,7 @@ export const useUi = create<UiState>((set) => {
     setIncidentId: (id) => set({ incidentId: id }),
     selectedNode: "upf_1",
     setSelectedNode: (id) => set({ selectedNode: id }),
+    dismissed: [],
+    dismiss: (id) => set((s) => ({ dismissed: s.dismissed.includes(id) ? s.dismissed : [...s.dismissed, id] })),
   };
 });

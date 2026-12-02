@@ -48,13 +48,14 @@ describe("dashboard on live data", () => {
     expect(screen.getByText(/Source: Simulation data · Latency in ms/)).toBeInTheDocument();
   });
 
-  it("says the risk is not scored yet and shows no incident", async () => {
+  it("says the risk is warming up, not a made-up number, and shows no incident", async () => {
     renderApp();
     await screen.findByText("12 of 12 nodes reporting");
     expect(screen.getByTestId("risk")).toHaveTextContent("n/a");
-    expect(screen.getByText(/Fault risk: not scored yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Fault risk: warming up \(0 of 12 nodes scored\)/)).toBeInTheDocument();
     expect(screen.getAllByText("Risk not scored yet")).toHaveLength(3);
-    expect(screen.getByText("No active incident")).toBeInTheDocument();
+    expect(screen.getByText("Scoring warming up")).toBeInTheDocument();
+    expect(screen.queryByText("No active incident")).toBeNull();
   });
 
   it("shows an error with a retry when the backend is unreachable", async () => {

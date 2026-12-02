@@ -71,10 +71,10 @@ describe("navigation and incident bar", () => {
     renderAt("/?incident=INC-001");
     const nav = screen.getByRole("navigation", { name: "Sections" });
     expect(within(nav).getAllByRole("link")).toHaveLength(6);
-    expect(incidentBar()).toBeInTheDocument();
+    expect(await screen.findByLabelText("Selected incident")).toBeInTheDocument();
     for (const name of ["Topology and twin", "Diagnosis", "Intelligence", "Data sources", "Validation and audit", "Dashboard"]) {
       await user.click(within(nav).getByRole("link", { name }));
-      expect(incidentBar()).toBeInTheDocument();
+      expect(await screen.findByLabelText("Selected incident")).toBeInTheDocument();
       expect(screen.getByTestId("loc")).toHaveTextContent("incident=INC-001");
     }
   });
@@ -82,15 +82,15 @@ describe("navigation and incident bar", () => {
   it("incident bar follows the URL parameter and can be cleared", async () => {
     const user = userEvent.setup();
     renderAt("/audit?incident=INC-000");
-    expect(incidentBar()).toHaveTextContent("INC-000");
+    expect(await screen.findByLabelText("Selected incident")).toHaveTextContent("INC-000");
     await user.click(screen.getByRole("button", { name: "Clear incident" }));
     expect(incidentBar()).toBeNull();
     expect(screen.getByTestId("loc")).not.toHaveTextContent("incident=");
   });
 
-  it("unknown incident id shows a clear message instead of crashing", () => {
+  it("unknown incident id shows a clear message instead of crashing", async () => {
     renderAt("/?incident=INC-999");
-    expect(screen.getByRole("alert")).toHaveTextContent("Incident not found");
+    expect(await screen.findByText(/Incident not found/)).toBeInTheDocument();
   });
 });
 
@@ -129,8 +129,8 @@ describe("client-side tabs", () => {
     const user = userEvent.setup();
     renderAt("/topology?incident=INC-001");
     await user.click(screen.getByRole("button", { name: /^gnb_2, nominal/ }));
-    expect(screen.getAllByText("gnb_2").length).toBeGreaterThan(0);
-    expect(screen.getByText("No active incident on this node.")).toBeInTheDocument();
+    expect((await screen.findAllByText("gnb_2")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("No active incident on this node.")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "2D graph" }));
     expect(screen.getByRole("group", { name: /2D network graph/ })).toBeInTheDocument();
   });

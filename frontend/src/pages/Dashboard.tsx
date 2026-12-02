@@ -14,10 +14,17 @@ import { api } from "../api/client";
 import type { FaultType } from "../api/types";
 import { IsoSlice } from "../components/IsoTwin";
 import { DataState, type DataStatus } from "../components/DataState";
-import { Chip, DenseCard, GlassCard, Line, MetricTile } from "../components/ui";
+import { Link } from "react-router-dom";
+import { useIncidentId } from "../components/Layout";
+import { Chip, DenseCard, GlassCard, Line, MetricTile, riskTone } from "../components/ui";
 import {
   METRIC_VIEW,
   NODE_IDS,
+  STATUS_LABEL,
+  maxScore,
+  nodesOfSlice,
+  statusOf,
+  topOf,
   SLICES,
   fmt,
   hms,
@@ -28,7 +35,7 @@ import {
   sliceSeries,
   type ChartMetric,
 } from "../live/derive";
-import { latestTick, useLive } from "../live/store";
+import { latestTick, newestLiveIncident, useLive } from "../live/store";
 
 const FAULT_LABELS: Record<FaultType, string> = {
   congestion: "Congestion",
@@ -119,6 +126,71 @@ function FaultInjection() {
   );
 }
 
+function AlertsTable() {
+  const alerts = useLive((s) => s.alerts);
+  const loaded = useLive((s) => s.loaded);
+  const engine = useLive((s) => s.engine);
+  const status: DataStatus = !loaded ? "loading" : alerts.length === 0 ? "empty" : "ready";
+  return (
+    <DenseCard style={{ flex: 1.1 }}>
+      <div className="row between center">
+        <span className="t">Recent alerts</span>
+        <span className="sub">Mechanism: {engine?.mechanism ?? "n/a"} · simulated time</span>
+      </div>
+      <DataState
+        status={status}
+        emptyText={
+          engine?.warming_up
+            ? "Scoring is warming up. Alerts start once nodes have a baseline."
+            : "No alerts. Every node is within its normal range."
+        }
+        onRetry={retryLoad}
+        minHeight={120}
+      >
+        <table className="tbl" style={{ marginTop: 4 }} data-testid="alerts-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Node</th>
+              <th>Severity</th>
+              <th>Score</th>
+              <th>Mechanism</th>
+              <th>Incident</th>
+            </tr>
+          </thead>
+          <tbody>
+            {alerts.slice(0, 8).map((a) => (
+              <tr key={a.id} data-alert={a.id}>
+                <td className="mono">{hms(a.timestamp)}</td>
+                <td className="mono">{a.node_id}</td>
+                <td>
+                  <Chip tone={a.severity === "fault" ? "rose" : "amber"}>
+                    {a.severity === "fault" ? "Fault" : "Warning"}
+                  </Chip>
+                  {a.active === false && <span className="sub"> cleared</span>}
+                </td>
+                <td className="mono">{a.score.toFixed(2)}</td>
+                <td>
+                  <Chip tone="vio" mono>
+                    {a.mechanism}
+                  </Chip>
+                </td>
+                <td className="mono">
+                  {a.incident_id ? (
+                    <Link to={`/topology?incident=${a.incident_id}&node=${a.node_id}`}>{a.incident_id}</Link>
+                  ) : (
+                    "none"
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </DataState>
+    </DenseCard>
+  );
+}
+
 function TelemetryChart() {
   const ticks = useLive((s) => s.ticks);
   const label = useLive((s) => s.sourceLabel);
@@ -181,47 +253,112 @@ function TelemetryChart() {
 export default function Dashboard() {
   const ticks = useLive((s) => s.ticks);
   const faults = useLive((s) => s.activeFaults);
+  const predictions = useLive((s) => s.predictions);
+  const engine = useLive((s) => s.engine);
+  const incidents = useLive((s) => s.incidents);
   const status = useDataStatus();
+  const { incidentId } = useIncidentId();
   const tick = latestTick(ticks);
   const frames = tick?.frames ?? [];
   const nodesReporting = reporting(frames);
-  const twinNodes = ["gnb_1", "router_1", "upf_1", "app_1"].map((id) => ({ id, status: "nom" as const }));
+
+  const incident = incidents[incidentId ?? ""] ?? newestLiveIncident(incidents);
+  const isLive = !!incident && incident.status !== "resolved" && incident.status !== "closed";
+  const topNode = isLive ? (topOf(incident!.localisation) ?? incident!.node_id) : null;
+  const topPred = topNode ? predictions[topNode] : undefined;
+  const overall = maxScore(predictions, NODE_IDS);
+  const heroScore = isLive
+    ? (topPred?.score ?? incident!.prediction?.score ?? overall?.score ?? null)
+    : (overall?.score ?? null);
+  const mechanism =
+    (isLive ? (topPred ?? incident!.prediction) : undefined)?.mechanism ?? engine?.mechanism ?? "heuristic_fallback";
+  const warming = !!engine?.warming_up && Object.keys(predictions).length === 0;
+  const heroSlice = topNode ? (frames.find((f) => f.node_id === topNode)?.slice_id ?? "eMBB") : "eMBB";
+  const twinNodes = nodesOfSlice(heroSlice).map((id) => ({ id, status: statusOf(predictions[id]?.score) }));
+  const riskColour =
+    heroScore == null ? "#b6b1d9" : heroScore >= 0.6 ? "#fb7185" : heroScore >= 0.35 ? "#fcd34d" : "#f1efff";
 
   return (
     <>
       <div className="row" style={{ minHeight: 392 }}>
         <section className="f1 col" style={{ padding: "6px 4px", gap: 12 }} aria-label="Summary">
           <div className="row" style={{ gap: 8 }}>
-            <Chip tone="teal">No active incident</Chip>
-            {faults.length > 0 && <Chip tone="amber">{`Injected fault running on ${faults.map((f) => f.node_id).join(", ")}`}</Chip>}
+            {isLive ? (
+              <Chip tone="rose">{`Incident ${incident!.id} · ${incident!.status}`}</Chip>
+            ) : warming ? (
+              <Chip tone="gray">Scoring warming up</Chip>
+            ) : (
+              <Chip tone="teal">No active incident</Chip>
+            )}
+            {faults.length > 0 && (
+              <Chip tone="amber">{`Injected fault running on ${faults.map((f) => f.node_id).join(", ")}`}</Chip>
+            )}
           </div>
-          <h1 style={{ fontSize: 42, lineHeight: 1.08, fontWeight: 500, letterSpacing: "-.02em", margin: 0 }}>
-            All systems nominal
+          <h1
+            style={{ fontSize: 42, lineHeight: 1.08, fontWeight: 500, letterSpacing: "-.02em", margin: 0 }}
+            data-testid="hero-title"
+          >
+            {isLive ? incident!.title : warming ? "Learning normal behaviour" : "All systems nominal"}
             <br />
             <span style={{ fontWeight: 300, color: "#cfc9f5" }}>
-              {status === "ready" || status === "disconnected" ? `${nodesReporting} of 12 nodes reporting` : "Waiting for telemetry"}
+              {status === "ready" || status === "disconnected"
+                ? `${nodesReporting} of 12 nodes reporting`
+                : "Waiting for telemetry"}
             </span>
           </h1>
           <div style={{ display: "flex", alignItems: "flex-end", gap: 14 }}>
-            <div data-testid="risk" style={{ fontSize: 92, lineHeight: 0.9, fontWeight: 700, letterSpacing: "-.04em", color: "#b6b1d9" }}>
-              n/a
+            <div
+              data-testid="risk"
+              style={{ fontSize: 92, lineHeight: 0.9, fontWeight: 700, letterSpacing: "-.04em", color: riskColour }}
+            >
+              {heroScore == null ? "n/a" : heroScore.toFixed(2)}
             </div>
             <div className="note" style={{ paddingBottom: 8 }}>
-              Fault risk: not scored yet<br />
-              Raw telemetry only; risk scoring and alerts arrive in a later stage.
+              <div className="row" style={{ gap: 6, marginBottom: 6 }}>
+                <Chip tone="vio" mono>
+                  {mechanism}
+                </Chip>
+                <Chip tone="gray">Calibration unavailable</Chip>
+              </div>
+              {heroScore == null
+                ? warming
+                  ? `Fault risk: warming up (${engine?.scored_nodes ?? 0} of ${engine?.total_nodes ?? 12} nodes scored).`
+                  : "Fault risk: not scored."
+                : isLive
+                  ? `Fault-classification risk of ${topNode}, the top ranked source. Not a forecast.`
+                  : `Highest node risk right now${overall ? ` (${overall.node})` : ""}. Not a forecast.`}
             </div>
           </div>
-          <DataState status={status} emptyText="No telemetry yet. Waiting for the first frame." errorText="Telemetry could not be loaded. Check that the backend is running, then retry." onRetry={retryLoad} minHeight={90}>
+          <DataState
+            status={status}
+            emptyText="No telemetry yet. Waiting for the first frame."
+            errorText="Telemetry could not be loaded. Check that the backend is running, then retry."
+            onRetry={retryLoad}
+            minHeight={90}
+          >
             <div className="row" style={{ gap: 10 }}>
-              <div className="f1"><MetricTile label="Latency, mean of nodes" value={fmt(mean(frames, "latency_ms"), "latency_ms")} unit="ms" /></div>
-              <div className="f1"><MetricTile label="Packet loss, mean" value={fmt(mean(frames, "packet_loss"), "packet_loss")} unit="%" /></div>
-              <div className="f1"><MetricTile label="Throughput, mean per node" value={fmt(mean(frames, "throughput_mbps"), "throughput_mbps")} unit="Mbps" /></div>
+              <div className="f1">
+                <MetricTile label="Latency, mean of nodes" value={fmt(mean(frames, "latency_ms"), "latency_ms")} unit="ms" />
+              </div>
+              <div className="f1">
+                <MetricTile label="Packet loss, mean" value={fmt(mean(frames, "packet_loss"), "packet_loss")} unit="%" />
+              </div>
+              <div className="f1">
+                <MetricTile
+                  label="Throughput, mean per node"
+                  value={fmt(mean(frames, "throughput_mbps"), "throughput_mbps")}
+                  unit="Mbps"
+                />
+              </div>
             </div>
           </DataState>
         </section>
         <GlassCard className="f1" style={{ flex: 1.25 }}>
-          <div className="row between"><span className="t">Digital twin · eMBB slice</span><span className="sub">Visual state, not a protocol simulator</span></div>
-          <IsoSlice nodes={twinNodes} />
+          <div className="row between">
+            <span className="t">Digital twin · {heroSlice} slice</span>
+            <span className="sub">Visual state, not a protocol simulator</span>
+          </div>
+          <IsoSlice nodes={twinNodes} slice={heroSlice} />
         </GlassCard>
       </div>
 
@@ -230,14 +367,35 @@ export default function Dashboard() {
           const sliceFrames = frames.filter((f) => f.slice_id === name);
           const lat = mean(sliceFrames, "latency_ms");
           const spark = normalise(sliceSeries(ticks, name, "latency_ms"));
+          const risk = maxScore(predictions, nodesOfSlice(name));
+          const st = statusOf(risk?.score);
           return (
             <DenseCard key={name} className="f1">
-              <div className="row between"><span className="t">{name}</span><Chip tone="gray">Risk not scored yet</Chip></div>
+              <div className="row between">
+                <span className="t">{name}</span>
+                {risk ? (
+                  <Chip tone={riskTone(risk.score)}>{`${STATUS_LABEL[st]} · risk ${risk.score.toFixed(2)}`}</Chip>
+                ) : (
+                  <Chip tone="gray">{warming ? "Risk not scored yet" : "No prediction"}</Chip>
+                )}
+              </div>
               <DataState status={status} emptyText="No frames for this slice yet." onRetry={retryLoad} minHeight={90}>
-                <div className="big mono" style={{ marginTop: 8 }}>{fmt(lat, "latency_ms")}<span className="sub"> ms mean latency</span></div>
-                <div className="sub">{reporting(sliceFrames)} of 4 nodes reporting</div>
+                <div className="big mono" style={{ marginTop: 8 }}>
+                  {fmt(lat, "latency_ms")}
+                  <span className="sub"> ms mean latency</span>
+                </div>
+                <div className="sub">
+                  {reporting(sliceFrames)} of 4 nodes reporting{risk ? ` · highest risk ${risk.node}` : ""}
+                </div>
                 <svg viewBox="0 0 200 40" width="100%" style={{ marginTop: 10 }} aria-hidden="true">
-                  {spark.length > 1 && <Line values={spark} w={200} h={34} color="#a78bfa" />}
+                  {spark.length > 1 && (
+                    <Line
+                      values={spark}
+                      w={200}
+                      h={34}
+                      color={st === "fault" ? "#fb7185" : st === "warn" ? "#fcd34d" : "#a78bfa"}
+                    />
+                  )}
                 </svg>
               </DataState>
             </DenseCard>
@@ -247,12 +405,7 @@ export default function Dashboard() {
       </div>
 
       <div className="row" style={{ minHeight: 330 }}>
-        <DenseCard style={{ flex: 1.1 }}>
-          <div className="t">Recent alerts</div>
-          <DataState status="empty" emptyText="No alerts. Alert rules are not enabled yet." minHeight={80}>
-            <div />
-          </DataState>
-        </DenseCard>
+        <AlertsTable />
         <TelemetryChart />
       </div>
     </>

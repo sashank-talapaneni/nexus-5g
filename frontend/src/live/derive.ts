@@ -74,3 +74,45 @@ export function nodeSeries(ticks: Tick[], node: string, metric: ChartMetric): Ch
 }
 
 export const hms = (iso: string) => iso.slice(11, 19);
+
+// ---- risk status (Stage 2) --------------------------------------------------------------
+/** Mirrors alerts.warning_score and alerts.fault_score in config/scoring.yaml. */
+export const WARNING_SCORE = 0.35;
+export const FAULT_SCORE = 0.6;
+
+export type NodeStatus = "nom" | "warn" | "fault";
+
+export function statusOf(score: number | null | undefined): NodeStatus {
+  if (score == null) return "nom";
+  return score >= FAULT_SCORE ? "fault" : score >= WARNING_SCORE ? "warn" : "nom";
+}
+
+export const STATUS_LABEL: Record<NodeStatus, string> = { nom: "Healthy", warn: "Warning", fault: "Fault" };
+
+/** Highest score among the given nodes' predictions, or null when none is scored. */
+export function maxScore(
+  predictions: Record<string, { score: number }>,
+  nodeIds: string[],
+): { node: string; score: number } | null {
+  let best: { node: string; score: number } | null = null;
+  for (const id of nodeIds) {
+    const p = predictions[id];
+    if (p && (best === null || p.score > best.score)) best = { node: id, score: p.score };
+  }
+  return best;
+}
+
+export const nodesOfSlice = (slice: string): string[] => {
+  const n = ["eMBB", "URLLC", "mMTC"].indexOf(slice) + 1;
+  return n ? ["gnb", "router", "upf", "app"].map((t) => `${t}_${n}`) : [];
+};
+
+/** Seconds between two ISO timestamps, formatted mm:ss. */
+export function elapsedBetween(from: string, to: string): string {
+  const s = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** The best-ranked source node of a localisation result, if any. */
+export const topOf = (loc: { ranked?: { node_id: string }[] } | null | undefined): string | null =>
+  loc?.ranked?.[0]?.node_id ?? null;

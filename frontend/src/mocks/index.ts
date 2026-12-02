@@ -11,10 +11,10 @@ export const MOCK_NOW = "2026-12-02T14:00:54Z";
 const t = (hms: string) => `2026-12-02T${hms}Z`;
 
 const alerts001: Alert[] = [
-  { id: "ALR-004", timestamp: t("14:00:12"), node_id: "upf_1", slice_id: "slice_1", severity: "fault", score: 0.91, mechanism: "temporal_gru", source: "simulation", message: "Fault risk above threshold", incident_id: "INC-001" },
-  { id: "ALR-003", timestamp: t("14:00:07"), node_id: "upf_1", slice_id: "slice_1", severity: "warning", score: 0.62, mechanism: "temporal_gru", source: "simulation", message: "Latency rising", incident_id: "INC-001" },
-  { id: "ALR-002", timestamp: t("14:00:07"), node_id: "app_1", slice_id: "slice_1", severity: "warning", score: 0.55, mechanism: "temporal_gru", source: "simulation", message: "Throughput below SLA", incident_id: "INC-001" },
-  { id: "ALR-001", timestamp: t("13:41:50"), node_id: "router_2", slice_id: "slice_2", severity: "warning", score: 0.12, mechanism: "heuristic_fallback", source: "simulation", message: "Cleared after 40 s", incident_id: null },
+  { id: "ALR-004", timestamp: t("14:00:12"), node_id: "upf_1", slice_id: "slice_1", severity: "fault", score: 0.91, mechanism: "temporal_gru", source: "simulation", message: "Fault risk above threshold", incident_id: "INC-001", active: true, cleared_at: null, peak_score: null },
+  { id: "ALR-003", timestamp: t("14:00:07"), node_id: "upf_1", slice_id: "slice_1", severity: "warning", score: 0.62, mechanism: "temporal_gru", source: "simulation", message: "Latency rising", incident_id: "INC-001", active: true, cleared_at: null, peak_score: null },
+  { id: "ALR-002", timestamp: t("14:00:07"), node_id: "app_1", slice_id: "slice_1", severity: "warning", score: 0.55, mechanism: "temporal_gru", source: "simulation", message: "Throughput below SLA", incident_id: "INC-001", active: true, cleared_at: null, peak_score: null },
+  { id: "ALR-001", timestamp: t("13:41:50"), node_id: "router_2", slice_id: "slice_2", severity: "warning", score: 0.12, mechanism: "heuristic_fallback", source: "simulation", message: "Cleared after 40 s", incident_id: null, active: true, cleared_at: null, peak_score: null },
 ];
 
 export const incident001: Incident = {
@@ -27,6 +27,8 @@ export const incident001: Incident = {
   slice_id: "slice_1",
   fault_type: "congestion",
   risk: "low",
+  localisation: null,
+  peak_score: null,
   source: "simulation",
   alerts: alerts001,
   prediction: {

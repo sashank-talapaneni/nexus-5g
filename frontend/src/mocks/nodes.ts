@@ -1,4 +1,5 @@
 import type { TelemetryMetrics } from "../api/types";
+import { statusOf } from "../live/derive";
 
 export type NodeStatus = "nom" | "warn" | "fault";
 
@@ -49,4 +50,13 @@ export function nodeMetrics(node: TwinNode): M {
     return { cpu: m(0.61), memory: m(0.55), latency_ms: m(61), packet_loss: m(0.04), throughput_mbps: m(52), prb_utilization: m(null, "unavailable") };
   }
   return { cpu: m(0.34 + node.col * 0.02), memory: m(0.42), latency_ms: m(8 + node.col * 3), packet_loss: m(0.005), throughput_mbps: m(80), prb_utilization: node.type === "gnb" ? m(0.37, "derived") : m(null, "unavailable") };
+}
+
+/** Twin nodes with status and risk taken from live predictions (Stage 2). */
+export function liveNodes(predictions: Record<string, { score: number }>): TwinNode[] {
+  return buildNodes(false).map((n) => {
+    const p = predictions[n.id];
+    const score = p?.score ?? null;
+    return { ...n, status: statusOf(score), risk: score ?? 0 };
+  });
 }

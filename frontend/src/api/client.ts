@@ -1,6 +1,10 @@
 import type {
+  Alert,
   GroundTruth,
+  Incident,
   InjectRequest,
+  Neighbourhood,
+  NodeDetail,
   SourceStatus,
   StateResponse,
   TelemetryFrame,
@@ -53,6 +57,11 @@ export const api = {
     return request<{ frames: TelemetryFrame[]; limit: number; truncated: boolean }>(`/api/telemetry?${q}`);
   },
   topology: () => request<Topology>("/api/topology"),
+  incidents: () => request<{ incidents: Incident[] }>("/api/incidents?limit=50"),
+  alerts: () => request<{ alerts: Alert[] }>("/api/alerts?limit=50"),
+  node: (id: string) => request<NodeDetail>(`/api/nodes/${encodeURIComponent(id)}`),
+  neighbourhood: (id: string, hops = 2) =>
+    request<Neighbourhood>(`/api/topology/neighbourhood?node=${encodeURIComponent(id)}&hops=${hops}`),
   sources: () => request<SourceStatus[]>("/api/sources/status"),
   inject: (body: Omit<InjectRequest, "downstream_gain"> & { downstream_gain?: number }) =>
     request<{ ground_truth: GroundTruth }>("/api/sim/inject", { method: "POST", body: JSON.stringify(body) }),

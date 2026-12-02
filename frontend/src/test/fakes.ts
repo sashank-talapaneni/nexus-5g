@@ -1,5 +1,14 @@
 import { vi } from "vitest";
-import type { GroundTruth, StateResponse, TelemetryFrame } from "../api/types";
+import type {
+  Alert,
+  GroundTruth,
+  Incident,
+  Neighbourhood,
+  NodeDetail,
+  Prediction,
+  StateResponse,
+  TelemetryFrame,
+} from "../api/types";
 import { NODE_IDS } from "../live/derive";
 
 const TYPE = (id: string) => id.split("_")[0] as TelemetryFrame["node_type"];
@@ -42,6 +51,8 @@ export function stateOf(ticks: number[], extra: Partial<StateResponse> = {}): St
     frames: ticks.flatMap((i) => tick(i)),
     active_faults: [],
     sim: { seed: 42, interval_s: 5, speed: 1, running: true, tick: ticks.length },
+    predictions: [],
+    engine: { warming_up: true, scored_nodes: 0, total_nodes: 12, mechanism: "heuristic_fallback" },
     ...extra,
   };
 }
@@ -108,4 +119,124 @@ export function installNetwork(handler: Handler) {
   vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal("WebSocket", FakeSocket);
   return fetchMock;
+}
+
+export const prediction = (node: string, score: number, i = 2): Prediction => ({
+  node_id: node,
+  slice_id: SLICE(node),
+  timestamp: tsAt(i),
+  score,
+  mechanism: "heuristic_fallback",
+  features: [{ metric: "latency_ms", contribution: 1, direction: "up" }],
+  calibration_status: "unavailable",
+  interval: null,
+  model_id: "heuristic_v1",
+  window: null,
+});
+
+export const alertOf = (id: string, node: string, score: number, incident: string | null = "INC-001"): Alert => ({
+  id,
+  timestamp: tsAt(3),
+  node_id: node,
+  slice_id: SLICE(node),
+  severity: score >= 0.6 ? "fault" : "warning",
+  score,
+  mechanism: "heuristic_fallback",
+  source: "simulation",
+  message: `${node}: risk ${score}`,
+  incident_id: incident,
+  active: true,
+  cleared_at: null,
+  peak_score: score,
+});
+
+export function incidentOf(partial: Partial<Incident> = {}): Incident {
+  return {
+    id: "INC-001",
+    status: "open",
+    title: "Anomaly localised at upf_1 (eMBB)",
+    opened_at: tsAt(3),
+    closed_at: null,
+    node_id: "app_1",
+    slice_id: "eMBB",
+    fault_type: null,
+    risk: "high",
+    source: "simulation",
+    alerts: [alertOf("ALT-00001", "app_1", 0.9), alertOf("ALT-00002", "upf_1", 0.95)],
+    prediction: prediction("upf_1", 0.95),
+    graph_context: null,
+    localisation: {
+      detected_node: "app_1",
+      computed_at: tsAt(5),
+      anomalous_nodes: ["app_1", "router_1", "upf_1"],
+      method: "onset+magnitude+position+local_resource",
+      ranked: [
+        { rank: 1, node_id: "upf_1", score: 0.9, onset: tsAt(3), onset_lag_s: 0, peak_risk: 0.95, components: { onset: 1, magnitude: 0.95, position: 0.5, local_resource: 1 }, evidence: ["Earliest onset among the anomalous nodes", "Peak risk 0.95"] },
+        { rank: 2, node_id: "app_1", score: 0.5, onset: tsAt(4), onset_lag_s: 5, peak_risk: 0.9, components: { onset: 0.5, magnitude: 0.9, position: 0, local_resource: 0 }, evidence: ["Onset 5 s after the earliest anomalous node"] },
+      ],
+    },
+    peak_score: 0.95,
+    diagnosis: null,
+    safety_result: null,
+    simulation: null,
+    audit: [],
+    ...partial,
+  } as Incident;
+}
+
+export const nodeDetailOf = (node: string, score: number | null = 0.05, extra: Partial<NodeDetail> = {}): NodeDetail => {
+  const m = (value: number | null) => ({ value, quality: value === null ? "unavailable" : "measured" }) as const;
+  return {
+    node_id: node,
+    node_type: node.split("_")[0] as NodeDetail["node_type"],
+    slice_id: SLICE(node),
+    timestamp: tsAt(2),
+    metrics: { cpu: m(0.3), memory: m(0.4), packet_loss: m(0.002), prb_utilization: m(null), latency_ms: m(10), throughput_mbps: m(300) },
+    prediction: score === null ? null : prediction(node, score),
+    risk_class: score === null ? null : score >= 0.75 ? "high" : "low",
+    status_note: score === null ? "Warming up (baseline 3 of 20)" : null,
+    active_incident_id: null,
+    ranked_source_in_incident: false,
+    incidents: [],
+    neighbours: [],
+    ...extra,
+  } as NodeDetail;
+};
+
+export const neighbourhoodOf = (node: string, risks: Record<string, number> = {}): Neighbourhood => ({
+  node_id: node,
+  max_hops: 2,
+  neighbours: [
+    { node_id: "router_1", node_type: "router", relationship: "upstream", hops: 1, risk: risks.router_1 ?? null, path: [node, "router_1"] },
+    { node_id: "app_1", node_type: "app", relationship: "downstream", hops: 1, risk: risks.app_1 ?? null, path: [node, "app_1"] },
+    { node_id: "gnb_1", node_type: "gnb", relationship: "upstream", hops: 2, risk: null, path: [node, "router_1", "gnb_1"] },
+  ],
+  paths: [],
+});
+
+type Routes = Partial<{
+  state: StateResponse;
+  incidents: Incident[];
+  alerts: Alert[];
+  node: (id: string) => NodeDetail;
+  neighbourhood: (id: string) => Neighbourhood;
+}>;
+
+/** URL-aware backend stub for tests of the live pages. */
+export function routes(r: Routes = {}) {
+  return (url: string) => {
+    const path = url.replace(/^https?:\/\/[^/]+/, "");
+    if (path.startsWith("/api/state")) return r.state ?? stateOf([0, 1, 2]);
+    if (path.startsWith("/api/incidents")) return { incidents: r.incidents ?? [] };
+    if (path.startsWith("/api/alerts")) return { alerts: r.alerts ?? [] };
+    if (path.startsWith("/api/topology/neighbourhood")) {
+      const node = new URL(url).searchParams.get("node") ?? "upf_1";
+      return (r.neighbourhood ?? neighbourhoodOf)(node);
+    }
+    if (path.startsWith("/api/topology"))
+      return { version: 1, slices: ["eMBB", "URLLC", "mMTC"], nodes: [], edges: [] };
+    const m = path.match(/^\/api\/nodes\/([a-z0-9_]+)/);
+    if (m) return (r.node ?? ((id: string) => nodeDetailOf(id)))(m[1]);
+    return r.state ?? stateOf([0, 1, 2]);
+  };
 }

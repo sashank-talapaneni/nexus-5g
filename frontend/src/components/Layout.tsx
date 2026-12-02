@@ -1,8 +1,10 @@
 import { useEffect } from "react";
 import { NavLink, Outlet, useLocation, useSearchParams } from "react-router-dom";
-import { useLive } from "../live/store";
+import { elapsedBetween } from "../live/derive";
+import { latestTick, newestLiveIncident, useLive } from "../live/store";
 import { useLiveConnection } from "../live/useLive";
 import { elapsed, getIncident } from "../mocks";
+import type { Incident } from "../api/types";
 import { useUi } from "../store/ui";
 import { Chip, riskTone } from "./ui";
 
@@ -24,7 +26,9 @@ export function useIncidentId() {
   useEffect(() => {
     if (fromUrl && fromUrl !== stored) setStored(fromUrl);
   }, [fromUrl, stored, setStored]);
+  const dismiss = useUi((s) => s.dismiss);
   const select = (id: string | null) => {
+    if (id === null && fromUrl) dismiss(fromUrl);
     setStored(id);
     const next = new URLSearchParams(params);
     if (id) next.set("incident", id);
@@ -32,6 +36,38 @@ export function useIncidentId() {
     setParams(next, { replace: true });
   };
   return { incidentId: fromUrl ?? null, select };
+}
+
+
+/** The selected node lives in ?node= (source of truth) and is mirrored in the store. */
+export function useSelectedNode(fallback = "upf_1") {
+  const [params, setParams] = useSearchParams();
+  const stored = useUi((s) => s.selectedNode);
+  const setStored = useUi((s) => s.setSelectedNode);
+  const fromUrl = params.get("node");
+  const node = fromUrl ?? stored ?? fallback;
+  useEffect(() => {
+    if (fromUrl && fromUrl !== stored) setStored(fromUrl);
+  }, [fromUrl, stored, setStored]);
+  const select = (id: string) => {
+    setStored(id);
+    const next = new URLSearchParams(params);
+    next.set("node", id);
+    setParams(next, { replace: true });
+  };
+  return { node, explicit: !!fromUrl, select };
+}
+
+/** Brings the newest live incident into the bar when none is selected (and not dismissed). */
+function useAutoSelectIncident() {
+  const incidents = useLive((s) => s.incidents);
+  const dismissed = useUi((s) => s.dismissed);
+  const { incidentId, select } = useIncidentId();
+  const live = newestLiveIncident(incidents);
+  useEffect(() => {
+    if (!incidentId && live && !dismissed.includes(live.id)) select(live.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incidentId, live?.id, dismissed.length]);
 }
 
 
@@ -80,31 +116,40 @@ export function Header() {
 
 export function IncidentBar() {
   const sourceLabel = useLive((s) => s.sourceLabel);
+  const loaded = useLive((s) => s.loaded);
+  const live = useLive((s) => s.incidents);
+  const ticks = useLive((s) => s.ticks);
   const { incidentId, select } = useIncidentId();
   if (!incidentId) return null; // hidden when no incident is selected
-  const inc = getIncident(incidentId);
+  const real: Incident | undefined = live[incidentId];
+  const inc = real ?? (loaded ? getIncident(incidentId) : undefined);
   if (!inc) {
     return (
       <div className="inc-bar amber" role="alert">
         <span className="dot amber" />
         <span className="mono" style={{ fontWeight: 500 }}>{incidentId}</span>
-        <span>Incident not found. Pick another incident or clear the selection.</span>
+        <span>{loaded ? "Incident not found. Pick another incident or clear the selection." : "Loading incident..."}</span>
         <button className="btn2 sm" style={{ marginLeft: "auto" }} onClick={() => select(null)}>
           Clear incident
         </button>
       </div>
     );
   }
-  const score = inc.prediction?.score;
+  const score = inc.prediction?.score ?? inc.peak_score ?? null;
+  const resolved = inc.status === "resolved" || inc.status === "closed";
+  const amber = inc.status === "escalated";
+  const nowTs = real ? (resolved ? inc.closed_at : latestTick(ticks)?.ts) ?? inc.opened_at : undefined;
+  const age = real ? elapsedBetween(inc.opened_at, nowTs as string) : elapsed(inc.opened_at);
   return (
-    <div className={`inc-bar${inc.status === "escalated" ? " amber" : ""}`} aria-label="Selected incident">
-      <span className={`dot${inc.status === "escalated" ? " amber" : ""}`} />
+    <div className={`inc-bar${amber ? " amber" : ""}`} aria-label="Selected incident" data-testid="incident-bar">
+      <span className={`dot${amber ? " amber" : ""}`} />
       <span className="mono" style={{ fontWeight: 500 }}>{inc.id}</span>
       <span style={{ fontWeight: 500 }}>{inc.title}</span>
-      {score != null && <Chip tone={riskTone(score)}>Risk {score.toFixed(2)}</Chip>}
+      {score != null && <Chip tone={riskTone(score)}>{`Risk ${score.toFixed(2)}`}</Chip>}
       {inc.prediction && <Chip tone="vio" mono>{inc.prediction.mechanism}</Chip>}
+      <Chip tone={resolved ? "gray" : "amber"}>{inc.status.charAt(0).toUpperCase() + inc.status.slice(1)}</Chip>
       <span className="sub" style={{ marginLeft: "auto" }}>
-        {inc.slice_id} · open {elapsed(inc.opened_at)} · {sourceLabel}
+        {inc.slice_id} · {resolved ? "lasted" : "open"} {age} · {sourceLabel}
       </span>
       <button className="btn2 sm" onClick={() => select(null)} aria-label="Clear incident">
         Clear
@@ -115,7 +160,9 @@ export function IncidentBar() {
 
 export function Layout() {
   useLiveConnection();
-  const onDashboard = useLocation().pathname === "/";
+  useAutoSelectIncident();
+  const path = useLocation().pathname;
+  const liveRoute = path === "/" || path === "/topology";
   return (
     <div style={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
       <div className="blobs" aria-hidden="true">
@@ -129,9 +176,9 @@ export function Layout() {
       <div className="app-wrap" style={{ position: "relative", zIndex: 1, maxWidth: 1440, margin: "0 auto", padding: "22px 32px", display: "flex", flexDirection: "column", gap: 16 }}>
         <Header />
         <IncidentBar />
-        {!onDashboard && (
+        {!liveRoute && (
           <div className="note" role="note" data-testid="sample-notice">
-            Sample values from the Stage 0 interface mock. Only the Dashboard is connected to live simulation data so far.
+            Sample values from the Stage 0 interface mock. Only the Dashboard and Topology pages are connected to live simulation data so far.
           </div>
         )}
         <main style={{ display: "flex", flexDirection: "column", gap: 16 }}>

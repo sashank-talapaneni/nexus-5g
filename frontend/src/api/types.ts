@@ -24,4 +24,21 @@ export type Topology = S["Topology"];
 export type HelloMessage = S["HelloMessage"];
 export type FramesMessage = S["FramesMessage"];
 export type EventMessage = S["EventMessage"];
-export type StreamMessage = HelloMessage | FramesMessage | EventMessage | { type: "pong" };
+export type PredictionsMessage = S["PredictionsMessage"];
+export type AlertMessage = S["AlertMessage"];
+export type IncidentMessage = S["IncidentMessage"];
+export type EngineInfo = S["EngineInfo"];
+export type NodeDetail = S["NodeDetail"];
+export type Neighbourhood = S["Neighbourhood"];
+export type Localisation = S["Localisation"];
+export type RankedCandidate = S["RankedCandidate"];
+export type GraphNeighbour = S["GraphNeighbour"];
+export type IncidentStatus = S["IncidentStatus"];
+export type StreamMessage =
+  | HelloMessage
+  | FramesMessage
+  | EventMessage
+  | PredictionsMessage
+  | AlertMessage
+  | IncidentMessage
+  | { type: "pong" };
