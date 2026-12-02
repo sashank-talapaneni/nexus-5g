@@ -1,0 +1,57 @@
+{
+  "positive_intensity": 0.25,
+  "negative_intensity": 0.05,
+  "train": {
+    "seeds": [
+      101,
+      102,
+      103
+    ],
+    "scenarios": 189,
+    "faulted_scenarios": 180,
+    "healthy_scenarios": 9,
+    "windows_total": 202932,
+    "windows_positive": 33290,
+    "windows_negative": 121526,
+    "windows_ambiguous_excluded": 48116
+  },
+  "val": {
+    "seeds": [
+      104
+    ],
+    "scenarios": 63,
+    "faulted_scenarios": 60,
+    "healthy_scenarios": 3,
+    "windows_total": 69048,
+    "windows_positive": 10767,
+    "windows_negative": 40231,
+    "windows_ambiguous_excluded": 18050
+  },
+  "calibration": {
+    "seeds": [
+      105,
+      106
+    ],
+    "scenarios": 126,
+    "faulted_scenarios": 120,
+    "healthy_scenarios": 6,
+    "windows_total": 136752,
+    "windows_positive": 22240,
+    "windows_negative": 80729,
+    "windows_ambiguous_excluded": 33783
+  },
+  "test": {
+    "seeds": [
+      9001,
+      9002,
+      9003
+    ],
+    "scenarios": 183,
+    "faulted_scenarios": 180,
+    "healthy_scenarios": 3,
+    "windows_total": 196284,
+    "windows_positive": 31356,
+    "windows_negative": 114363,
+    "windows_ambiguous_excluded": 50565
+  }
+}

@@ -39,7 +39,9 @@ def main() -> int:
         try:
             client.get("/api/health").raise_for_status()
         except httpx.HTTPError as exc:
-            print(f"Backend not reachable at {args.base} ({exc}). Start it with: python scripts/dev.py")
+            print(
+                f"Backend not reachable at {args.base} ({exc}). Start it with: python scripts/dev.py"
+            )
             return 1
         result = run_demo(client, scenario)
         if args.clear:
@@ -50,11 +52,15 @@ def main() -> int:
         print("FAIL:", "; ".join(result.mismatches))
         return 1
     gate, diag = inc["safety_result"], inc["diagnosis"]
-    print(f"{inc['id']} {inc['status']}: {inc['title']}  ({diag['provider_label']}, "
-          f"confidence {diag['confidence']:.2f}, not calibrated)")
+    print(
+        f"{inc['id']} {inc['status']}: {inc['title']}  ({diag['provider_label']}, "
+        f"confidence {diag['confidence']:.2f}, not calibrated)"
+    )
     print(f"Action {diag['recommended_action']} -> {gate['decision'].upper()}")
     for c in gate["checks"]:
-        print(f"  {'pass' if c['passed'] else 'FAIL'}  {c['name']:<13} value {c['value']!s:<12} limit {c['limit']!s:<8} {c['reason']}")
+        print(
+            f"  {'pass' if c['passed'] else 'FAIL'}  {c['name']:<13} value {c['value']!s:<12} limit {c['limit']!s:<8} {c['reason']}"
+        )
     if inc.get("simulation"):
         sim = inc["simulation"]
         print("Simulated outcome (estimate, nothing real changed):")

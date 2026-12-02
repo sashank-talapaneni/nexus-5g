@@ -4,6 +4,7 @@ Pure (no database, no network) so the live runtime and the evaluation scripts sh
 """
 
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -22,8 +23,8 @@ from ..schemas.telemetry import TelemetryFrame
 from ..topology.graph import DependencyGraph, classify_relationship
 from .alerts import AlertEngine, AlertEvent, IncidentEvent, IncidentManager, risk_class
 from .localise import Episode, Obs, localise, update_episode
-from .scoring import HeuristicScorer, NodeBaseline, Scorer
-from .windows import FEATURES, frame_vector, make_window
+from .scoring import BaselineStats, HeuristicScorer, NodeBaseline, Scorer
+from .windows import FEATURES, Window, frame_vector, make_window
 
 BASELINE_LAG_TICKS = 4  # a sample joins the baseline only after this many quiet ticks
 
@@ -60,7 +61,9 @@ class DetectionEngine:
         scorer: Scorer | None = None,
         start_alert_id: int = 1,
         start_incident_number: int = 1,
+        window_hook: Callable[[str, Window, BaselineStats], None] | None = None,
     ) -> None:
+        self.window_hook = window_hook  # dataset generation records (window, baseline) pairs
         self.graph = graph
         self.cfg = cfg
         self.source = source
@@ -103,13 +106,16 @@ class DetectionEngine:
         if baseline is None:
             st.note = f"Warming up (baseline {st.baseline.n} of {self.cfg.baseline.min_ticks})"
             return None, None
+        if self.window_hook is not None:
+            self.window_hook(node_id, window, baseline)
         if isinstance(self.scorer, HeuristicScorer):
             pred, analysis = self.scorer.predict(window, baseline)
         else:
-            pred, analysis = (
-                self.scorer.score(window, baseline),
-                self.heuristic.analyse(window, baseline),
-            )
+            pred = self.scorer.score(window, baseline)
+            analysis = self.heuristic.analyse(window, baseline)
+            if pred is None and getattr(self.scorer, "fallback_to_heuristic", False):
+                # The model could not score this window (T51): say so, never pass it off as neural.
+                pred, analysis = self.heuristic.predict(window, baseline)
         if pred is None:
             st.note = "Too many missing metrics to score"
             return None, None

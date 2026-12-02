@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     collector_speed: float = 1.0  # wall-clock speed multiplier; tests never really sleep
     frontend_origins: list[str] = ["http://127.0.0.1:5173", "http://localhost:5173"]
     diagnose_after_s: float = 15.0  # simulated s after an incident opens before diagnosis
+    scorer: Literal["auto", "heuristic"] = "auto"  # auto = GRU when the checkpoint is valid (T51)
+    model_dir: Path | None = None  # default: backend/models/gru_v1
     log_level: str = "INFO"
 
 

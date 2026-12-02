@@ -13,7 +13,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from . import storage
-from .config_loader import load_effects, load_safety, load_scoring, load_topology
+from .config_loader import load_effects, load_safety, load_scoring, load_sla, load_topology
 from .db import make_engine
 from .detect.alerts import IncidentEvent
 from .detect.engine import DetectionEngine, TickResult
@@ -23,6 +23,9 @@ from .diagnosis.orchestrator import IncidentOrchestrator, Outcome
 from .diagnosis.providers import OfflineProvider
 from .diagnosis.safety import SafetyGate
 from .ingest import IngestionService, SimulationAdapter
+from .ml.calibration import CalibrationState
+from .ml.scorer import GruScorer, ModelStatus, build_scorer, load_model_status
+from .ml.service import IntelligenceService
 from .schemas.api import (
     AlertMessage,
     EventMessage,
@@ -88,13 +91,26 @@ class Runtime:
             stored_latest = storage.latest_timestamp(s, self.source.value)
             alert_n, incident_n = storage.max_numbers(s)
             decision_n, event_n = storage.max_audit_numbers(s)
+        if settings.scorer == "heuristic":
+            self.model_status = ModelStatus(
+                None, CalibrationState(None), "Heuristic selected by configuration (SCORER)"
+            )
+        else:
+            self.model_status = load_model_status(settings.model_dir)
         self.engine = DetectionEngine(
             self.graph,
             self.scoring,
             source=self.source,
             interval_s=self.interval_s,
+            scorer=build_scorer(self.model_status, self.scoring),
             start_alert_id=alert_n + 1,
             start_incident_number=incident_n + 1,
+        )
+        self.intelligence = IntelligenceService(
+            self.model_status,
+            self.engine.scorer if isinstance(self.engine.scorer, GruScorer) else None,
+            self.scoring,
+            load_sla(settings.config_dir),
         )
         self.catalogue = ActionCatalogue(load_effects(settings.config_dir), self.graph)
         self.offline = OfflineProvider(self.catalogue)

@@ -15,6 +15,7 @@ def settings(tmp_path: Path) -> Settings:
         database_url=f"sqlite:///{(tmp_path / 'test.sqlite').as_posix()}",
         collector_enabled=False,
         preroll_ticks=0,
+        scorer="heuristic",  # Stage 1-3 tests pin the deterministic heuristic; GRU tests opt in
     )
 
 

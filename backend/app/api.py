@@ -23,7 +23,10 @@ from .schemas.api import (
 from .schemas.common import INCIDENT_ID_RE, NODE_ID_RE, utcnow
 from .schemas.detect import Neighbourhood, NodeDetail, NodeIncidentRef
 from .schemas.enums import IncidentStatus, SafetyDecision
+from .schemas.explain import Explanation
+from .schemas.forecast import Forecast
 from .schemas.incident import Incident
+from .schemas.model import MetricGraphResponse, ModelInfo
 from .schemas.simulation import (
     ClearResponse,
     InjectRequest,
@@ -286,6 +289,50 @@ async def get_node(request: Request, node_id: str) -> NodeDetail:
         incidents=history,
         neighbours=eng.neighbours(node_id, 2),
     )
+
+
+@router.get("/model", response_model=ModelInfo, tags=["intelligence"])
+async def get_model(request: Request) -> ModelInfo:
+    """Which mechanism scores nodes now, the model identity and calibration, or why we fell back."""
+    return rt_of(request).intelligence.model_info()
+
+
+@router.get("/metric-graph", response_model=MetricGraphResponse, tags=["intelligence"])
+async def get_metric_graph(request: Request) -> MetricGraphResponse:
+    """Plausible metric relationships (correlation within directional priors), never causation."""
+    return rt_of(request).intelligence.metric_graph()
+
+
+@router.get(
+    "/incidents/{incident_id}/explanation", response_model=Explanation, tags=["intelligence"]
+)
+async def get_explanation(request: Request, incident_id: str) -> Explanation:
+    if not INCIDENT_ID_RE.match(incident_id):
+        raise HTTPException(422, f"incident id {incident_id!r} must look like 'INC-001'")
+    rt = rt_of(request)
+    inc = rt.engine.incidents.incidents.get(incident_id)
+    if inc is None:
+        with rt.session_factory() as s:
+            inc = storage.get_incident(s, incident_id)
+    if inc is None:
+        raise HTTPException(404, f"No incident {incident_id}. Open the list at /api/incidents.")
+    return await asyncio.to_thread(
+        rt.intelligence.explain, inc, rt.engine, SOURCE_LABELS[rt.source]
+    )
+
+
+@router.get("/forecast/{node_id}", response_model=Forecast, tags=["intelligence"])
+async def get_forecast(request: Request, node_id: str) -> Forecast:
+    """Trend forecast from real timestamps with SLA checks. An estimate, not a fault prediction."""
+    rt = rt_of(request)
+    node = _node_or_404(rt, node_id)
+
+    def _build() -> Forecast:
+        with rt.session_factory() as s:
+            frames, _ = storage.query_frames(s, node=node_id, source=rt.source.value, limit=48)
+        return rt.intelligence.forecast(node_id, node.slice_id, frames[-48:], rt.engine)
+
+    return await asyncio.to_thread(_build)
 
 
 @router.get("/topology/neighbourhood", response_model=Neighbourhood, tags=["topology"])

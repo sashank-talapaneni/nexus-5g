@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "model_id": "gru_v1-e51f1fb3",
+  "architecture": "CausalAttentionGRU: 2-layer GRU, causal temporal multi-head attention, LayerNorm, sigmoid head, window 12. Each node window is scored alone; there is no graph message passing.",
+  "hyperparameters": {
+    "n_features": 18,
+    "hidden": 48,
+    "layers": 2,
+    "heads": 4,
+    "dropout": 0.1
+  },
+  "window_length": 12,
+  "feature_order": [
+    "cpu",
+    "memory",
+    "latency_ms",
+    "packet_loss",
+    "throughput_mbps",
+    "prb_utilization"
+  ],
+  "channel_order": [
+    "z_cpu",
+    "z_memory",
+    "z_latency_ms",
+    "z_packet_loss",
+    "z_throughput_mbps",
+    "z_prb_utilization",
+    "raw_cpu",
+    "raw_memory",
+    "raw_latency_ms",
+    "raw_packet_loss",
+    "raw_throughput_mbps",
+    "raw_prb_utilization",
+    "mask_cpu",
+    "mask_memory",
+    "mask_latency_ms",
+    "mask_packet_loss",
+    "mask_throughput_mbps",
+    "mask_prb_utilization"
+  ],
+  "scaler": {
+    "features": [
+      "cpu",
+      "memory",
+      "latency_ms",
+      "packet_loss",
+      "throughput_mbps",
+      "prb_utilization"
+    ],
+    "mean": [
+      0.3305557072162628,
+      0.42195460200309753,
+      13.562923431396484,
+      0.006224261596798897,
+      258.9706115722656,
+      0.4758016765117645
+    ],
+    "std": [
+      0.08171315491199493,
+      0.07961004972457886,
+      14.249589920043945,
+      0.014591764658689499,
+      190.12396240234375,
+      0.08326862007379532
+    ]
+  },
+  "torch_version": "2.5.1+cpu",
+  "checkpoint_file": "model.pt",
+  "checkpoint_sha256": "e51f1fb37cc9099d39fd54dca143f7aab35f825ef22df892fa1e00d9444f8e7a",
+  "scaler_sha256": "b587f7c2d1999edde554aecb9693b0dfbb4e639e6c818b6afd903f4b5cd84a9d",
+  "seed": 42,
+  "created_note": "trained from scratch on simulator data; CPU",
+  "training": {
+    "epochs_run": 14,
+    "batch": 512,
+    "lr": 0.002,
+    "best_val_loss": 0.0064692319021882405,
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.0331682966981251,
+        "val_loss": 0.014234351086670703,
+        "precision": 0.9983055634001694,
+        "recall": 0.9849540261911396,
+        "f1": 0.9915848527349228
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.015028490955198709,
+        "val_loss": 0.01224723386244994,
+        "precision": 0.9984007525870179,
+        "recall": 0.9856970372434289,
+        "f1": 0.9920082254521662
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.012807268056819856,
+        "val_loss": 0.012561112059724662,
+        "precision": 0.9942974665794148,
+        "recall": 0.987833194018761,
+        "f1": 0.9910547894148342
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.009875237060987124,
+        "val_loss": 0.009003688507156785,
+        "precision": 0.9989660682394962,
+        "recall": 0.9870901829664717,
+        "f1": 0.9929926188918995
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.011301026784970051,
+        "val_loss": 0.009695970526307501,
+        "precision": 0.9953327732661252,
+        "recall": 0.9903408563202377,
+        "f1": 0.9928305400372439
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.008489603573603092,
+        "val_loss": 0.008293686091394928,
+        "precision": 0.9945971122496506,
+        "recall": 0.9916411256617442,
+        "f1": 0.9931169193563391
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.007099174175411174,
+        "val_loss": 0.0064692319021882405,
+        "precision": 0.9951618905842947,
+        "recall": 0.9934057769109316,
+        "f1": 0.9942830583313966
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.006603448063301854,
+        "val_loss": 0.00755431205914625,
+        "precision": 0.992772424017791,
+        "recall": 0.9950775517785827,
+        "f1": 0.9939236513752957
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.00596069939268592,
+        "val_loss": 0.007576270450380644,
+        "precision": 0.9956173069750093,
+        "recall": 0.9916411256617442,
+        "f1": 0.9936252384719184
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.005405558240711581,
+        "val_loss": 0.010157000956066548,
+        "precision": 0.9938553207336375,
+        "recall": 0.9914553728986719,
+        "f1": 0.9926538962246605
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.005279965765613319,
+        "val_loss": 0.006718324621565821,
+        "precision": 0.9958127849632455,
+        "recall": 0.9939630352001486,
+        "f1": 0.9948870502928325
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.004806660149550991,
+        "val_loss": 0.00658558416935628,
+        "precision": 0.9960912052117263,
+        "recall": 0.9940559115816848,
+        "f1": 0.9950725176645593
+      },
+      {
+        "epoch": 13,
+        "train_loss": 0.00459567634005967,
+        "val_loss": 0.00679554170652471,
+        "precision": 0.9958123953098827,
+        "recall": 0.9938701588186124,
+        "f1": 0.9948403291033328
+      },
+      {
+        "epoch": 14,
+        "train_loss": 0.004510205728974026,
+        "val_loss": 0.006490643746635185,
+        "precision": 0.9951663878044246,
+        "recall": 0.9943345407262933,
+        "f1": 0.9947502903600465
+      }
+    ],
+    "splits": {
+      "train": {
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "scenarios": 189,
+        "faulted_scenarios": 180,
+        "healthy_scenarios": 9,
+        "windows_total": 202932,
+        "windows_positive": 33290,
+        "windows_negative": 121526,
+        "windows_ambiguous_excluded": 48116
+      },
+      "val": {
+        "seeds": [
+          104
+        ],
+        "scenarios": 63,
+        "faulted_scenarios": 60,
+        "healthy_scenarios": 3,
+        "windows_total": 69048,
+        "windows_positive": 10767,
+        "windows_negative": 40231,
+        "windows_ambiguous_excluded": 18050
+      },
+      "calibration": {
+        "seeds": [
+          105,
+          106
+        ],
+        "scenarios": 126,
+        "faulted_scenarios": 120,
+        "healthy_scenarios": 6,
+        "windows_total": 136752,
+        "windows_positive": 22240,
+        "windows_negative": 80729,
+        "windows_ambiguous_excluded": 33783
+      },
+      "test": {
+        "seeds": [
+          9001,
+          9002,
+          9003
+        ],
+        "scenarios": 183,
+        "faulted_scenarios": 180,
+        "healthy_scenarios": 3,
+        "windows_total": 196284,
+        "windows_positive": 31356,
+        "windows_negative": 114363,
+        "windows_ambiguous_excluded": 50565
+      }
+    },
+    "label_rule": "node window positive when injected intensity >= 0.25 at the last tick; negative when < 0.05 at the last tick; others excluded"
+  },
+  "aux_rf_sha256": "da03133387c4c1e5d5671bf936702fe7121916ba29efdb235eb0303b037d02ee",
+  "aux_rf_test": {
+    "precision": 0.9976068044371139,
+    "recall": 0.9837670621252711,
+    "f1": 0.9906385985195176
+  }
+}

@@ -20,3 +20,6 @@ backend.log
 frontend.log
 *.sqlite-shm
 *.sqlite-wal
+
+results/dataset/
+results/*.log

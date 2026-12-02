@@ -259,6 +259,50 @@
         "title": "AlertsResponse",
         "type": "object"
       },
+      "AttentionInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps",
+          "disclaimer"
+        ],
+        "title": "AttentionInfo",
+        "type": "object"
+      },
+      "AttentionStep": {
+        "additionalProperties": false,
+        "properties": {
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "weight": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "timestamp",
+          "weight"
+        ],
+        "title": "AttentionStep",
+        "type": "object"
+      },
       "AuditDecision": {
         "additionalProperties": false,
         "description": "One remediation decision, kept forever (append-only). Never edited after it is written.",
@@ -496,10 +540,192 @@
         "title": "AuditExport",
         "type": "object"
       },
+      "AuxExplanation": {
+        "additionalProperties": false,
+        "properties": {
+          "agrees_with_primary": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agrees With Primary"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "model": {
+            "default": "random_forest",
+            "title": "Model",
+            "type": "string"
+          },
+          "score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "number"
+          },
+          "top_features": {
+            "items": {
+              "$ref": "#/components/schemas/AuxFeature"
+            },
+            "title": "Top Features",
+            "type": "array"
+          }
+        },
+        "required": [
+          "label",
+          "score"
+        ],
+        "title": "AuxExplanation",
+        "type": "object"
+      },
+      "AuxFeature": {
+        "additionalProperties": false,
+        "properties": {
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "shap": {
+            "title": "Shap",
+            "type": "number"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "feature",
+          "value",
+          "shap"
+        ],
+        "title": "AuxFeature",
+        "type": "object"
+      },
+      "CalibrationInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "calibration_windows": {
+            "default": 0,
+            "title": "Calibration Windows",
+            "type": "integer"
+          },
+          "coverage_by_class": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Coverage By Class",
+            "type": "object"
+          },
+          "fitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitted At"
+          },
+          "mean_interval_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Interval Width"
+          },
+          "measured_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Coverage"
+          },
+          "meets_min_windows": {
+            "default": false,
+            "title": "Meets Min Windows",
+            "type": "boolean"
+          },
+          "method": {
+            "default": "split conformal on |label - score|",
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "q": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CalibrationStatus"
+          },
+          "target_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Coverage"
+          },
+          "test_windows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Windows"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "CalibrationInfo",
+        "type": "object"
+      },
       "CalibrationStatus": {
         "enum": [
           "calibrated",
-          "unavailable"
+          "unavailable",
+          "stale"
         ],
         "title": "CalibrationStatus",
         "type": "string"
@@ -791,6 +1017,169 @@
         "title": "EventMessage",
         "type": "object"
       },
+      "Explanation": {
+        "additionalProperties": false,
+        "properties": {
+          "abnormal_metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricChange"
+            },
+            "title": "Abnormal Metrics",
+            "type": "array"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "aux_model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuxExplanation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calibration_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration Note"
+          },
+          "calibration_status": {
+            "$ref": "#/components/schemas/CalibrationStatus",
+            "default": "unavailable"
+          },
+          "drivers": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureContribution"
+            },
+            "title": "Drivers",
+            "type": "array"
+          },
+          "evidence_source": {
+            "title": "Evidence Source",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConformalInterval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limits": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limits",
+            "type": "array"
+          },
+          "live": {
+            "title": "Live",
+            "type": "boolean"
+          },
+          "mechanism": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mechanism"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metric_changes": {
+            "items": {
+              "$ref": "#/components/schemas/MetricChangeExplained"
+            },
+            "title": "Metric Changes",
+            "type": "array"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "relevant_edges": {
+            "items": {
+              "$ref": "#/components/schemas/MetricRelationship"
+            },
+            "title": "Relevant Edges",
+            "type": "array"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk"
+          },
+          "risk_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          }
+        },
+        "required": [
+          "incident_id",
+          "node_id",
+          "generated_at",
+          "live",
+          "evidence_source",
+          "source"
+        ],
+        "title": "Explanation",
+        "type": "object"
+      },
       "FaultType": {
         "enum": [
           "congestion",
@@ -852,6 +1241,23 @@
             "title": "Generated At",
             "type": "string"
           },
+          "history_points": {
+            "default": 0,
+            "title": "History Points",
+            "type": "integer"
+          },
+          "history_span_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "History Span S"
+          },
           "label": {
             "default": "Estimate",
             "title": "Label",
@@ -872,6 +1278,53 @@
             },
             "title": "Points",
             "type": "array"
+          },
+          "preventive_action": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActionName"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "preventive_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Preventive Note"
+          },
+          "sample_interval_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Interval S"
+          },
+          "sla_slice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sla Slice"
           },
           "unavailable_reason": {
             "anyOf": [
@@ -1663,6 +2116,131 @@
         "title": "MetricChange",
         "type": "object"
       },
+      "MetricChangeExplained": {
+        "additionalProperties": false,
+        "description": "Baseline versus now versus change, with the evidence that links it to other metrics.",
+        "properties": {
+          "abnormal": {
+            "default": false,
+            "title": "Abnormal",
+            "type": "boolean"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "linked_evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Linked Evidence",
+            "type": "array"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "quality": {
+            "default": "measured",
+            "title": "Quality",
+            "type": "string"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z"
+          }
+        },
+        "required": [
+          "metric",
+          "baseline",
+          "current",
+          "change_pct",
+          "z"
+        ],
+        "title": "MetricChangeExplained",
+        "type": "object"
+      },
+      "MetricGraphResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "built_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Built From"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/MetricRelationship"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "priors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Priors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "edges",
+          "method",
+          "note"
+        ],
+        "title": "MetricGraphResponse",
+        "type": "object"
+      },
       "MetricQuality": {
         "enum": [
           "measured",
@@ -1689,6 +2267,18 @@
             "title": "Note",
             "type": "string"
           },
+          "slice_votes": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Slice Votes",
+            "type": "integer"
+          },
+          "slices_total": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Slices Total",
+            "type": "integer"
+          },
           "strength": {
             "maximum": 1.0,
             "minimum": 0.0,
@@ -1702,6 +2292,134 @@
           "strength"
         ],
         "title": "MetricRelationship",
+        "type": "object"
+      },
+      "ModelInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "architecture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Architecture"
+          },
+          "calibration": {
+            "$ref": "#/components/schemas/CalibrationInfo"
+          },
+          "checkpoint_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoint Sha256"
+          },
+          "disclaimer": {
+            "default": "Trained and evaluated on simulator data only. A GRU with temporal attention over one node window; no graph message passing.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "evaluation": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Evaluation",
+            "type": "object"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Reason"
+          },
+          "feature_order": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Feature Order",
+            "type": "array"
+          },
+          "inference_latency_ms_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inference Latency Ms Median"
+          },
+          "loaded": {
+            "title": "Loaded",
+            "type": "boolean"
+          },
+          "mechanism": {
+            "$ref": "#/components/schemas/Mechanism"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "trained_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trained On"
+          },
+          "window_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Length"
+          }
+        },
+        "required": [
+          "loaded",
+          "mechanism",
+          "calibration"
+        ],
+        "title": "ModelInfo",
         "type": "object"
       },
       "Neighbourhood": {
@@ -2277,6 +2995,23 @@
       "SlaBreach": {
         "additionalProperties": false,
         "properties": {
+          "breached_now": {
+            "default": false,
+            "title": "Breached Now",
+            "type": "boolean"
+          },
+          "current_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Current Value"
+          },
           "limit": {
             "title": "Limit",
             "type": "number"
@@ -2284,6 +3019,18 @@
           "metric": {
             "title": "Metric",
             "type": "string"
+          },
+          "slope_per_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Slope Per Min"
           },
           "time_to_breach_s": {
             "anyOf": [
@@ -3048,6 +3795,49 @@
         ]
       }
     },
+    "/api/forecast/{node_id}": {
+      "get": {
+        "description": "Trend forecast from real timestamps with SLA checks. An estimate, not a fault prediction.",
+        "operationId": "get_forecast_api_forecast__node_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forecast"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Forecast",
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "health_api_health_get",
@@ -3212,6 +4002,92 @@
         "summary": "Diagnose Incident",
         "tags": [
           "incidents"
+        ]
+      }
+    },
+    "/api/incidents/{incident_id}/explanation": {
+      "get": {
+        "operationId": "get_explanation_api_incidents__incident_id__explanation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Explanation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Explanation",
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
+    "/api/metric-graph": {
+      "get": {
+        "description": "Plausible metric relationships (correlation within directional priors), never causation.",
+        "operationId": "get_metric_graph_api_metric_graph_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricGraphResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Metric Graph",
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
+    "/api/model": {
+      "get": {
+        "description": "Which mechanism scores nodes now, the model identity and calibration, or why we fell back.",
+        "operationId": "get_model_api_model_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Model",
+        "tags": [
+          "intelligence"
         ]
       }
     },

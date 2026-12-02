@@ -101,6 +101,7 @@ def run_scenario(
     graph: DependencyGraph,
     *,
     with_threshold: bool = True,
+    scorer=None,
 ) -> RunResult:
     sim = Simulator(
         topology, seed=sc.seed, interval_s=INTERVAL_S, scenario_id=f"SCN-eval-{sc.seed}"
@@ -117,7 +118,7 @@ def run_scenario(
             downstream_gain=f["downstream_gain"],
             scenario_id=f"SCN-eval-{sc.seed}",
         )
-    engine = DetectionEngine(graph, cfg, interval_s=INTERVAL_S)
+    engine = DetectionEngine(graph, cfg, interval_s=INTERVAL_S, scorer=scorer)
     thr_engine = (
         DetectionEngine(graph, cfg, interval_s=INTERVAL_S, scorer=ThresholdScorer(cfg, sla))
         if with_threshold

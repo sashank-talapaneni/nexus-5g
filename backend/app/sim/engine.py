@@ -50,6 +50,7 @@ class Simulator:
         start_tick: int | None = None,
         downstream_gain: float = 1.0,
         scenario_id: str | None = None,
+        ramp_up_ticks: int | None = None,
     ) -> GroundTruth:
         node = next((n for n in self.topology.nodes if n.id == node_id), None)
         if node is None:
@@ -65,6 +66,7 @@ class Simulator:
             duration_ticks=duration_ticks,
             scenario_id=sid,
             downstream_gain=downstream_gain,
+            **({} if ramp_up_ticks is None else {"ramp_up_ticks": ramp_up_ticks}),
         )
         affected = propagation(self.topology, spec, self.interval_s)
         gt = GroundTruth(

@@ -44,8 +44,12 @@ def summarise(rows: list[ek.RunResult]) -> dict:
         return {"n": 0}
     out = {"n": n}
     for label, attr in (("method", "ranked"), ("baseline", "baseline_ranked")):
-        out[f"{label}_top1"] = sum(topk(getattr(r, attr), r.ground_truth.node_id, 1) for r in rows) / n
-        out[f"{label}_top3"] = sum(topk(getattr(r, attr), r.ground_truth.node_id, 3) for r in rows) / n
+        out[f"{label}_top1"] = (
+            sum(topk(getattr(r, attr), r.ground_truth.node_id, 1) for r in rows) / n
+        )
+        out[f"{label}_top3"] = (
+            sum(topk(getattr(r, attr), r.ground_truth.node_id, 3) for r in rows) / n
+        )
     out["no_incident"] = sum(1 for r in rows if r.ranked is None)
     return out
 
@@ -78,14 +82,22 @@ def report(results: list[ek.RunResult], seeds: list[int], dev: bool) -> tuple[st
     for r in faults:
         by_type.setdefault(r.ground_truth.node_id.split("_")[0], []).append(r)
         by_kind.setdefault(r.ground_truth.fault_type.value, []).append(r)
-    lines += ["", "Top-1 by source node type (method / baseline): " + ", ".join(
-        f"{k} {summarise(v)['method_top1']:.2f}/{summarise(v)['baseline_top1']:.2f} (n={len(v)})"
-        for k, v in sorted(by_type.items())
-    )]
-    lines += ["", "Top-1 by fault type (method / baseline): " + ", ".join(
-        f"{k} {summarise(v)['method_top1']:.2f}/{summarise(v)['baseline_top1']:.2f}"
-        for k, v in sorted(by_kind.items())
-    )]
+    lines += [
+        "",
+        "Top-1 by source node type (method / baseline): "
+        + ", ".join(
+            f"{k} {summarise(v)['method_top1']:.2f}/{summarise(v)['baseline_top1']:.2f} (n={len(v)})"
+            for k, v in sorted(by_type.items())
+        ),
+    ]
+    lines += [
+        "",
+        "Top-1 by fault type (method / baseline): "
+        + ", ".join(
+            f"{k} {summarise(v)['method_top1']:.2f}/{summarise(v)['baseline_top1']:.2f}"
+            for k, v in sorted(by_kind.items())
+        ),
+    ]
     lines += [
         "",
         f"Scenarios with no incident opened: {all_['no_incident']}. "

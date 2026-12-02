@@ -65,6 +65,7 @@ class Mechanism(StrEnum):
 class CalibrationStatus(StrEnum):
     CALIBRATED = "calibrated"
     UNAVAILABLE = "unavailable"
+    STALE = "stale"  # last valid calibration kept because fresh labels were missing
 
 
 class IncidentStatus(StrEnum):

@@ -18,6 +18,9 @@ class MetricRelationship(ApiModel):
     effect_metric: str
     strength: float = Field(ge=0, le=1)
     note: str = "plausible relationship"  # never "causal proof" (T17)
+    # Additive Stage 4 fields: cross-slice edge voting
+    slice_votes: int = Field(default=0, ge=0)
+    slices_total: int = Field(default=0, ge=0)
 
 
 class GraphContext(ApiModel):

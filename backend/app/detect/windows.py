@@ -143,18 +143,23 @@ def sliding_windows(
         )
 
 
+def ffill_array(values: np.ndarray, max_gap: int = 2) -> np.ndarray:
+    """Forward-fill at most `max_gap` consecutive missing steps per column; the rest stays NaN."""
+    filled = values.copy()
+    for j in range(filled.shape[1]):
+        last_real = -1
+        for i in range(filled.shape[0]):
+            if not np.isnan(values[i, j]):
+                last_real = i
+            elif last_real >= 0 and i - last_real <= max_gap:
+                filled[i, j] = values[last_real, j]
+    return filled
+
+
 def ffill_for_model(window: Window, max_gap: int = 2) -> tuple[np.ndarray, np.ndarray]:
     """Model input only: forward-fill at most `max_gap` consecutive missing steps.
 
     Returns (filled, mask) where mask is True for real values. Anything still missing stays NaN.
     The result is never stored or shown as telemetry (T6).
     """
-    filled = window.values.copy()
-    for j in range(filled.shape[1]):
-        last_real = -1
-        for i in range(filled.shape[0]):
-            if not np.isnan(window.values[i, j]):
-                last_real = i
-            elif last_real >= 0 and i - last_real <= max_gap:
-                filled[i, j] = window.values[last_real, j]
-    return filled, window.mask
+    return ffill_array(window.values, max_gap), window.mask

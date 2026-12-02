@@ -68,12 +68,13 @@ class FaultSpec:
     downstream_gain: float = 1.0
     attenuation: float = 0.5
     delay_ticks: int = 1
+    ramp_up_ticks: int = RAMP_UP_TICKS  # slow values make controlled gradual degradations (T54)
 
     def envelope(self, rel_tick: int) -> float:
         """0..1 intensity at `rel_tick` ticks after the start."""
         if rel_tick < 0 or rel_tick >= self.duration_ticks + RAMP_DOWN_TICKS:
             return 0.0
-        up = min(1.0, (rel_tick + 1) / RAMP_UP_TICKS)
+        up = min(1.0, (rel_tick + 1) / self.ramp_up_ticks)
         down = min(1.0, (self.duration_ticks + RAMP_DOWN_TICKS - rel_tick) / (RAMP_DOWN_TICKS + 1))
         return min(up, down)
 
