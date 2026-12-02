@@ -1,6 +1,7 @@
 """HTTP and WebSocket routes (T12, T38)."""
 
 import asyncio
+import json
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
@@ -23,6 +24,7 @@ from .schemas.api import (
     StateResponse,
     TelemetryResponse,
 )
+from .schemas.bench import BenchmarkReport
 from .schemas.common import INCIDENT_ID_RE, NODE_ID_RE, utcnow
 from .schemas.detect import Neighbourhood, NodeDetail, NodeIncidentRef
 from .schemas.enums import DataSource, IncidentStatus, SafetyDecision
@@ -371,6 +373,25 @@ async def get_observatory(request: Request) -> Observatory:
             )
 
     return await asyncio.to_thread(_build)
+
+
+@router.get("/benchmarks", response_model=BenchmarkReport, tags=["audit"])
+async def get_benchmarks(request: Request) -> BenchmarkReport:
+    """Offline benchmark results (never live monitoring). Reads results/benchmarks.json."""
+    path = rt_of(request).intelligence.results_dir / "benchmarks.json"
+    if not path.is_file():
+        return BenchmarkReport(
+            available=False,
+            note="No benchmark has been run. Run scripts/run_benchmarks.py (see docs/EVALUATION_REPORT.md).",
+        )
+    try:
+        raw = json.loads(await asyncio.to_thread(path.read_text, encoding="utf-8"))
+        return BenchmarkReport(
+            available=True,
+            **{k: raw[k] for k in BenchmarkReport.model_fields if k in raw and k != "available"},
+        )
+    except (OSError, ValueError, KeyError):
+        return BenchmarkReport(available=False, note="results/benchmarks.json could not be read.")
 
 
 @router.get("/monitoring", response_model=LiveMonitoring, tags=["audit"])

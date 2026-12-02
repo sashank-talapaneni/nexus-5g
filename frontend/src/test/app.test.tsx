@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { DataState } from "../components/DataState";
 import { useUi } from "../store/ui";
+import { benchmarksOf, installNetwork, routes } from "./fakes";
 
 function Where() {
   const l = useLocation();
@@ -97,18 +98,21 @@ describe("navigation and incident bar", () => {
 describe("client-side tabs", () => {
   it("validation tabs switch and keep the shared history table", async () => {
     const user = userEvent.setup();
+    installNetwork(routes());
     renderAt("/audit");
-    expect(screen.getByText("Ablation: detection F1")).toBeInTheDocument();
+    expect(await screen.findByText("Safety gate benchmark")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Live monitoring" }));
-    expect(screen.queryByText("Ablation: detection F1")).toBeNull();
-    expect(screen.getByText("Ingestion rate")).toBeInTheDocument();
+    expect(screen.queryByText("Safety gate benchmark")).toBeNull();
+    expect(await screen.findByText("Ingestion rate")).toBeInTheDocument();
     expect(screen.getByText("Incident history and decisions")).toBeInTheDocument();
   });
 
-  it("shows no invented benchmark results before Stage 7", () => {
+  it("shows no benchmark numbers when none have been run", async () => {
+    installNetwork((url) => (url.includes("/api/benchmarks") ? benchmarksOf(false) : routes()(url)));
     renderAt("/audit");
-    expect(screen.getAllByText(/Not measured/).length).toBe(8);
-    expect(screen.queryByText("0.93")).toBeNull();
+    expect((await screen.findAllByText(/Not measured/)).length).toBe(8);
+    expect(screen.getByText(/No benchmark has been run/)).toBeInTheDocument();
+    expect(screen.queryByTestId("targets-table")).toBeNull();
   });
 
   it("topology: node selection and 2D toggle", async () => {

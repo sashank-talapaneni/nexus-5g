@@ -316,6 +316,48 @@ export const llmOf = (selected = "offline") => ({
   note: "Offline rules are the default and need no network.",
 });
 
+export const benchmarksOf = (available = true) =>
+  available
+    ? {
+        available: true,
+        generated_at: "2026-12-02T10:00:00+00:00",
+        note: "",
+        environment: {},
+        targets: [
+          { area: "Detection", metric: "F1, temporal GRU", value: "0.998", target: ">= 0.85", status: "pass", evidence: "results/model_eval.json", note: "" },
+          { area: "Detection", metric: "GRU vs best baseline (F1 difference)", value: "+0.012", target: ">= +0.03", status: "fail", evidence: "results/model_eval.json", note: "The heuristic baseline is near the ceiling." },
+          { area: "Localisation", metric: "Top-1 source node (GRU engine / heuristic engine)", value: "1.000 / 1.000", target: ">= 0.80", status: "pass", evidence: "x", note: "" },
+          { area: "Uncertainty", metric: "Empirical coverage at 90% target", value: "90.7%", target: "87% to 93%", status: "pass", evidence: "x", note: "" },
+          { area: "Diagnosis", metric: "Correct cause on 30 held-out incidents (offline rules)", value: "1.000 (30/30)", target: ">= 0.80", status: "pass", evidence: "x", note: "" },
+          { area: "Safety gate", metric: "Boundary cases correct (>= 4 violations per constraint, >= 8 valid)", value: "40/40", target: "100%", status: "pass", evidence: "x", note: "" },
+          { area: "Forecast", metric: "MAE vs persistence at +1 / +3 / +5 min (controlled degradations)", value: "+51.0% / +36.9% / +15.8%", target: ">= 10% better at each", status: "pass", evidence: "x", note: "" },
+          { area: "Speed", metric: "Fault injection to alert, median (GRU / heuristic), simulation time", value: "0.0 s / 5.0 s", target: "<= 5 s", status: "pass", evidence: "x", note: "" },
+          { area: "Speed", metric: "Injection to audit record, offline diagnosis, p95 (simulation time)", value: "25 s (median 20 s)", target: "<= 15 s", status: "fail", evidence: "x", note: "Diagnosis waits 15 s." },
+          { area: "Engineering", metric: "Backend line coverage (safety, ingestion, scoring >= 90%; other >= 70%)", value: "not measured", target: ">= 90% / >= 70%", status: "not_measured", evidence: "x", note: "" },
+        ],
+        detection: {},
+        localisation: {},
+        safety: {
+          total: 3,
+          correct: 3,
+          valid_cases: 1,
+          valid_cases_accepted: 1,
+          per_constraint: { Confidence: { cases: 4, detected: 4 }, "Blast radius": { cases: 4, detected: 4 } },
+          cases: [
+            { id: "conf-1", description: "confidence 0.0", actual_failed: ["Confidence"], correct: true },
+            { id: "ok-1", description: "valid case", actual_failed: [], correct: true },
+          ],
+        },
+        diagnosis: {
+          n: 30,
+          cause_accuracy: 1,
+          rubric_pass_rate: 1,
+          by_fault: { congestion: { n: 6, cause: 6, passed: 6 } },
+        },
+        ablations: {},
+      }
+    : { available: false, note: "No benchmark has been run. Run scripts/run_benchmarks.py.", environment: {}, targets: [], detection: {}, localisation: {}, safety: {}, diagnosis: {}, ablations: {} };
+
 type Routes = Partial<{
   state: StateResponse;
   incidents: Incident[];
@@ -331,6 +373,7 @@ export function routes(r: Routes = {}) {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     if (path.startsWith("/api/sources/status")) return sourcesOf();
     if (path.startsWith("/api/monitoring")) return monitoringOf();
+    if (path.startsWith("/api/benchmarks")) return benchmarksOf();
     if (path.startsWith("/api/metrics/availability")) return availabilityOf();
     if (path.startsWith("/api/observatory")) return observatoryOf();
     if (path.startsWith("/api/uploads")) return { uploads: [], max_bytes: 10485760, telemetry_columns: ["timestamp", "node_id"], topology_in_use: false };

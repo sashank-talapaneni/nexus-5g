@@ -608,6 +608,117 @@
         "title": "AuxFeature",
         "type": "object"
       },
+      "BenchmarkReport": {
+        "additionalProperties": false,
+        "properties": {
+          "ablations": {
+            "title": "Ablations",
+            "type": "object"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "detection": {
+            "title": "Detection",
+            "type": "object"
+          },
+          "diagnosis": {
+            "title": "Diagnosis",
+            "type": "object"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "object"
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "localisation": {
+            "title": "Localisation",
+            "type": "object"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "safety": {
+            "title": "Safety",
+            "type": "object"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkTarget"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "BenchmarkReport",
+        "type": "object"
+      },
+      "BenchmarkTarget": {
+        "additionalProperties": false,
+        "description": "One Part 4 pass mark with the measured value.",
+        "properties": {
+          "area": {
+            "title": "Area",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "fail",
+              "not_measured"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "area",
+          "metric",
+          "value",
+          "target",
+          "status",
+          "evidence"
+        ],
+        "title": "BenchmarkTarget",
+        "type": "object"
+      },
       "CalibrationInfo": {
         "additionalProperties": false,
         "properties": {
@@ -4778,6 +4889,28 @@
           }
         },
         "summary": "Audit Export",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/benchmarks": {
+      "get": {
+        "description": "Offline benchmark results (never live monitoring). Reads results/benchmarks.json.",
+        "operationId": "get_benchmarks_api_benchmarks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Benchmarks",
         "tags": [
           "audit"
         ]

@@ -7,20 +7,9 @@ import { DataState, type DataStatus } from "../components/DataState";
 import { useIncidentId } from "../components/Layout";
 import { Chip, DenseCard, Pass, Tabs } from "../components/ui";
 import { useLive } from "../live/store";
+import { Offline } from "./AuditOffline";
 
 type Tab = "offline" | "live";
-
-/** Targets from DECISIONS.md Part 4. No benchmark has been run yet (Stage 7), so no result is shown. */
-const KPIS: [string, string][] = [
-  ["Detection F1", "≥ 0.85"],
-  ["Localisation top-1", "≥ 0.80"],
-  ["Interval coverage", "87 to 93%"],
-  ["Diagnosis accuracy", "≥ 0.80"],
-  ["Safety cases correct", "all"],
-  ["Forecast vs persistence", "≥ 10% better"],
-  ["Time to alert", "≤ 5 s"],
-  ["Incident to audit", "≤ 15 s"],
-];
 
 const FAULT_LABEL: Record<string, string> = {
   congestion: "Congestion",
@@ -59,34 +48,6 @@ function downloadJson(name: string, data: unknown) {
   a.download = name;
   a.click();
   URL.revokeObjectURL(a.href);
-}
-
-function Offline() {
-  return (
-    <>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 12 }}>
-        {KPIS.map(([l, target]) => (
-          <DenseCard key={l}>
-            <div className="sub">{l}</div>
-            <div className="row between" style={{ alignItems: "baseline" }}>
-              <span className="big mono">n/a</span>
-              <Chip tone="gray">Not measured · target {target}</Chip>
-            </div>
-          </DenseCard>
-        ))}
-      </div>
-      <div className="row" style={{ minHeight: 160 }}>
-        <DenseCard className="f1">
-          <div className="t">Ablation: detection F1</div>
-          <p className="note" style={{ marginTop: 8 }}>No benchmark has been run yet. Results from held-out scenarios appear here after Stage 7.</p>
-        </DenseCard>
-        <DenseCard className="f1">
-          <div className="t">Safety gate benchmark</div>
-          <p className="note" style={{ marginTop: 8 }}>Not run yet. Planned: at least 4 violation cases per constraint and 8 valid cases.</p>
-        </DenseCard>
-      </div>
-    </>
-  );
 }
 
 function Live() {

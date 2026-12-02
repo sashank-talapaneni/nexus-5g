@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/benchmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Benchmarks
+         * @description Offline benchmark results (never live monitoring). Reads results/benchmarks.json.
+         */
+        get: operations["get_benchmarks_api_benchmarks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/forecast/{node_id}": {
         parameters: {
             query?: never;
@@ -804,6 +824,58 @@ export interface components {
             shap: number;
             /** Value */
             value: number;
+        };
+        /** BenchmarkReport */
+        BenchmarkReport: {
+            /** Ablations */
+            ablations?: Record<string, never>;
+            /** Available */
+            available: boolean;
+            /** Detection */
+            detection?: Record<string, never>;
+            /** Diagnosis */
+            diagnosis?: Record<string, never>;
+            /** Environment */
+            environment?: Record<string, never>;
+            /** Generated At */
+            generated_at?: string | null;
+            /** Localisation */
+            localisation?: Record<string, never>;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Safety */
+            safety?: Record<string, never>;
+            /** Targets */
+            targets?: components["schemas"]["BenchmarkTarget"][];
+        };
+        /**
+         * BenchmarkTarget
+         * @description One Part 4 pass mark with the measured value.
+         */
+        BenchmarkTarget: {
+            /** Area */
+            area: string;
+            /** Evidence */
+            evidence: string;
+            /** Metric */
+            metric: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pass" | "fail" | "not_measured";
+            /** Target */
+            target: string;
+            /** Value */
+            value: string;
         };
         /** CalibrationInfo */
         CalibrationInfo: {
@@ -2378,6 +2450,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_benchmarks_api_benchmarks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkReport"];
                 };
             };
         };

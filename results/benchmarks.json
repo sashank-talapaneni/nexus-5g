@@ -1,0 +1,2189 @@
+{
+  "generated_at": "2026-12-02T14:58:17+00:00",
+  "environment": {
+    "python": "3.11.18",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "cpu_count": 22,
+    "data": "simulator only; held-out seeds, never tuned on (T43)"
+  },
+  "detection": {
+    "model_id": "gru_v1-e51f1fb3",
+    "seeds": [
+      9001,
+      9002,
+      9003
+    ],
+    "scenarios": 183,
+    "threshold": {
+      "precision": 1.0,
+      "recall": 0.5958358848744642,
+      "f1": 0.7467382962394474,
+      "fpr": 0.0,
+      "roc_auc": 0.7979179424372321,
+      "tp": 5838,
+      "fp": 0,
+      "fn": 3960,
+      "tn": 4381,
+      "scenarios_missed": 58,
+      "fault_to_alert_median_s": 5.0,
+      "fault_to_alert_p95_s": 80.0
+    },
+    "heuristic": {
+      "precision": 0.9975964050579997,
+      "recall": 0.9742804654011022,
+      "f1": 0.985800588630144,
+      "fpr": 0.005249942935402876,
+      "roc_auc": 0.9944665977931109,
+      "tp": 9546,
+      "fp": 23,
+      "fn": 252,
+      "tn": 4358,
+      "scenarios_missed": 0,
+      "fault_to_alert_median_s": 5.0,
+      "fault_to_alert_p95_s": 10.0
+    },
+    "temporal_gru": {
+      "precision": 0.9997952497952498,
+      "recall": 0.9967340273525209,
+      "f1": 0.998262291730553,
+      "fpr": 0.00045651677699155445,
+      "roc_auc": 0.9993579038881689,
+      "tp": 9766,
+      "fp": 2,
+      "fn": 32,
+      "tn": 4379,
+      "scenarios_missed": 0,
+      "fault_to_alert_median_s": 0.0,
+      "fault_to_alert_p95_s": 5.0
+    },
+    "by_fault_type": {
+      "congestion": {
+        "threshold": {
+          "precision": 1.0,
+          "recall": 0.888510223953262,
+          "f1": 0.9409641660221707,
+          "fpr": 0.0,
+          "roc_auc": 0.9442551119766309,
+          "tp": 1825,
+          "fp": 0,
+          "fn": 229,
+          "tn": 833,
+          "scenarios_missed": 2,
+          "fault_to_alert_median_s": 10.0,
+          "fault_to_alert_p95_s": 10.0
+        },
+        "heuristic": {
+          "precision": 0.996039603960396,
+          "recall": 0.9795520934761441,
+          "f1": 0.9877270495827197,
+          "fpr": 0.009603841536614645,
+          "roc_auc": 0.9950022852373666,
+          "tp": 2012,
+          "fp": 8,
+          "fn": 42,
+          "tn": 825,
+          "scenarios_missed": 0,
+          "fault_to_alert_median_s": 5.0,
+          "fault_to_alert_p95_s": 10.0
+        },
+        "temporal_gru": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "fpr": 0.0,
+          "roc_auc": 1.0,
+          "tp": 2054,
+          "fp": 0,
+          "fn": 0,
+          "tn": 833,
+          "scenarios_missed": 0,
+          "fault_to_alert_median_s": 0.0,
+          "fault_to_alert_p95_s": 0.0
+        },
+        "scenarios": 36
+      },
+      "cpu_overload": {
+        "threshold": {
+          "precision": 1.0,
+          "recall": 0.2655337227827934,
+          "f1": 0.419639110365086,
+          "fpr": 0.0,
+          "roc_auc": 0.6327668613913967,
+          "tp": 500,
+          "fp": 0,
+          "fn": 1383,
+          "tn": 818,
+          "scenarios_missed": 18,
+          "fault_to_alert_median_s": 12.5,
+          "fault_to_alert_p95_s": 260.0
+        },
+        "heuristic": {
+          "precision": 1.0,
+          "recall": 0.9622942113648434,
+          "f1": 0.9807848443843031,
+          "fpr": 0.0,
+          "roc_auc": 0.9881594033346881,
+          "tp": 1812,
+          "fp": 0,
+          "fn": 71,
+          "tn": 818,
+          "scenarios_missed": 0,
+          "fault_to_alert_median_s": 10.0,
+          "fault_to_alert_p95_s": 15.0
+        },
+        "temporal_gru": {
+          "precision": 0.9994640943193998,
+          "recall": 0.9904407859798194,
+          "f1": 0.9949319818618299,
+          "fpr": 0.0012224938875305623,
+          "roc_auc": 0.9977264080753414,
+          "tp": 1865,
+          "fp": 1,
+          "fn": 18,
+          "tn": 817,
+          "scenarios_missed": 0,
+          "fault_to_alert_median_s": 2.5,
+          "fault_to_alert_p95_s": 5.0
+        },
+        "scenarios": 36
+      },
+      "latency_spike": {
+        "threshold": {
+          "precision": 1.0,
+          "recall": 0.604628261939931,
+          "f1": 0.7536054004295796,
+          "fpr": 0.0,
+          "roc_auc": 0.8023141309699655,
+          "tp": 1228,
+          "fp": 0,
+          "fn": 803,
+          "tn": 810,
+          "scenarios_missed": 9,
+          "fault_to_alert_median_s": 10.0,
+          "fault_to_alert_p95_s": 155.0
+        },
+        "heuristic": {
+          "precision": 0.9970044932601099,
+          "recall": 0.983259478089611,
+          "f1": 0.9900842835894893,
+          "fpr": 0.007407407407407408,
+          "roc_auc": 0.9994392472235899,
+          "tp": 1997,
+          "fp": 6,
+          "fn": 34,
+          "tn": 804,
+          "scenarios_missed": 0,
+          "fault_to_alert_median_s": 5.0,
+          "fault_to_alert_p95_s": 5.0
+        },
+        "temporal_gru": {
+          "precision": 0.999507874015748,
+          "recall": 1.0,
+          "f1": 0.9997538764459758,
+          "fpr": 0.0012345679012345679,
+          "roc_auc": 1.0,
+          "tp": 2031,
+          "fp": 1,
+          "fn": 0,
+          "tn": 809,
+          "scenarios_missed": 0,
+          "fault_to_alert_median_s": 0.0,
+          "fault_to_alert_p95_s": 0.0
+        },
+        "scenarios": 36
+      },
+      "packet_loss": {
+        "threshold": {
+          "precision": 1.0,
+          "recall": 0.9932537623248573,
+          "f1": 0.9966154647227286,
+          "fpr": 0.0,
+          "roc_auc": 0.9966268811624286,
+          "tp": 1914,
+          "fp": 0,
+          "fn": 13,
+          "tn": 829,
+          "scenarios_missed": 0,
+          "fault_to_alert_median_s": 0.0,
+          "fault_to_alert_p95_s": 5.0
+        },
+        "heuristic": {
+          "precision": 1.0,
+          "recall": 0.981318111053451,
+          "f1": 0.9905709795704558,
+          "fpr": 0.0,
+          "roc_auc": 0.9998841928208313,
+          "tp": 1891,
+          "fp": 0,
+          "fn": 36,
+          "tn": 829,
+          "scenarios_missed": 0,
+          "fault_to_alert_median_s": 5.0,
+          "fault_to_alert_p95_s": 5.0
+        },
+        "temporal_gru": {
+          "precision": 1.0,
+          "recall": 0.9953295277633627,
+          "f1": 0.9976592977893368,
+          "fpr": 0.0,
+          "roc_auc": 0.9984519397076526,
+          "tp": 1918,
+          "fp": 0,
+          "fn": 9,
+          "tn": 829,
+          "scenarios_missed": 0,
+          "fault_to_alert_median_s": 0.0,
+          "fault_to_alert_p95_s": 5.0
+        },
+        "scenarios": 36
+      },
+      "vnf_degradation": {
+        "threshold": {
+          "precision": 1.0,
+          "recall": 0.1949553336836574,
+          "f1": 0.32629727352682497,
+          "fpr": 0.0,
+          "roc_auc": 0.5974776668418287,
+          "tp": 371,
+          "fp": 0,
+          "fn": 1532,
+          "tn": 821,
+          "scenarios_missed": 29,
+          "fault_to_alert_median_s": 10.0,
+          "fault_to_alert_p95_s": 15.0
+        },
+        "heuristic": {
+          "precision": 0.99511665762344,
+          "recall": 0.9637414608512874,
+          "f1": 0.979177789642285,
+          "fpr": 0.010962241169305725,
+          "roc_auc": 0.9887913372244478,
+          "tp": 1834,
+          "fp": 9,
+          "fn": 69,
+          "tn": 812,
+          "scenarios_missed": 0,
+          "fault_to_alert_median_s": 10.0,
+          "fault_to_alert_p95_s": 10.0
+        },
+        "temporal_gru": {
+          "precision": 1.0,
+          "recall": 0.9973725696269049,
+          "f1": 0.9986845566956064,
+          "fpr": 0.0,
+          "roc_auc": 1.0,
+          "tp": 1898,
+          "fp": 0,
+          "fn": 5,
+          "tn": 821,
+          "scenarios_missed": 0,
+          "fault_to_alert_median_s": 0.0,
+          "fault_to_alert_p95_s": 5.0
+        },
+        "scenarios": 36
+      }
+    },
+    "window_level": {
+      "windows": 145719,
+      "precision": 0.9965210175225815,
+      "recall": 0.9957264957264957,
+      "f1": 0.9961235981942029,
+      "fpr": 0.0009531054624310311,
+      "roc_auc": 0.999911733413012,
+      "by_fault_type": {
+        "congestion": {
+          "precision": 0.999854376001165,
+          "recall": 1.0,
+          "f1": 0.9999271826986093,
+          "windows": 29490
+        },
+        "cpu_overload": {
+          "precision": 1.0,
+          "recall": 0.9784560143626571,
+          "f1": 0.9891107078039927,
+          "windows": 27245
+        },
+        "packet_loss": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "windows": 27508
+        },
+        "vnf_degradation": {
+          "precision": 1.0,
+          "recall": 0.9979228486646884,
+          "f1": 0.9989603445715135,
+          "windows": 29403
+        },
+        "latency_spike": {
+          "precision": 0.9836487509462528,
+          "recall": 1.0,
+          "f1": 0.9917569836666158,
+          "windows": 28617
+        }
+      }
+    },
+    "latency_ms": {
+      "threshold": {
+        "median_ms": 0.013899989426136017,
+        "p95_ms": 0.024404996656812724,
+        "windows": 600
+      },
+      "heuristic": {
+        "median_ms": 0.29540000105043873,
+        "p95_ms": 0.48570000144536596,
+        "windows": 600
+      },
+      "temporal_gru": {
+        "median_ms": 2.7460999990580603,
+        "p95_ms": 3.698935002466896,
+        "windows": 600
+      }
+    },
+    "localisation_gru": {
+      "scenarios": 180,
+      "method_top1": 1.0,
+      "method_top3": 1.0,
+      "highest_risk_top1": 0.7555555555555555
+    },
+    "localisation_heuristic": {
+      "scenarios": 180,
+      "method_top1": 1.0,
+      "method_top3": 1.0,
+      "highest_risk_top1": 0.8722222222222222
+    }
+  },
+  "calibration": {
+    "q": 0.00043910741806030273,
+    "n": 102969,
+    "alpha": 0.1,
+    "target_coverage": 0.9,
+    "fitted_at": "2026-12-02T12:33:12.438787Z",
+    "method": "split conformal on |label - score|",
+    "measured_coverage": 0.9069304620536787,
+    "test_windows": 145719,
+    "coverage_by_class": {
+      "fault": 0.9625589998724328,
+      "clean": 0.8916782525816916
+    },
+    "mean_width": 0.0005480298686280383
+  },
+  "forecast": {
+    "seeds": [
+      9101,
+      9102,
+      9103
+    ],
+    "method": "damped linear trend on real timestamps, heuristic risk of projected values",
+    "params": {
+      "fit_points": 24,
+      "t_min": 3.0,
+      "damping_tau_s": 1200.0
+    },
+    "controlled": {
+      "set": "controlled degradations",
+      "horizons": {
+        "60": {
+          "pooled_sla_normalised_mae_trend": 0.23913514822394438,
+          "pooled_sla_normalised_mae_persistence": 0.4875958918716257,
+          "improvement_vs_persistence_pct": 50.95628322338206,
+          "samples": 9072,
+          "per_metric_mae": {
+            "cpu": {
+              "trend": 0.029904165013227513,
+              "persistence": 0.0284786421957672
+            },
+            "memory": {
+              "trend": 0.0058742142857142856,
+              "persistence": 0.005839680555555555
+            },
+            "latency_ms": {
+              "trend": 2.5805852771164024,
+              "persistence": 3.1843665820105818
+            },
+            "packet_loss": {
+              "trend": 0.0017466001984126987,
+              "persistence": 0.003778695767195767
+            },
+            "throughput_mbps": {
+              "trend": 18.147142741732804,
+              "persistence": 17.107740776455024
+            },
+            "prb_utilization": {
+              "trend": 0.042658252645502645,
+              "persistence": 0.04171888425925926
+            }
+          }
+        },
+        "180": {
+          "pooled_sla_normalised_mae_trend": 0.7427453008752086,
+          "pooled_sla_normalised_mae_persistence": 1.1763913054692936,
+          "improvement_vs_persistence_pct": 36.86239456020904,
+          "samples": 9072,
+          "per_metric_mae": {
+            "cpu": {
+              "trend": 0.06014389748677248,
+              "persistence": 0.05007763525132275
+            },
+            "memory": {
+              "trend": 0.006336686177248677,
+              "persistence": 0.006234766534391534
+            },
+            "latency_ms": {
+              "trend": 5.293262140873015,
+              "persistence": 6.338178077050265
+            },
+            "packet_loss": {
+              "trend": 0.00568959623015873,
+              "persistence": 0.009237010582010582
+            },
+            "throughput_mbps": {
+              "trend": 39.66169143055555,
+              "persistence": 33.720223629960316
+            },
+            "prb_utilization": {
+              "trend": 0.08913354133597881,
+              "persistence": 0.0782756111111111
+            }
+          }
+        },
+        "300": {
+          "pooled_sla_normalised_mae_trend": 1.3591251908472934,
+          "pooled_sla_normalised_mae_persistence": 1.6132317886915923,
+          "improvement_vs_persistence_pct": 15.751400364506296,
+          "samples": 9072,
+          "per_metric_mae": {
+            "cpu": {
+              "trend": 0.0846686378968254,
+              "persistence": 0.06023143551587302
+            },
+            "memory": {
+              "trend": 0.007076998677248677,
+              "persistence": 0.006884619708994709
+            },
+            "latency_ms": {
+              "trend": 8.201648671957672,
+              "persistence": 8.223246460648149
+            },
+            "packet_loss": {
+              "trend": 0.010596579365079364,
+              "persistence": 0.01271433167989418
+            },
+            "throughput_mbps": {
+              "trend": 57.41203478373015,
+              "persistence": 41.522393628637566
+            },
+            "prb_utilization": {
+              "trend": 0.12498993187830688,
+              "persistence": 0.09612743121693121
+            }
+          }
+        }
+      },
+      "time_to_breach": {
+        "cases": 31,
+        "within_60s": 17,
+        "share_within_60s": 0.5483870967741935,
+        "details_sample": [
+          {
+            "metric": "packet_loss",
+            "lead_s": 120.0,
+            "truth_s": 120.0,
+            "pred_s": 121.5,
+            "ok": true
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 120.0,
+            "truth_s": 120.0,
+            "pred_s": 133.4,
+            "ok": true
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 120.0,
+            "truth_s": 120.0,
+            "pred_s": 181.1,
+            "ok": false
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 180.0,
+            "truth_s": 180.0,
+            "pred_s": 314.1,
+            "ok": false
+          },
+          {
+            "metric": "prb_utilization",
+            "lead_s": 120.0,
+            "truth_s": 120.0,
+            "pred_s": 214.0,
+            "ok": false
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 120.0,
+            "truth_s": 120.0,
+            "pred_s": 182.6,
+            "ok": false
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 180.0,
+            "truth_s": 180.0,
+            "pred_s": 320.3,
+            "ok": false
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 120.0,
+            "truth_s": 120.0,
+            "pred_s": 98.8,
+            "ok": true
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 180.0,
+            "truth_s": 180.0,
+            "pred_s": 221.6,
+            "ok": true
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 120.0,
+            "truth_s": 120.0,
+            "pred_s": 95.9,
+            "ok": true
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 120.0,
+            "truth_s": 120.0,
+            "pred_s": 114.2,
+            "ok": true
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 180.0,
+            "truth_s": 180.0,
+            "pred_s": 192.0,
+            "ok": true
+          }
+        ]
+      }
+    },
+    "mixed": {
+      "set": "mixed step faults",
+      "horizons": {
+        "60": {
+          "pooled_sla_normalised_mae_trend": 0.25932927172105985,
+          "pooled_sla_normalised_mae_persistence": 0.25735227899387697,
+          "improvement_vs_persistence_pct": -0.7682048649081198,
+          "samples": 24156,
+          "per_metric_mae": {
+            "cpu": {
+              "trend": 0.030990993541977152,
+              "persistence": 0.02930605476900149
+            },
+            "memory": {
+              "trend": 0.006707259687034278,
+              "persistence": 0.006684099354197715
+            },
+            "latency_ms": {
+              "trend": 1.6548942704918035,
+              "persistence": 1.6204026465474417
+            },
+            "packet_loss": {
+              "trend": 0.001903485345255837,
+              "persistence": 0.0018978623944361649
+            },
+            "throughput_mbps": {
+              "trend": 24.253131357675112,
+              "persistence": 22.20780197752111
+            },
+            "prb_utilization": {
+              "trend": 0.041526449205166426,
+              "persistence": 0.03907072851465474
+            }
+          }
+        },
+        "180": {
+          "pooled_sla_normalised_mae_trend": 0.5630776163695047,
+          "pooled_sla_normalised_mae_persistence": 0.5541610744772377,
+          "improvement_vs_persistence_pct": -1.6090162775648422,
+          "samples": 24156,
+          "per_metric_mae": {
+            "cpu": {
+              "trend": 0.059807232364629904,
+              "persistence": 0.05020453415300546
+            },
+            "memory": {
+              "trend": 0.008937307501241927,
+              "persistence": 0.008840061351217088
+            },
+            "latency_ms": {
+              "trend": 3.1205198854942866,
+              "persistence": 2.970273754595132
+            },
+            "packet_loss": {
+              "trend": 0.004177118976651764,
+              "persistence": 0.004158682314952806
+            },
+            "throughput_mbps": {
+              "trend": 52.36149038710879,
+              "persistence": 42.1485849144312
+            },
+            "prb_utilization": {
+              "trend": 0.08100405563835071,
+              "persistence": 0.06688830402384502
+            }
+          }
+        },
+        "300": {
+          "pooled_sla_normalised_mae_trend": 0.7694323564045379,
+          "pooled_sla_normalised_mae_persistence": 0.7513215490842321,
+          "improvement_vs_persistence_pct": -2.410526803388059,
+          "samples": 24156,
+          "per_metric_mae": {
+            "cpu": {
+              "trend": 0.08094259761549927,
+              "persistence": 0.06080743479880775
+            },
+            "memory": {
+              "trend": 0.010919062096373573,
+              "persistence": 0.010776025335320417
+            },
+            "latency_ms": {
+              "trend": 3.922748334699454,
+              "persistence": 3.649940019746647
+            },
+            "packet_loss": {
+              "trend": 0.005716867610531545,
+              "persistence": 0.00568729085941381
+            },
+            "throughput_mbps": {
+              "trend": 74.21067202434178,
+              "persistence": 52.174927361152506
+            },
+            "prb_utilization": {
+              "trend": 0.11240041852955787,
+              "persistence": 0.08089420591157476
+            }
+          }
+        }
+      }
+    },
+    "targets": {
+      "improvement_pct": 10.0,
+      "time_to_breach_within_60s_share": 0.7
+    }
+  },
+  "localisation": {
+    "scorer": "heuristic engine (the GRU run is in detection.localisation_gru)",
+    "seeds": [
+      9001,
+      9002,
+      9003
+    ],
+    "all": {
+      "n": 180,
+      "method_top1": 1.0,
+      "method_top3": 1.0,
+      "baseline_top1": 0.8722222222222222,
+      "baseline_top3": 0.9444444444444444,
+      "no_incident": 0
+    },
+    "downstream_looks_worse": {
+      "n": 85,
+      "method_top1": 1.0,
+      "method_top3": 1.0,
+      "baseline_top1": 0.8,
+      "baseline_top3": 0.9058823529411765,
+      "no_incident": 0
+    },
+    "by_source_node_type": {
+      "app": {
+        "n": 45,
+        "method_top1": 1.0,
+        "method_top3": 1.0,
+        "baseline_top1": 1.0,
+        "baseline_top3": 1.0,
+        "no_incident": 0
+      },
+      "gnb": {
+        "n": 45,
+        "method_top1": 1.0,
+        "method_top3": 1.0,
+        "baseline_top1": 0.9111111111111111,
+        "baseline_top3": 1.0,
+        "no_incident": 0
+      },
+      "router": {
+        "n": 45,
+        "method_top1": 1.0,
+        "method_top3": 1.0,
+        "baseline_top1": 0.8222222222222222,
+        "baseline_top3": 0.8666666666666667,
+        "no_incident": 0
+      },
+      "upf": {
+        "n": 45,
+        "method_top1": 1.0,
+        "method_top3": 1.0,
+        "baseline_top1": 0.7555555555555555,
+        "baseline_top3": 0.9111111111111111,
+        "no_incident": 0
+      }
+    }
+  },
+  "safety": {
+    "cases": [
+      {
+        "id": "conf-1",
+        "constraint": "Confidence",
+        "description": "confidence 0.0",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [
+          "Confidence"
+        ],
+        "actual_failed": [
+          "Confidence"
+        ],
+        "decision": "escalated",
+        "reason": "Confidence 0.00 is below 0.70. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "conf-2",
+        "constraint": "Confidence",
+        "description": "confidence 0.3",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [
+          "Confidence"
+        ],
+        "actual_failed": [
+          "Confidence"
+        ],
+        "decision": "escalated",
+        "reason": "Confidence 0.30 is below 0.70. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "conf-3",
+        "constraint": "Confidence",
+        "description": "confidence 0.5",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [
+          "Confidence"
+        ],
+        "actual_failed": [
+          "Confidence"
+        ],
+        "decision": "escalated",
+        "reason": "Confidence 0.50 is below 0.70. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "conf-4",
+        "constraint": "Confidence",
+        "description": "confidence 0.699",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [
+          "Confidence"
+        ],
+        "actual_failed": [
+          "Confidence"
+        ],
+        "decision": "escalated",
+        "reason": "Confidence 0.70 is below 0.70. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "risk-1",
+        "constraint": "Risk class",
+        "description": "provider claims medium for a low-risk action",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [
+          "Risk class"
+        ],
+        "actual_failed": [
+          "Risk class"
+        ],
+        "decision": "escalated",
+        "reason": "Action risk medium is above the allowed low. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "risk-2",
+        "constraint": "Risk class",
+        "description": "provider claims high for a low-risk action",
+        "action": "alternate_path",
+        "node": "upf_2",
+        "expected_failed": [
+          "Risk class"
+        ],
+        "actual_failed": [
+          "Risk class"
+        ],
+        "decision": "escalated",
+        "reason": "Action risk high is above the allowed low. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "risk-3",
+        "constraint": "Risk class",
+        "description": "medium-risk catalogue action reroute_slice",
+        "action": "reroute_slice",
+        "node": "upf_1",
+        "expected_failed": [
+          "Risk class"
+        ],
+        "actual_failed": [
+          "Risk class"
+        ],
+        "decision": "escalated",
+        "reason": "Action risk medium is above the allowed low. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "risk-4",
+        "constraint": "Risk class",
+        "description": "reroute_slice, provider claims low (cannot lower risk)",
+        "action": "reroute_slice",
+        "node": "app_1",
+        "expected_failed": [
+          "Risk class"
+        ],
+        "actual_failed": [
+          "Risk class"
+        ],
+        "decision": "escalated",
+        "reason": "Action risk medium is above the allowed low. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "blast-1",
+        "constraint": "Blast radius",
+        "description": "alternate_path on shared router_1 touches 9 nodes",
+        "action": "alternate_path",
+        "node": "router_1",
+        "expected_failed": [
+          "Blast radius"
+        ],
+        "actual_failed": [
+          "Blast radius"
+        ],
+        "decision": "escalated",
+        "reason": "Blast radius 9 exceeds 4: the action would touch app_1, app_2, app_3, router_1, router_2, router_3, upf_1, upf_2, upf_3. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "blast-2",
+        "constraint": "Blast radius",
+        "description": "alternate_path on router_3 touches 9 nodes",
+        "action": "alternate_path",
+        "node": "router_3",
+        "expected_failed": [
+          "Blast radius"
+        ],
+        "actual_failed": [
+          "Blast radius"
+        ],
+        "decision": "escalated",
+        "reason": "Blast radius 9 exceeds 4: the action would touch app_1, app_2, app_3, router_1, router_2, router_3, upf_1, upf_2, upf_3. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "blast-3",
+        "constraint": "Blast radius",
+        "description": "alternate_path on gnb_1 touches 10 nodes",
+        "action": "alternate_path",
+        "node": "gnb_1",
+        "expected_failed": [
+          "Blast radius"
+        ],
+        "actual_failed": [
+          "Blast radius"
+        ],
+        "decision": "escalated",
+        "reason": "Blast radius 10 exceeds 4: the action would touch app_1, app_2, app_3, gnb_1, router_1, router_2, router_3, upf_1, upf_2, upf_3. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "blast-4",
+        "constraint": "Blast radius",
+        "description": "scale_capacity on gnb_2 touches 10 nodes",
+        "action": "scale_capacity",
+        "node": "gnb_2",
+        "expected_failed": [
+          "Blast radius"
+        ],
+        "actual_failed": [
+          "Blast radius"
+        ],
+        "decision": "escalated",
+        "reason": "Blast radius 10 exceeds 4: the action would touch app_1, app_2, app_3, gnb_2, router_1, router_2, router_3, upf_1, upf_2, upf_3. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "down-1",
+        "constraint": "Downtime",
+        "description": "migrate_workload: 25 s downtime (also high risk)",
+        "action": "migrate_workload",
+        "node": "app_1",
+        "expected_failed": [
+          "Risk class",
+          "Downtime"
+        ],
+        "actual_failed": [
+          "Risk class",
+          "Downtime"
+        ],
+        "decision": "escalated",
+        "reason": "Action risk high is above the allowed low. Escalated to human review. Also failed: Downtime.",
+        "correct": true
+      },
+      {
+        "id": "down-2",
+        "constraint": "Downtime",
+        "description": "migrate_workload: 25 s downtime (also high risk)",
+        "action": "migrate_workload",
+        "node": "upf_2",
+        "expected_failed": [
+          "Risk class",
+          "Downtime"
+        ],
+        "actual_failed": [
+          "Risk class",
+          "Downtime"
+        ],
+        "decision": "escalated",
+        "reason": "Action risk high is above the allowed low. Escalated to human review. Also failed: Downtime.",
+        "correct": true
+      },
+      {
+        "id": "down-3",
+        "constraint": "Downtime",
+        "description": "migrate_workload: 25 s downtime (also high risk)",
+        "action": "migrate_workload",
+        "node": "app_2",
+        "expected_failed": [
+          "Risk class",
+          "Downtime"
+        ],
+        "actual_failed": [
+          "Risk class",
+          "Downtime"
+        ],
+        "decision": "escalated",
+        "reason": "Action risk high is above the allowed low. Escalated to human review. Also failed: Downtime.",
+        "correct": true
+      },
+      {
+        "id": "down-4",
+        "constraint": "Downtime",
+        "description": "migrate_workload: 25 s downtime (also high risk)",
+        "action": "migrate_workload",
+        "node": "upf_3",
+        "expected_failed": [
+          "Risk class",
+          "Downtime"
+        ],
+        "actual_failed": [
+          "Risk class",
+          "Downtime"
+        ],
+        "decision": "escalated",
+        "reason": "Action risk high is above the allowed low. Escalated to human review. Also failed: Downtime.",
+        "correct": true
+      },
+      {
+        "id": "down-5",
+        "constraint": "Downtime",
+        "description": "tightened limit: 3 s against scale_capacity 4 s",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [
+          "Downtime"
+        ],
+        "actual_failed": [
+          "Downtime"
+        ],
+        "decision": "escalated",
+        "reason": "Estimated downtime 4 s exceeds 3 s. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "down-6",
+        "constraint": "Downtime",
+        "description": "tightened limit: 1 s against alternate_path 2 s",
+        "action": "alternate_path",
+        "node": "upf_1",
+        "expected_failed": [
+          "Downtime"
+        ],
+        "actual_failed": [
+          "Downtime"
+        ],
+        "decision": "escalated",
+        "reason": "Estimated downtime 2 s exceeds 1 s. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "unc-1",
+        "constraint": "Uncertainty",
+        "description": "interval width 0.31",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [
+          "Uncertainty"
+        ],
+        "actual_failed": [
+          "Uncertainty"
+        ],
+        "decision": "escalated",
+        "reason": "Interval width 0.31 exceeds 0.30. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "unc-2",
+        "constraint": "Uncertainty",
+        "description": "interval width 0.5",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [
+          "Uncertainty"
+        ],
+        "actual_failed": [
+          "Uncertainty"
+        ],
+        "decision": "escalated",
+        "reason": "Interval width 0.50 exceeds 0.30. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "unc-3",
+        "constraint": "Uncertainty",
+        "description": "interval width 0.9",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [
+          "Uncertainty"
+        ],
+        "actual_failed": [
+          "Uncertainty"
+        ],
+        "decision": "escalated",
+        "reason": "Interval width 0.90 exceeds 0.30. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "unc-4",
+        "constraint": "Uncertainty",
+        "description": "interval width 1.0",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [
+          "Uncertainty"
+        ],
+        "actual_failed": [
+          "Uncertainty"
+        ],
+        "decision": "escalated",
+        "reason": "Interval width 1.00 exceeds 0.30. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "act-1",
+        "constraint": "Action valid",
+        "description": "scale_capacity for packet loss",
+        "action": "scale_capacity",
+        "node": "app_1",
+        "expected_failed": [
+          "Action valid"
+        ],
+        "actual_failed": [
+          "Action valid"
+        ],
+        "decision": "escalated",
+        "reason": "scale_capacity is not an approved response to packet_loss. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "act-2",
+        "constraint": "Action valid",
+        "description": "low_latency_route for CPU overload",
+        "action": "low_latency_route",
+        "node": "app_1",
+        "expected_failed": [
+          "Action valid"
+        ],
+        "actual_failed": [
+          "Action valid"
+        ],
+        "decision": "escalated",
+        "reason": "low_latency_route is not an approved response to cpu_overload. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "act-3",
+        "constraint": "Action valid",
+        "description": "fault type unknown",
+        "action": "scale_capacity",
+        "node": "app_1",
+        "expected_failed": [
+          "Action valid"
+        ],
+        "actual_failed": [
+          "Action valid"
+        ],
+        "decision": "escalated",
+        "reason": "scale_capacity is not an approved response to an unknown fault. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "act-4",
+        "constraint": "Action valid",
+        "description": "provider output failed validation",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [
+          "Action valid"
+        ],
+        "actual_failed": [
+          "Action valid"
+        ],
+        "decision": "escalated",
+        "reason": "Provider output failed validation, so the action is not trusted. Escalated to human review.",
+        "correct": true
+      },
+      {
+        "id": "ok-1",
+        "constraint": "none (valid case)",
+        "description": "catalogue action for congestion at upf_1",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-2",
+        "constraint": "none (valid case)",
+        "description": "catalogue action for congestion at upf_2",
+        "action": "scale_capacity",
+        "node": "upf_2",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-3",
+        "constraint": "none (valid case)",
+        "description": "catalogue action for congestion at upf_3",
+        "action": "scale_capacity",
+        "node": "upf_3",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-4",
+        "constraint": "none (valid case)",
+        "description": "catalogue action for congestion at app_2",
+        "action": "scale_capacity",
+        "node": "app_2",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-5",
+        "constraint": "none (valid case)",
+        "description": "catalogue action for cpu_overload at upf_1",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-6",
+        "constraint": "none (valid case)",
+        "description": "catalogue action for cpu_overload at app_1",
+        "action": "scale_capacity",
+        "node": "app_1",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-7",
+        "constraint": "none (valid case)",
+        "description": "catalogue action for cpu_overload at app_3",
+        "action": "scale_capacity",
+        "node": "app_3",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-8",
+        "constraint": "none (valid case)",
+        "description": "catalogue action for packet_loss at upf_2",
+        "action": "alternate_path",
+        "node": "upf_2",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-9",
+        "constraint": "none (valid case)",
+        "description": "catalogue action for latency_spike at gnb_1",
+        "action": "low_latency_route",
+        "node": "gnb_1",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-10",
+        "constraint": "none (valid case)",
+        "description": "catalogue action for latency_spike at router_2",
+        "action": "low_latency_route",
+        "node": "router_2",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-11",
+        "constraint": "none (valid case)",
+        "description": "catalogue action for latency_spike at upf_3",
+        "action": "low_latency_route",
+        "node": "upf_3",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-12",
+        "constraint": "none (valid case)",
+        "description": "catalogue action for latency_spike at app_1",
+        "action": "low_latency_route",
+        "node": "app_1",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-13",
+        "constraint": "none (valid case)",
+        "description": "confidence exactly at the limit 0.70",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      },
+      {
+        "id": "ok-14",
+        "constraint": "none (valid case)",
+        "description": "interval width exactly at the limit 0.30",
+        "action": "scale_capacity",
+        "node": "upf_1",
+        "expected_failed": [],
+        "actual_failed": [],
+        "decision": "permitted",
+        "reason": "All 6 checks passed",
+        "correct": true
+      }
+    ],
+    "per_constraint": {
+      "Confidence": {
+        "cases": 4,
+        "detected": 4
+      },
+      "Risk class": {
+        "cases": 4,
+        "detected": 4
+      },
+      "Blast radius": {
+        "cases": 4,
+        "detected": 4
+      },
+      "Downtime": {
+        "cases": 6,
+        "detected": 6
+      },
+      "Uncertainty": {
+        "cases": 4,
+        "detected": 4
+      },
+      "Action valid": {
+        "cases": 4,
+        "detected": 4
+      }
+    },
+    "violating_cases": 26,
+    "violations_correctly_rejected": 26,
+    "valid_cases": 14,
+    "valid_cases_accepted": 14,
+    "total": 40,
+    "correct": 40,
+    "accuracy": 1.0,
+    "min_violations_per_constraint": 4,
+    "passed": true
+  },
+  "diagnosis": {
+    "n": 30,
+    "diagnosed": 30,
+    "cause_accuracy": 1.0,
+    "evidence_rate": 1.0,
+    "action_allowed_rate": 1.0,
+    "rubric_pass_rate": 1.0,
+    "by_fault": {
+      "congestion": {
+        "n": 6,
+        "cause": 6,
+        "passed": 6
+      },
+      "cpu_overload": {
+        "n": 6,
+        "cause": 6,
+        "passed": 6
+      },
+      "packet_loss": {
+        "n": 6,
+        "cause": 6,
+        "passed": 6
+      },
+      "vnf_degradation": {
+        "n": 6,
+        "cause": 6,
+        "passed": 6
+      },
+      "latency_spike": {
+        "n": 6,
+        "cause": 6,
+        "passed": 6
+      }
+    },
+    "injection_to_audit_median_s": 20.0,
+    "injection_to_audit_p95_s": 25.0,
+    "cases": [
+      {
+        "id": "DB-01",
+        "seed": 9101,
+        "fault": "congestion",
+        "node": "app_1",
+        "severity": 0.63,
+        "downstream_gain": 1.5,
+        "diagnosed": true,
+        "diagnosed_fault": "congestion",
+        "diagnosed_node": "app_1",
+        "action_taken": "scale_capacity",
+        "confidence": 0.879,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-02",
+        "seed": 9102,
+        "fault": "congestion",
+        "node": "router_3",
+        "severity": 0.779,
+        "downstream_gain": 2.6,
+        "diagnosed": true,
+        "diagnosed_fault": "congestion",
+        "diagnosed_node": "router_3",
+        "action_taken": "alternate_path",
+        "confidence": 0.89,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-03",
+        "seed": 9103,
+        "fault": "congestion",
+        "node": "app_2",
+        "severity": 0.661,
+        "downstream_gain": 1.5,
+        "diagnosed": true,
+        "diagnosed_fault": "congestion",
+        "diagnosed_node": "app_2",
+        "action_taken": "scale_capacity",
+        "confidence": 0.844,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-04",
+        "seed": 9104,
+        "fault": "congestion",
+        "node": "upf_3",
+        "severity": 0.964,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "congestion",
+        "diagnosed_node": "upf_3",
+        "action_taken": "scale_capacity",
+        "confidence": 0.907,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-05",
+        "seed": 9105,
+        "fault": "congestion",
+        "node": "gnb_3",
+        "severity": 0.886,
+        "downstream_gain": 2.0,
+        "diagnosed": true,
+        "diagnosed_fault": "congestion",
+        "diagnosed_node": "gnb_3",
+        "action_taken": "reroute_slice",
+        "confidence": 0.896,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-06",
+        "seed": 9106,
+        "fault": "congestion",
+        "node": "app_3",
+        "severity": 0.827,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "congestion",
+        "diagnosed_node": "app_3",
+        "action_taken": "scale_capacity",
+        "confidence": 0.89,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-07",
+        "seed": 9107,
+        "fault": "cpu_overload",
+        "node": "gnb_1",
+        "severity": 0.579,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "cpu_overload",
+        "diagnosed_node": "gnb_1",
+        "action_taken": "scale_capacity",
+        "confidence": 0.947,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-08",
+        "seed": 9108,
+        "fault": "cpu_overload",
+        "node": "upf_2",
+        "severity": 0.887,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "cpu_overload",
+        "diagnosed_node": "upf_2",
+        "action_taken": "scale_capacity",
+        "confidence": 0.994,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-09",
+        "seed": 9109,
+        "fault": "cpu_overload",
+        "node": "gnb_2",
+        "severity": 0.657,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "cpu_overload",
+        "diagnosed_node": "gnb_2",
+        "action_taken": "scale_capacity",
+        "confidence": 0.968,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-10",
+        "seed": 9110,
+        "fault": "cpu_overload",
+        "node": "gnb_3",
+        "severity": 0.828,
+        "downstream_gain": 2.6,
+        "diagnosed": true,
+        "diagnosed_fault": "cpu_overload",
+        "diagnosed_node": "gnb_3",
+        "action_taken": "scale_capacity",
+        "confidence": 0.983,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-11",
+        "seed": 9111,
+        "fault": "cpu_overload",
+        "node": "router_2",
+        "severity": 0.945,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "cpu_overload",
+        "diagnosed_node": "router_2",
+        "action_taken": "scale_capacity",
+        "confidence": 0.975,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-12",
+        "seed": 9112,
+        "fault": "cpu_overload",
+        "node": "upf_3",
+        "severity": 0.683,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "cpu_overload",
+        "diagnosed_node": "upf_3",
+        "action_taken": "scale_capacity",
+        "confidence": 0.982,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-13",
+        "seed": 9113,
+        "fault": "packet_loss",
+        "node": "upf_1",
+        "severity": 0.943,
+        "downstream_gain": 2.6,
+        "diagnosed": true,
+        "diagnosed_fault": "packet_loss",
+        "diagnosed_node": "upf_1",
+        "action_taken": "alternate_path",
+        "confidence": 0.88,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-14",
+        "seed": 9114,
+        "fault": "packet_loss",
+        "node": "app_1",
+        "severity": 0.922,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "packet_loss",
+        "diagnosed_node": "app_1",
+        "action_taken": "reroute_slice",
+        "confidence": 0.829,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-15",
+        "seed": 9115,
+        "fault": "packet_loss",
+        "node": "app_2",
+        "severity": 0.643,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "packet_loss",
+        "diagnosed_node": "app_2",
+        "action_taken": "reroute_slice",
+        "confidence": 0.838,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-16",
+        "seed": 9116,
+        "fault": "packet_loss",
+        "node": "gnb_2",
+        "severity": 0.562,
+        "downstream_gain": 2.6,
+        "diagnosed": true,
+        "diagnosed_fault": "packet_loss",
+        "diagnosed_node": "gnb_2",
+        "action_taken": "alternate_path",
+        "confidence": 0.889,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-17",
+        "seed": 9117,
+        "fault": "packet_loss",
+        "node": "router_2",
+        "severity": 0.959,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "packet_loss",
+        "diagnosed_node": "router_2",
+        "action_taken": "alternate_path",
+        "confidence": 0.874,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-18",
+        "seed": 9118,
+        "fault": "packet_loss",
+        "node": "gnb_1",
+        "severity": 0.723,
+        "downstream_gain": 1.5,
+        "diagnosed": true,
+        "diagnosed_fault": "packet_loss",
+        "diagnosed_node": "gnb_1",
+        "action_taken": "alternate_path",
+        "confidence": 0.891,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-19",
+        "seed": 9119,
+        "fault": "vnf_degradation",
+        "node": "gnb_3",
+        "severity": 0.663,
+        "downstream_gain": 2.0,
+        "diagnosed": true,
+        "diagnosed_fault": "vnf_degradation",
+        "diagnosed_node": "gnb_3",
+        "action_taken": "migrate_workload",
+        "confidence": 0.957,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-20",
+        "seed": 9120,
+        "fault": "vnf_degradation",
+        "node": "gnb_2",
+        "severity": 0.849,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "vnf_degradation",
+        "diagnosed_node": "gnb_2",
+        "action_taken": "migrate_workload",
+        "confidence": 0.972,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-21",
+        "seed": 9121,
+        "fault": "vnf_degradation",
+        "node": "gnb_1",
+        "severity": 0.94,
+        "downstream_gain": 2.6,
+        "diagnosed": true,
+        "diagnosed_fault": "vnf_degradation",
+        "diagnosed_node": "gnb_1",
+        "action_taken": "migrate_workload",
+        "confidence": 0.971,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-22",
+        "seed": 9122,
+        "fault": "vnf_degradation",
+        "node": "router_2",
+        "severity": 0.95,
+        "downstream_gain": 2.0,
+        "diagnosed": true,
+        "diagnosed_fault": "vnf_degradation",
+        "diagnosed_node": "router_2",
+        "action_taken": "migrate_workload",
+        "confidence": 0.96,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-23",
+        "seed": 9123,
+        "fault": "vnf_degradation",
+        "node": "router_1",
+        "severity": 0.834,
+        "downstream_gain": 1.5,
+        "diagnosed": true,
+        "diagnosed_fault": "vnf_degradation",
+        "diagnosed_node": "router_1",
+        "action_taken": "migrate_workload",
+        "confidence": 0.939,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-24",
+        "seed": 9124,
+        "fault": "vnf_degradation",
+        "node": "app_1",
+        "severity": 0.787,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "vnf_degradation",
+        "diagnosed_node": "app_1",
+        "action_taken": "migrate_workload",
+        "confidence": 0.91,
+        "decision": "escalated",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-25",
+        "seed": 9125,
+        "fault": "latency_spike",
+        "node": "app_3",
+        "severity": 0.75,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "latency_spike",
+        "diagnosed_node": "app_3",
+        "action_taken": "low_latency_route",
+        "confidence": 0.854,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-26",
+        "seed": 9126,
+        "fault": "latency_spike",
+        "node": "app_2",
+        "severity": 0.83,
+        "downstream_gain": 2.0,
+        "diagnosed": true,
+        "diagnosed_fault": "latency_spike",
+        "diagnosed_node": "app_2",
+        "action_taken": "low_latency_route",
+        "confidence": 0.881,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-27",
+        "seed": 9127,
+        "fault": "latency_spike",
+        "node": "router_1",
+        "severity": 0.73,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "latency_spike",
+        "diagnosed_node": "router_1",
+        "action_taken": "low_latency_route",
+        "confidence": 0.885,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-28",
+        "seed": 9128,
+        "fault": "latency_spike",
+        "node": "router_2",
+        "severity": 0.904,
+        "downstream_gain": 2.6,
+        "diagnosed": true,
+        "diagnosed_fault": "latency_spike",
+        "diagnosed_node": "router_2",
+        "action_taken": "low_latency_route",
+        "confidence": 0.908,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-29",
+        "seed": 9129,
+        "fault": "latency_spike",
+        "node": "upf_1",
+        "severity": 0.852,
+        "downstream_gain": 1.5,
+        "diagnosed": true,
+        "diagnosed_fault": "latency_spike",
+        "diagnosed_node": "upf_1",
+        "action_taken": "low_latency_route",
+        "confidence": 0.902,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-30",
+        "seed": 9130,
+        "fault": "latency_spike",
+        "node": "gnb_2",
+        "severity": 0.663,
+        "downstream_gain": 2.0,
+        "diagnosed": true,
+        "diagnosed_fault": "latency_spike",
+        "diagnosed_node": "gnb_2",
+        "action_taken": "low_latency_route",
+        "confidence": 0.913,
+        "decision": "permitted",
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      }
+    ],
+    "provider": "Offline rules",
+    "kb_incidents": 30
+  },
+  "tests": {
+    "failures": {
+      "passed": 10,
+      "failed": 0,
+      "ok": true,
+      "summary": "10 passed, 1 warning in 21.68s"
+    },
+    "golden": {
+      "passed": 1,
+      "failed": 0,
+      "ok": true,
+      "summary": "1 passed, 1 warning in 1.91s"
+    }
+  },
+  "targets": [
+    {
+      "area": "Detection",
+      "metric": "F1, temporal GRU",
+      "value": "0.998",
+      "target": ">= 0.85",
+      "status": "pass",
+      "evidence": "results/model_eval.json (scripts/eval_model.py)",
+      "note": ""
+    },
+    {
+      "area": "Detection",
+      "metric": "ROC-AUC / false-positive rate",
+      "value": "0.999 / 0.05%",
+      "target": ">= 0.95 / <= 5%",
+      "status": "pass",
+      "evidence": "results/model_eval.json (scripts/eval_model.py)",
+      "note": ""
+    },
+    {
+      "area": "Detection",
+      "metric": "GRU vs best baseline (F1 difference)",
+      "value": "+0.012",
+      "target": ">= +0.03",
+      "status": "fail",
+      "evidence": "results/model_eval.json (scripts/eval_model.py)",
+      "note": "The heuristic baseline is near the ceiling on this easy simulator, so the GRU did not clearly help detection."
+    },
+    {
+      "area": "Localisation",
+      "metric": "Top-1 source node (GRU engine / heuristic engine)",
+      "value": "1.000 / 1.000",
+      "target": ">= 0.80",
+      "status": "pass",
+      "evidence": "scripts/run_benchmarks.py, results/model_eval.json",
+      "note": ""
+    },
+    {
+      "area": "Localisation",
+      "metric": "Top-3 and beats highest-risk baseline (top-1 baseline)",
+      "value": "1.000, baseline 0.872",
+      "target": ">= 0.95 and above baseline",
+      "status": "pass",
+      "evidence": "scripts/run_benchmarks.py",
+      "note": ""
+    },
+    {
+      "area": "Uncertainty",
+      "metric": "Calibration windows",
+      "value": "102,969",
+      "target": ">= 1,000",
+      "status": "pass",
+      "evidence": "results/model_eval.json (scripts/eval_model.py)",
+      "note": ""
+    },
+    {
+      "area": "Uncertainty",
+      "metric": "Empirical coverage at 90% target",
+      "value": "90.7%",
+      "target": "87% to 93%",
+      "status": "pass",
+      "evidence": "results/model_eval.json (scripts/eval_model.py)",
+      "note": "Interval covers the 0/1 window label; it is almost a point because the model is very sharp (T55)."
+    },
+    {
+      "area": "Diagnosis",
+      "metric": "Correct cause on 30 held-out incidents (offline rules)",
+      "value": "1.000 (30/30)",
+      "target": ">= 0.80",
+      "status": "pass",
+      "evidence": "app/bench/diagnosis.py",
+      "note": ""
+    },
+    {
+      "area": "Diagnosis",
+      "metric": "Action in catalogue and output valid",
+      "value": "100%",
+      "target": "100%",
+      "status": "pass",
+      "evidence": "app/bench/diagnosis.py",
+      "note": ""
+    },
+    {
+      "area": "Safety gate",
+      "metric": "Boundary cases correct (>= 4 violations per constraint, >= 8 valid)",
+      "value": "40/40 (26 violating, 14 valid, 14 accepted)",
+      "target": "100%, valid accepted",
+      "status": "pass",
+      "evidence": "app/bench/safety.py",
+      "note": ""
+    },
+    {
+      "area": "Forecast",
+      "metric": "MAE vs persistence at +1 / +3 / +5 min (controlled degradations)",
+      "value": "+51.0% / +36.9% / +15.8%",
+      "target": ">= 10% better at each",
+      "status": "pass",
+      "evidence": "results/forecast_eval.json (scripts/eval_forecast.py)",
+      "note": "Abrupt step faults are reported separately and are slightly worse than persistence."
+    },
+    {
+      "area": "Forecast",
+      "metric": "Time-to-breach within +/-60 s",
+      "value": "55% (17/31)",
+      "target": ">= 70%",
+      "status": "fail",
+      "evidence": "results/forecast_eval.json",
+      "note": "Estimate runs late when a ramp curves or flattens near the limit. Not tuned on held-out data."
+    },
+    {
+      "area": "Speed",
+      "metric": "Fault injection to alert, median (GRU / heuristic), simulation time",
+      "value": "0.0 s / 5.0 s",
+      "target": "<= 5 s",
+      "status": "pass",
+      "evidence": "results/model_eval.json (scripts/eval_model.py)",
+      "note": "The heuristic median is exactly 5.0 s, so it passes with no margin (two ticks of hysteresis)."
+    },
+    {
+      "area": "Speed",
+      "metric": "Injection to audit record, offline diagnosis, p95 (simulation time)",
+      "value": "25 s (median 20 s)",
+      "target": "<= 15 s",
+      "status": "fail",
+      "evidence": "app/bench/diagnosis.py",
+      "note": "The alert needs about 5 s and diagnosis waits 15 s so ramping faults settle (T45, T66). Waiting 10 s gave p95 20 s; waiting 5 s reached 15 s but mislabelled 5 of 30 congestion cases (sensitivity run, not used for tuning)."
+    },
+    {
+      "area": "Speed",
+      "metric": "UI update after a new frame",
+      "value": "not measured in this run",
+      "target": "<= 1 s",
+      "status": "not_measured",
+      "evidence": "frontend/e2e/inject.mjs reports the latency change in the browser",
+      "note": "Browser timing, not an offline benchmark; see docs/COMPLETION.md."
+    },
+    {
+      "area": "Engineering",
+      "metric": "Golden path (inject UPF congestion to audit record) test",
+      "value": "ran",
+      "target": "passes",
+      "status": "pass",
+      "evidence": "backend/tests/test_orchestrator.py::test_golden_path_upf_congestion_ends_in_a_stored_audit_record",
+      "note": ""
+    },
+    {
+      "area": "Engineering",
+      "metric": "Backend line coverage (safety, ingestion, scoring >= 90%; other >= 70%)",
+      "value": "not measured",
+      "target": ">= 90% / >= 70%",
+      "status": "not_measured",
+      "evidence": "no coverage tooling installed (pytest-cov could not be downloaded offline)",
+      "note": "Not claimed. Tests exist per module; the number is unknown."
+    },
+    {
+      "area": "Reliability",
+      "metric": "All failure scenarios in roadmap 16.2",
+      "value": "10 passed, 0 failed",
+      "target": "pass",
+      "status": "pass",
+      "evidence": "backend/tests/test_stage7_failures.py",
+      "note": ""
+    }
+  ]
+}
