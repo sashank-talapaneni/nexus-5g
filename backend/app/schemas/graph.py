@@ -10,6 +10,7 @@ class GraphNeighbour(ApiModel):
     relationship: str  # e.g. "upstream", "downstream", "shared router fabric"
     hops: int = Field(ge=1)
     risk: float | None = Field(default=None, ge=0, le=1)
+    path: list[NodeIdStr] = Field(default_factory=list)  # dependency path from the centre node
 
 
 class MetricRelationship(ApiModel):

@@ -4,8 +4,11 @@ from typing import Literal
 
 from pydantic import Field
 
+from .alert import Alert
 from .common import ApiModel, UtcDatetime
 from .enums import DataSource
+from .incident import Incident
+from .prediction import Prediction
 from .simulation import GroundTruth
 from .telemetry import TelemetryFrame
 
@@ -18,6 +21,15 @@ class SimInfo(ApiModel):
     tick: int
 
 
+class EngineInfo(ApiModel):
+    """Detection status, so the UI can say 'warming up' instead of showing an invented score."""
+
+    warming_up: bool
+    scored_nodes: int
+    total_nodes: int
+    mechanism: str
+
+
 class StateResponse(ApiModel):
     server_time: UtcDatetime
     source: DataSource
@@ -28,6 +40,8 @@ class StateResponse(ApiModel):
     frames: list[TelemetryFrame]
     active_faults: list[GroundTruth] = Field(default_factory=list)
     sim: SimInfo | None = None  # only in simulation mode
+    predictions: list[Prediction] = Field(default_factory=list)  # latest per scored node
+    engine: EngineInfo | None = None
 
 
 class TelemetryResponse(ApiModel):
@@ -57,3 +71,32 @@ class EventMessage(ApiModel):
     timestamp: UtcDatetime
     ground_truth: GroundTruth | None = None
     cleared: int | None = None
+
+
+class PredictionsMessage(ApiModel):
+    type: Literal["predictions"] = "predictions"
+    seq: int
+    timestamp: UtcDatetime
+    predictions: list[Prediction]
+    scored_nodes: int
+    total_nodes: int
+
+
+class AlertMessage(ApiModel):
+    type: Literal["alert"] = "alert"
+    event: Literal["raised", "upgraded", "cleared"]
+    alert: Alert
+
+
+class IncidentMessage(ApiModel):
+    type: Literal["incident"] = "incident"
+    event: Literal["opened", "updated", "resolved"]
+    incident: Incident
+
+
+class AlertsResponse(ApiModel):
+    alerts: list[Alert]
+
+
+class IncidentsResponse(ApiModel):
+    incidents: list[Incident]

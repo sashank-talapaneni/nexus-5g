@@ -14,6 +14,7 @@ def settings(tmp_path: Path) -> Settings:
         _env_file=None,
         database_url=f"sqlite:///{(tmp_path / 'test.sqlite').as_posix()}",
         collector_enabled=False,
+        preroll_ticks=0,
     )
 
 

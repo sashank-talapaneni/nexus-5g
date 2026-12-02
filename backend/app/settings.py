@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     scenarios_dir: Path = REPO_ROOT / "scenarios"
     collector_enabled: bool = True
     collector_interval_s: float = 5.0  # simulated seconds between frames (T30)
+    preroll_ticks: int = 36  # quiet simulated history generated at start so scoring is warm
     collector_speed: float = 1.0  # wall-clock speed multiplier; tests never really sleep
     frontend_origins: list[str] = ["http://127.0.0.1:5173", "http://localhost:5173"]
     log_level: str = "INFO"

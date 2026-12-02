@@ -16,6 +16,7 @@ from pydantic import TypeAdapter  # noqa: E402
 from app import schemas  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.schemas import api as _api  # noqa: E402,F401
+from app.schemas import detect as _detect  # noqa: E402,F401
 
 app = create_app(runtime=False)
 
@@ -35,6 +36,13 @@ CONTRACT_MODELS = [
     schemas.api.HelloMessage,
     schemas.api.FramesMessage,
     schemas.api.EventMessage,
+    schemas.api.PredictionsMessage,
+    schemas.api.AlertMessage,
+    schemas.api.IncidentMessage,
+    schemas.detect.RankedCandidate,
+    schemas.detect.Localisation,
+    schemas.detect.NodeDetail,
+    schemas.detect.Neighbourhood,
     schemas.simulation.GroundTruth,
 ]
 

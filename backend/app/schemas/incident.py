@@ -3,6 +3,7 @@ from pydantic import Field
 from .alert import Alert
 from .audit import AuditEvent
 from .common import ApiModel, IncidentIdStr, NodeIdStr, UtcDatetime
+from .detect import Localisation
 from .diagnosis import Diagnosis
 from .enums import DataSource, FaultType, IncidentStatus, RiskClass
 from .graph import GraphContext
@@ -24,6 +25,8 @@ class Incident(ApiModel):
     alerts: list[Alert] = Field(default_factory=list)
     prediction: Prediction | None = None
     graph_context: GraphContext | None = None
+    localisation: Localisation | None = None  # ranked sources, separate from the detected node
+    peak_score: float | None = None
     diagnosis: Diagnosis | None = None
     safety_result: SafetyResult | None = None
     simulation: ActionSimulation | None = None

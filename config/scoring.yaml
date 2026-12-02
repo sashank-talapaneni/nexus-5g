@@ -1,0 +1,75 @@
+# Heuristic scorer, threshold baseline, alerts and localisation weights (T39-T42).
+# Units follow T5: cpu, memory, packet_loss, prb_utilization are fractions 0-1.
+
+window:
+  length: 12
+  min_values_per_metric: 8      # a metric with fewer values in the window is skipped
+  min_scorable_metrics: 3       # fewer scorable metrics means "not scored"
+  max_gap_factor: 1.5           # a step further apart than 1.5 x interval counts as a gap
+
+baseline:
+  history_ticks: 60             # quiet samples kept per node
+  min_ticks: 20                 # warm-up before any score is produced
+  freeze_above: 0.25            # baseline stops learning while the node scores above this
+  rel_floor: 0.08               # std is never below this share of the baseline mean
+  abs_floor:                    # ... or this absolute amount
+    cpu: 0.01
+    memory: 0.01
+    latency_ms: 0.2
+    packet_loss: 0.002
+    throughput_mbps: 2.0
+    prb_utilization: 0.01
+
+heuristic:
+  recent_steps: 3               # deviation uses the mean of the last N steps
+  dead_zone: 2.5                # z-scores below this contribute nothing
+  saturation: 10.0              # z-score at which a metric is fully anomalous
+  trend_weight: 0.2             # share of a metric's score that comes from its trend
+  weights:                      # per-metric weight in the noisy-OR combination
+    cpu: 0.8
+    memory: 0.6
+    latency_ms: 0.9
+    packet_loss: 0.9
+    throughput_mbps: 0.7
+    prb_utilization: 0.7
+  bad_direction:                # +1 = higher is worse, -1 = lower is worse
+    cpu: 1
+    memory: 1
+    latency_ms: 1
+    packet_loss: 1
+    throughput_mbps: -1
+    prb_utilization: 1
+
+threshold_baseline:             # evaluation only: static limits on the latest frame
+  cpu: 0.85
+  memory: 0.85
+  prb_utilization: 0.85
+  packet_loss: 0.03
+  latency_slice_sla: true       # latency above the slice SLA in config/sla.yaml
+  throughput_floor_mbps: 0.0    # 0 disables the throughput rule
+
+alerts:
+  warning_score: 0.35
+  fault_score: 0.6
+  raise_ticks: 2
+  immediate_score: 0.7          # a high score raises at the first tick (speed target)
+  clear_score: 0.3
+  clear_ticks: 2
+  incident_join_hops: 2
+  risk_medium: 0.45
+  risk_high: 0.75
+
+localisation:
+  lookback_ticks: 40
+  anomalous_score: 0.3          # a node counts as anomalous at or above this score
+  onset_score: 0.3              # onset is the (interpolated) crossing of this score
+  max_hops: 3
+  onset_tau_ticks: 1.5          # onset advantage decays with this time constant
+  weights:
+    onset: 0.45
+    magnitude: 0.1
+    position: 0.2
+    local_resource: 0.25
+  resource_metrics: [cpu, memory, prb_utilization]
+  resource_dead_zone: 3.0
+  resource_saturation: 10.0

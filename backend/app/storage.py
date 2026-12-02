@@ -6,7 +6,16 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from .config_loader import Topology
-from .models import GroundTruthRow, IngestionRejectRow, TelemetryRow, TopologyRow
+from .models import (
+    AlertRow,
+    GroundTruthRow,
+    IncidentRow,
+    IngestionRejectRow,
+    TelemetryRow,
+    TopologyRow,
+)
+from .schemas.alert import Alert
+from .schemas.incident import Incident
 from .schemas.simulation import GroundTruth
 from .schemas.telemetry import TelemetryFrame
 
@@ -211,3 +220,85 @@ def list_rejects(session: Session, limit: int = 100) -> list[IngestionRejectRow]
             select(IngestionRejectRow).order_by(IngestionRejectRow.id.desc()).limit(limit)
         )
     )
+
+
+# ---- alerts and incidents (documents validated by the Pydantic schemas) --------------------
+def save_incident(session: Session, inc: Incident) -> None:
+    doc = inc.model_dump(mode="json")
+    row = session.get(IncidentRow, inc.id)
+    values = {
+        "status": inc.status.value,
+        "node_id": inc.node_id,
+        "source": inc.source.value,
+        "opened_at": to_db_time(inc.opened_at),
+        "closed_at": to_db_time(inc.closed_at) if inc.closed_at else None,
+        "document": doc,
+    }
+    if row is None:
+        session.add(IncidentRow(id=inc.id, **values))
+    else:
+        for k, v in values.items():
+            setattr(row, k, v)
+    session.flush()
+    for a in inc.alerts:
+        save_alert(session, a)
+    session.commit()
+
+
+def save_alert(session: Session, alert: Alert) -> None:
+    doc = alert.model_dump(mode="json")
+    row = session.get(AlertRow, alert.id)
+    values = {
+        "timestamp": to_db_time(alert.timestamp),
+        "node_id": alert.node_id,
+        "severity": alert.severity.value,
+        "score": alert.score,
+        "incident_id": alert.incident_id,
+        "document": doc,
+    }
+    if row is None:
+        session.add(AlertRow(id=alert.id, **values))
+    else:
+        for k, v in values.items():
+            setattr(row, k, v)
+
+
+def list_incidents(
+    session: Session, *, status: str | None = None, node: str | None = None, limit: int = 100
+) -> list[Incident]:
+    stmt = select(IncidentRow).order_by(IncidentRow.id.desc())
+    if status:
+        stmt = stmt.where(IncidentRow.status == status)
+    if node:
+        stmt = stmt.where(IncidentRow.node_id == node)
+    return [Incident.model_validate(r.document) for r in session.scalars(stmt.limit(limit))]
+
+
+def get_incident(session: Session, incident_id: str) -> Incident | None:
+    row = session.get(IncidentRow, incident_id)
+    return Incident.model_validate(row.document) if row else None
+
+
+def list_alerts(session: Session, *, limit: int = 100, node: str | None = None) -> list[Alert]:
+    stmt = select(AlertRow).order_by(AlertRow.timestamp.desc(), AlertRow.id.desc())
+    if node:
+        stmt = stmt.where(AlertRow.node_id == node)
+    return [Alert.model_validate(r.document) for r in session.scalars(stmt.limit(limit))]
+
+
+def max_numbers(session: Session) -> tuple[int, int]:
+    """Highest numeric part of stored alert ids (ALT-00007) and incident ids (INC-003)."""
+    alert_ids = list(session.scalars(select(AlertRow.id)))
+    incident_ids = list(session.scalars(select(IncidentRow.id)))
+
+    def top(ids: list[str]) -> int:
+        nums = [int(i.split("-")[1]) for i in ids if "-" in i and i.split("-")[1].isdigit()]
+        return max(nums, default=0)
+
+    return top(alert_ids), top(incident_ids)
+
+
+def live_incidents(session: Session) -> list[Incident]:
+    terminal = ("resolved", "closed")
+    rows = session.scalars(select(IncidentRow).where(IncidentRow.status.notin_(terminal)))
+    return [Incident.model_validate(r.document) for r in rows]

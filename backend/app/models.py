@@ -115,3 +115,25 @@ class IngestionRejectRow(Base):
     node_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     reason: Mapped[str] = mapped_column(String(512))
     raw: Mapped[dict] = mapped_column(JSON)
+
+
+class GraphNodeRow(Base):
+    """Property graph node (topology store, Stage 2)."""
+
+    __tablename__ = "graph_nodes"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    node_type: Mapped[str] = mapped_column(String(16))
+    slice_id: Mapped[str] = mapped_column(String(32))
+    props: Mapped[dict] = mapped_column(JSON)
+
+
+class GraphEdgeRow(Base):
+    __tablename__ = "graph_edges"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source: Mapped[str] = mapped_column(ForeignKey("graph_nodes.id"), index=True)
+    target: Mapped[str] = mapped_column(ForeignKey("graph_nodes.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    directed: Mapped[bool] = mapped_column(Boolean)  # false for symmetric router fabric links
+    props: Mapped[dict] = mapped_column(JSON)

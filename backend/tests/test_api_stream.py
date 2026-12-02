@@ -133,19 +133,27 @@ def test_non_simulation_source_refuses_injection(tmp_path: Path) -> None:
 
 
 # ---- WebSocket --------------------------------------------------------------------------
+def recv(ws, skip=("predictions",)):
+    """Next message, ignoring the per-tick predictions message (Stage 2)."""
+    while True:
+        msg = ws.receive_json()
+        if msg.get("type") not in skip:
+            return msg
+
+
 def test_ws_hello_then_frames_and_events_are_broadcast(client: TestClient) -> None:
     with client.websocket_connect("/ws") as ws:
         hello = ws.receive_json()
         assert hello["type"] == "hello" and hello["source"] == "simulation"
         step(client)
-        msg = ws.receive_json()
+        msg = recv(ws)
         assert msg["type"] == "frames" and msg["seq"] == 1 and len(msg["frames"]) == 12
         client.post("/api/sim/inject", json={"fault_type": "latency_spike", "node_id": "router_1"})
-        ev = ws.receive_json()
+        ev = recv(ws)
         assert ev["type"] == "event" and ev["event"] == "fault_injected"
         assert ev["ground_truth"]["node_id"] == "router_1"
         client.post("/api/sim/clear")
-        assert ws.receive_json()["event"] == "faults_cleared"
+        assert recv(ws)["event"] == "faults_cleared"
         ws.send_text("ping")
         assert ws.receive_json() == {"type": "pong"}
 
@@ -154,14 +162,14 @@ def test_ws_broadcasts_to_every_client(client: TestClient) -> None:
     with client.websocket_connect("/ws") as a, client.websocket_connect("/ws") as b:
         a.receive_json(), b.receive_json()
         step(client)
-        assert a.receive_json()["seq"] == b.receive_json()["seq"] == 1
+        assert recv(a)["seq"] == recv(b)["seq"] == 1
 
 
 def test_reconnect_recovers_missed_frames_over_http(client: TestClient) -> None:
     with client.websocket_connect("/ws") as ws:
         ws.receive_json()
         step(client, 2)
-        last = [ws.receive_json() for _ in range(2)][-1]
+        last = [recv(ws) for _ in range(2)][-1]
     # client is now disconnected; the stream keeps going
     step(client, 3)
     with client.websocket_connect("/ws") as ws2:

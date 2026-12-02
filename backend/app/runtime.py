@@ -13,16 +13,24 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from . import storage
-from .config_loader import load_topology
+from .config_loader import load_scoring, load_topology
 from .db import make_engine
+from .detect.engine import DetectionEngine, TickResult
 from .ingest import IngestionService, SimulationAdapter
-from .schemas.api import EventMessage, FramesMessage
+from .schemas.api import (
+    AlertMessage,
+    EventMessage,
+    FramesMessage,
+    IncidentMessage,
+    PredictionsMessage,
+)
 from .schemas.common import utcnow
-from .schemas.enums import DataSource, SourceHealth
+from .schemas.enums import DataSource, IncidentStatus, SourceHealth
 from .schemas.simulation import GroundTruth, InjectRequest
 from .schemas.source import SourceStatus
 from .settings import REPO_ROOT, Settings
 from .sim import Simulator
+from .topology.graph import DependencyGraph, PropertyGraph
 from .ws import Hub
 
 log = logging.getLogger("nexus.runtime")
@@ -66,12 +74,32 @@ class Runtime:
         self.speed = settings.collector_speed
         self.interval_s = settings.collector_interval_s
 
+        self.scoring = load_scoring(settings.config_dir)
+        self.graph = DependencyGraph(self.topology)
         with self.session_factory() as s:
             storage.save_topology(s, self.topology, utcnow())
+            PropertyGraph(s).load(self.topology)
             stored_latest = storage.latest_timestamp(s, self.source.value)
-        start = _floor(utcnow(), self.interval_s)
-        if stored_latest is not None and stored_latest >= start:
+            alert_n, incident_n = storage.max_numbers(s)
+        self.engine = DetectionEngine(
+            self.graph,
+            self.scoring,
+            source=self.source,
+            interval_s=self.interval_s,
+            start_alert_id=alert_n + 1,
+            start_incident_number=incident_n + 1,
+        )
+        now_floor = _floor(utcnow(), self.interval_s)
+        start = now_floor
+        self.preroll = 0
+        if stored_latest is not None and stored_latest >= now_floor:
             start = stored_latest + timedelta(seconds=self.interval_s)
+        elif self.source == DataSource.SIMULATION and settings.preroll_ticks > 0:
+            # quiet simulated history just before "now", so scores exist from the first second
+            start = now_floor - timedelta(seconds=settings.preroll_ticks * self.interval_s)
+            if stored_latest is not None and start <= stored_latest:
+                start = stored_latest + timedelta(seconds=self.interval_s)
+            self.preroll = max(0, round((now_floor - start).total_seconds() / self.interval_s))
 
         self.simulator: Simulator | None = None
         self.adapter: SimulationAdapter | None = None
@@ -86,6 +114,72 @@ class Runtime:
         from .collector import Collector  # noqa: PLC0415  (avoids an import cycle)
 
         self.collector = Collector(self)
+        self._bootstrap_detection()
+
+    # ---- detection ----------------------------------------------------------------------------
+    def _bootstrap_detection(self) -> None:
+        """Warm the engine from stored frames and quiet pre-roll, then forget any alerts it raised.
+
+        Alerts and incidents from before this run are not re-created; leftovers from a previous
+        run are resolved (T41).
+        """
+        with self.session_factory() as s:
+            frames = storage.recent_ticks(s, self.source.value, 80)
+        by_ts: dict[datetime, list] = {}
+        for f in frames:
+            by_ts.setdefault(f.timestamp, []).append(f)
+        for ts in sorted(by_ts):
+            self.engine.process_tick(by_ts[ts])
+        self.engine.finish_bootstrap()
+        if self.simulator is not None:
+            for _ in range(self.preroll):
+                result = self.collector._poll_and_ingest()
+                if result.accepted:
+                    self.engine.process_tick(result.accepted)
+                    self.latest_timestamp = result.accepted[0].timestamp
+        self.engine.reset_alerting()
+        with self.session_factory() as s:
+            leftovers = storage.live_incidents(s)
+            now = utcnow()
+            for inc in leftovers:
+                for a in inc.alerts:
+                    if a.active:
+                        a.active = False
+                        a.cleared_at = now
+                inc.status = IncidentStatus.RESOLVED
+                inc.closed_at = inc.closed_at or now
+                storage.save_incident(s, inc)
+
+    def persist_detection(self, result: TickResult) -> None:
+        with self.session_factory() as s:
+            for inc in result.live_incidents:
+                storage.save_incident(s, inc)
+            for ev in result.incident_events:
+                storage.save_incident(s, ev.incident)
+
+    async def detect(self, frames: list) -> TickResult:
+        """Score a tick, persist alerts and incidents, and broadcast what changed."""
+        result = await asyncio.to_thread(self._detect_sync, frames)
+        await self.hub.broadcast(
+            PredictionsMessage(
+                seq=self.seq,
+                timestamp=result.timestamp,
+                predictions=list(result.predictions.values()),
+                scored_nodes=result.scored_nodes,
+                total_nodes=result.total_nodes,
+            )
+        )
+        for ev in result.alert_events:
+            await self.hub.broadcast(AlertMessage(event=ev.kind, alert=ev.alert))
+        for iev in result.incident_events:
+            await self.hub.broadcast(IncidentMessage(event=iev.kind, incident=iev.incident))
+        return result
+
+    def _detect_sync(self, frames: list) -> TickResult:
+        with self.lock:
+            result = self.engine.process_tick(frames)
+        self.persist_detection(result)
+        return result
 
     # ---- simulation control (sync; callers use asyncio.to_thread) ---------------------------
     def require_simulation(self) -> Simulator:

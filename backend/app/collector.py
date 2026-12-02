@@ -40,6 +40,7 @@ class Collector:
         if result.accepted:
             self.rt.last_tick_wall = time.monotonic()
             await self.rt.publish(result.accepted)
+            await self.rt.detect(result.accepted)
         return result
 
     async def _run(self) -> None:

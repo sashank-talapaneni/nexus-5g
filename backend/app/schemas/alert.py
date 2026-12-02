@@ -13,3 +13,6 @@ class Alert(ApiModel):
     source: DataSource
     message: str
     incident_id: IncidentIdStr | None = None
+    active: bool = True  # false once the hysteresis clear condition has been met
+    cleared_at: UtcDatetime | None = None
+    peak_score: float | None = None

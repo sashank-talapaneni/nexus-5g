@@ -69,6 +69,8 @@ class CalibrationStatus(StrEnum):
 
 class IncidentStatus(StrEnum):
     OPEN = "open"
+    DIAGNOSING = "diagnosing"  # Stage 2 lifecycle (T41)
+    RESOLVED = "resolved"
     DIAGNOSED = "diagnosed"
     SIMULATED = "simulated"
     ESCALATED = "escalated"

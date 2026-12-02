@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Alerts */
+        get: operations["list_alerts_api_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -13,6 +30,57 @@ export interface paths {
         };
         /** Health */
         get: operations["health_api_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Incidents */
+        get: operations["list_incidents_api_incidents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Incident */
+        get: operations["get_incident_api_incidents__incident_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/nodes/{node_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Node */
+        get: operations["get_node_api_nodes__node_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -146,6 +214,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/topology/neighbourhood": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Neighbourhood */
+        get: operations["get_neighbourhood_api_topology_neighbourhood_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -192,6 +277,16 @@ export interface components {
         };
         /** Alert */
         Alert: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /**
+             * Cleared At
+             * @default null
+             */
+            cleared_at: string | null;
             /** Id */
             id: string;
             /**
@@ -204,6 +299,11 @@ export interface components {
             message: string;
             /** Node Id */
             node_id: string;
+            /**
+             * Peak Score
+             * @default null
+             */
+            peak_score: number | null;
             /** Score */
             score: number;
             severity: components["schemas"]["AlertSeverity"];
@@ -216,11 +316,31 @@ export interface components {
              */
             timestamp: string;
         };
+        /** AlertMessage */
+        AlertMessage: {
+            alert: components["schemas"]["Alert"];
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "raised" | "upgraded" | "cleared";
+            /**
+             * Type
+             * @default alert
+             * @constant
+             */
+            type: "alert";
+        };
         /**
          * AlertSeverity
          * @enum {string}
          */
         AlertSeverity: "warning" | "fault";
+        /** AlertsResponse */
+        AlertsResponse: {
+            /** Alerts */
+            alerts: components["schemas"]["Alert"][];
+        };
         /** AuditEvent */
         AuditEvent: {
             /** Actor */
@@ -272,6 +392,17 @@ export interface components {
          * @enum {string}
          */
         DataSource: "simulation" | "open5gs_live" | "open5gs_recorded" | "upload";
+        /** DependencyPath */
+        DependencyPath: {
+            /** Hops */
+            hops: number;
+            /** Kinds */
+            kinds: string[];
+            /** Nodes */
+            nodes: string[];
+            /** Target */
+            target: string;
+        };
         /** Diagnosis */
         Diagnosis: {
             /** Affected Node */
@@ -309,6 +440,20 @@ export interface components {
          * @enum {string}
          */
         DiagnosisProvider: "offline" | "llm";
+        /**
+         * EngineInfo
+         * @description Detection status, so the UI can say 'warming up' instead of showing an invented score.
+         */
+        EngineInfo: {
+            /** Mechanism */
+            mechanism: string;
+            /** Scored Nodes */
+            scored_nodes: number;
+            /** Total Nodes */
+            total_nodes: number;
+            /** Warming Up */
+            warming_up: boolean;
+        };
         /** EventMessage */
         EventMessage: {
             /**
@@ -433,6 +578,8 @@ export interface components {
             /** Node Id */
             node_id: string;
             node_type: components["schemas"]["NodeType"];
+            /** Path */
+            path?: string[];
             /** Relationship */
             relationship: string;
             /**
@@ -541,6 +688,8 @@ export interface components {
             graph_context: components["schemas"]["GraphContext"] | null;
             /** Id */
             id: string;
+            /** @default null */
+            localisation: components["schemas"]["Localisation"] | null;
             /** Node Id */
             node_id: string;
             /**
@@ -548,6 +697,11 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+            /**
+             * Peak Score
+             * @default null
+             */
+            peak_score: number | null;
             /** @default null */
             prediction: components["schemas"]["Prediction"] | null;
             /** @default null */
@@ -563,11 +717,31 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** IncidentMessage */
+        IncidentMessage: {
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "opened" | "updated" | "resolved";
+            incident: components["schemas"]["Incident"];
+            /**
+             * Type
+             * @default incident
+             * @constant
+             */
+            type: "incident";
+        };
         /**
          * IncidentStatus
          * @enum {string}
          */
-        IncidentStatus: "open" | "diagnosed" | "simulated" | "escalated" | "closed";
+        IncidentStatus: "open" | "diagnosing" | "resolved" | "diagnosed" | "simulated" | "escalated" | "closed";
+        /** IncidentsResponse */
+        IncidentsResponse: {
+            /** Incidents */
+            incidents: components["schemas"]["Incident"][];
+        };
         /** InjectRequest */
         InjectRequest: {
             /**
@@ -592,6 +766,25 @@ export interface components {
         /** InjectResponse */
         InjectResponse: {
             ground_truth: components["schemas"]["GroundTruth"];
+        };
+        /** Localisation */
+        Localisation: {
+            /** Anomalous Nodes */
+            anomalous_nodes?: string[];
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /** Detected Node */
+            detected_node: string;
+            /**
+             * Method
+             * @default onset+magnitude+position+local_resource
+             */
+            method: string;
+            /** Ranked */
+            ranked?: components["schemas"]["RankedCandidate"][];
         };
         /**
          * Mechanism
@@ -630,6 +823,73 @@ export interface components {
             /** Strength */
             strength: number;
         };
+        /** Neighbourhood */
+        Neighbourhood: {
+            /** Max Hops */
+            max_hops: number;
+            /** Neighbours */
+            neighbours: components["schemas"]["GraphNeighbour"][];
+            /** Node Id */
+            node_id: string;
+            /** Paths */
+            paths: components["schemas"]["DependencyPath"][];
+        };
+        /** NodeDetail */
+        NodeDetail: {
+            /**
+             * Active Incident Id
+             * @default null
+             */
+            active_incident_id: string | null;
+            /** Incidents */
+            incidents?: components["schemas"]["NodeIncidentRef"][];
+            /** @default null */
+            metrics: components["schemas"]["TelemetryMetrics"] | null;
+            /** Neighbours */
+            neighbours?: components["schemas"]["GraphNeighbour"][];
+            /** Node Id */
+            node_id: string;
+            node_type: components["schemas"]["NodeType"];
+            /** @default null */
+            prediction: components["schemas"]["Prediction"] | null;
+            /**
+             * Ranked Source In Incident
+             * @default false
+             */
+            ranked_source_in_incident: boolean;
+            /** @default null */
+            risk_class: components["schemas"]["RiskClass"] | null;
+            /** Slice Id */
+            slice_id: string;
+            /**
+             * Status Note
+             * @default null
+             */
+            status_note: string | null;
+            /**
+             * Timestamp
+             * @default null
+             */
+            timestamp: string | null;
+        };
+        /** NodeIncidentRef */
+        NodeIncidentRef: {
+            /**
+             * Closed At
+             * @default null
+             */
+            closed_at: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            status: components["schemas"]["IncidentStatus"];
+            /** Title */
+            title: string;
+        };
         /**
          * NodeType
          * @enum {string}
@@ -662,6 +922,55 @@ export interface components {
             timestamp: string;
             /** @default null */
             window: components["schemas"]["WindowInfo"] | null;
+        };
+        /** PredictionsMessage */
+        PredictionsMessage: {
+            /** Predictions */
+            predictions: components["schemas"]["Prediction"][];
+            /** Scored Nodes */
+            scored_nodes: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Total Nodes */
+            total_nodes: number;
+            /**
+             * Type
+             * @default predictions
+             * @constant
+             */
+            type: "predictions";
+        };
+        /** RankedCandidate */
+        RankedCandidate: {
+            /** Components */
+            components?: {
+                [key: string]: number;
+            };
+            /** Evidence */
+            evidence?: string[];
+            /** Node Id */
+            node_id: string;
+            /**
+             * Onset
+             * @default null
+             */
+            onset: string | null;
+            /**
+             * Onset Lag S
+             * @default null
+             */
+            onset_lag_s: number | null;
+            /** Peak Risk */
+            peak_risk: number;
+            /** Rank */
+            rank: number;
+            /** Score */
+            score: number;
         };
         /**
          * RiskClass
@@ -766,6 +1075,7 @@ export interface components {
         StateResponse: {
             /** Active Faults */
             active_faults?: components["schemas"]["GroundTruth"][];
+            engine?: components["schemas"]["EngineInfo"] | null;
             /**
              * Fallback Active
              * @default false
@@ -775,6 +1085,8 @@ export interface components {
             frames: components["schemas"]["TelemetryFrame"][];
             /** Latest Timestamp */
             latest_timestamp?: string | null;
+            /** Predictions */
+            predictions?: components["schemas"]["Prediction"][];
             /** Seq */
             seq: number;
             /**
@@ -916,6 +1228,38 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_alerts_api_alerts_get: {
+        parameters: {
+            query?: {
+                node?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_health_get: {
         parameters: {
             query?: never;
@@ -932,6 +1276,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    list_incidents_api_incidents_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["IncidentStatus"] | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_incident_api_incidents__incident_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_node_api_nodes__node_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1126,6 +1564,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Topology"];
+                };
+            };
+        };
+    };
+    get_neighbourhood_api_topology_neighbourhood_get: {
+        parameters: {
+            query: {
+                /** @description Node id such as upf_1 */
+                node: string;
+                hops?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Neighbourhood"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

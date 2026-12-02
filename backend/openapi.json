@@ -114,6 +114,24 @@
       "Alert": {
         "additionalProperties": false,
         "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "cleared_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cleared At"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -140,6 +158,18 @@
           "node_id": {
             "title": "Node Id",
             "type": "string"
+          },
+          "peak_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Peak Score"
           },
           "score": {
             "title": "Score",
@@ -175,6 +205,35 @@
         "title": "Alert",
         "type": "object"
       },
+      "AlertMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "alert": {
+            "$ref": "#/components/schemas/Alert"
+          },
+          "event": {
+            "enum": [
+              "raised",
+              "upgraded",
+              "cleared"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "type": {
+            "const": "alert",
+            "default": "alert",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event",
+          "alert"
+        ],
+        "title": "AlertMessage",
+        "type": "object"
+      },
       "AlertSeverity": {
         "enum": [
           "warning",
@@ -182,6 +241,23 @@
         ],
         "title": "AlertSeverity",
         "type": "string"
+      },
+      "AlertsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "title": "Alerts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "alerts"
+        ],
+        "title": "AlertsResponse",
+        "type": "object"
       },
       "AuditEvent": {
         "additionalProperties": false,
@@ -308,6 +384,41 @@
         "title": "DataSource",
         "type": "string"
       },
+      "DependencyPath": {
+        "additionalProperties": false,
+        "properties": {
+          "hops": {
+            "title": "Hops",
+            "type": "integer"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "nodes",
+          "kinds",
+          "hops"
+        ],
+        "title": "DependencyPath",
+        "type": "object"
+      },
       "Diagnosis": {
         "additionalProperties": false,
         "properties": {
@@ -394,6 +505,36 @@
         ],
         "title": "DiagnosisProvider",
         "type": "string"
+      },
+      "EngineInfo": {
+        "additionalProperties": false,
+        "description": "Detection status, so the UI can say 'warming up' instead of showing an invented score.",
+        "properties": {
+          "mechanism": {
+            "title": "Mechanism",
+            "type": "string"
+          },
+          "scored_nodes": {
+            "title": "Scored Nodes",
+            "type": "integer"
+          },
+          "total_nodes": {
+            "title": "Total Nodes",
+            "type": "integer"
+          },
+          "warming_up": {
+            "title": "Warming Up",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "warming_up",
+          "scored_nodes",
+          "total_nodes",
+          "mechanism"
+        ],
+        "title": "EngineInfo",
+        "type": "object"
       },
       "EventMessage": {
         "additionalProperties": false,
@@ -681,6 +822,13 @@
           "node_type": {
             "$ref": "#/components/schemas/NodeType"
           },
+          "path": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Path",
+            "type": "array"
+          },
           "relationship": {
             "title": "Relationship",
             "type": "string"
@@ -956,6 +1104,17 @@
             "title": "Id",
             "type": "string"
           },
+          "localisation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Localisation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "node_id": {
             "title": "Node Id",
             "type": "string"
@@ -964,6 +1123,18 @@
             "format": "date-time",
             "title": "Opened At",
             "type": "string"
+          },
+          "peak_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Peak Score"
           },
           "prediction": {
             "anyOf": [
@@ -1036,9 +1207,40 @@
         "title": "Incident",
         "type": "object"
       },
+      "IncidentMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "event": {
+            "enum": [
+              "opened",
+              "updated",
+              "resolved"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "incident": {
+            "$ref": "#/components/schemas/Incident"
+          },
+          "type": {
+            "const": "incident",
+            "default": "incident",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event",
+          "incident"
+        ],
+        "title": "IncidentMessage",
+        "type": "object"
+      },
       "IncidentStatus": {
         "enum": [
           "open",
+          "diagnosing",
+          "resolved",
           "diagnosed",
           "simulated",
           "escalated",
@@ -1046,6 +1248,23 @@
         ],
         "title": "IncidentStatus",
         "type": "string"
+      },
+      "IncidentsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "incidents": {
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            },
+            "title": "Incidents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "incidents"
+        ],
+        "title": "IncidentsResponse",
+        "type": "object"
       },
       "InjectRequest": {
         "additionalProperties": false,
@@ -1097,6 +1316,45 @@
           "ground_truth"
         ],
         "title": "InjectResponse",
+        "type": "object"
+      },
+      "Localisation": {
+        "additionalProperties": false,
+        "properties": {
+          "anomalous_nodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Anomalous Nodes",
+            "type": "array"
+          },
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "detected_node": {
+            "title": "Detected Node",
+            "type": "string"
+          },
+          "method": {
+            "default": "onset+magnitude+position+local_resource",
+            "title": "Method",
+            "type": "string"
+          },
+          "ranked": {
+            "items": {
+              "$ref": "#/components/schemas/RankedCandidate"
+            },
+            "title": "Ranked",
+            "type": "array"
+          }
+        },
+        "required": [
+          "detected_node",
+          "computed_at"
+        ],
+        "title": "Localisation",
         "type": "object"
       },
       "Mechanism": {
@@ -1174,6 +1432,195 @@
           "strength"
         ],
         "title": "MetricRelationship",
+        "type": "object"
+      },
+      "Neighbourhood": {
+        "additionalProperties": false,
+        "properties": {
+          "max_hops": {
+            "title": "Max Hops",
+            "type": "integer"
+          },
+          "neighbours": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNeighbour"
+            },
+            "title": "Neighbours",
+            "type": "array"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/DependencyPath"
+            },
+            "title": "Paths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "node_id",
+          "max_hops",
+          "neighbours",
+          "paths"
+        ],
+        "title": "Neighbourhood",
+        "type": "object"
+      },
+      "NodeDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "active_incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Active Incident Id"
+          },
+          "incidents": {
+            "items": {
+              "$ref": "#/components/schemas/NodeIncidentRef"
+            },
+            "title": "Incidents",
+            "type": "array"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TelemetryMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "neighbours": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNeighbour"
+            },
+            "title": "Neighbours",
+            "type": "array"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type": {
+            "$ref": "#/components/schemas/NodeType"
+          },
+          "prediction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Prediction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "ranked_source_in_incident": {
+            "default": false,
+            "title": "Ranked Source In Incident",
+            "type": "boolean"
+          },
+          "risk_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskClass"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "slice_id": {
+            "title": "Slice Id",
+            "type": "string"
+          },
+          "status_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Note"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "node_id",
+          "node_type",
+          "slice_id"
+        ],
+        "title": "NodeDetail",
+        "type": "object"
+      },
+      "NodeIncidentRef": {
+        "additionalProperties": false,
+        "properties": {
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Closed At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "title",
+          "opened_at"
+        ],
+        "title": "NodeIncidentRef",
         "type": "object"
       },
       "NodeType": {
@@ -1265,6 +1712,123 @@
           "mechanism"
         ],
         "title": "Prediction",
+        "type": "object"
+      },
+      "PredictionsMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "predictions": {
+            "items": {
+              "$ref": "#/components/schemas/Prediction"
+            },
+            "title": "Predictions",
+            "type": "array"
+          },
+          "scored_nodes": {
+            "title": "Scored Nodes",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "total_nodes": {
+            "title": "Total Nodes",
+            "type": "integer"
+          },
+          "type": {
+            "const": "predictions",
+            "default": "predictions",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "timestamp",
+          "predictions",
+          "scored_nodes",
+          "total_nodes"
+        ],
+        "title": "PredictionsMessage",
+        "type": "object"
+      },
+      "RankedCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Components",
+            "type": "object"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "onset": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Onset"
+          },
+          "onset_lag_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Onset Lag S"
+          },
+          "peak_risk": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Peak Risk",
+            "type": "number"
+          },
+          "rank": {
+            "minimum": 1,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rank",
+          "node_id",
+          "score",
+          "peak_risk"
+        ],
+        "title": "RankedCandidate",
         "type": "object"
       },
       "RiskClass": {
@@ -1548,6 +2112,16 @@
             "title": "Active Faults",
             "type": "array"
           },
+          "engine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngineInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "fallback_active": {
             "default": false,
             "title": "Fallback Active",
@@ -1571,6 +2145,13 @@
               }
             ],
             "title": "Latest Timestamp"
+          },
+          "predictions": {
+            "items": {
+              "$ref": "#/components/schemas/Prediction"
+            },
+            "title": "Predictions",
+            "type": "array"
           },
           "seq": {
             "title": "Seq",
@@ -1949,6 +2530,67 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/alerts": {
+      "get": {
+        "operationId": "list_alerts_api_alerts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "node",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Node"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Alerts",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "health_api_health_get",
@@ -1967,6 +2609,151 @@
         "summary": "Health",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/incidents": {
+      "get": {
+        "operationId": "list_incidents_api_incidents_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/IncidentStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Incidents",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/incidents/{incident_id}": {
+      "get": {
+        "operationId": "get_incident_api_incidents__incident_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Incident",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/nodes/{node_id}": {
+      "get": {
+        "operationId": "get_node_api_nodes__node_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Node",
+        "tags": [
+          "topology"
         ]
       }
     },
@@ -2288,6 +3075,62 @@
           }
         },
         "summary": "Get Topology",
+        "tags": [
+          "topology"
+        ]
+      }
+    },
+    "/api/topology/neighbourhood": {
+      "get": {
+        "operationId": "get_neighbourhood_api_topology_neighbourhood_get",
+        "parameters": [
+          {
+            "description": "Node id such as upf_1",
+            "in": "query",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "description": "Node id such as upf_1",
+              "title": "Node",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hops",
+            "required": false,
+            "schema": {
+              "default": 2,
+              "maximum": 4,
+              "minimum": 1,
+              "title": "Hops",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Neighbourhood"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Neighbourhood",
         "tags": [
           "topology"
         ]

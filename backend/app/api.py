@@ -6,9 +6,20 @@ from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSock
 
 from . import storage
 from .config_loader import Topology
+from .detect.alerts import risk_class
 from .runtime import SOURCE_LABELS, Runtime
-from .schemas.api import HelloMessage, SimInfo, StateResponse, TelemetryResponse
-from .schemas.common import NODE_ID_RE, utcnow
+from .schemas.api import (
+    AlertsResponse,
+    HelloMessage,
+    IncidentsResponse,
+    SimInfo,
+    StateResponse,
+    TelemetryResponse,
+)
+from .schemas.common import INCIDENT_ID_RE, NODE_ID_RE, utcnow
+from .schemas.detect import Neighbourhood, NodeDetail, NodeIncidentRef
+from .schemas.enums import IncidentStatus
+from .schemas.incident import Incident
 from .schemas.simulation import (
     ClearResponse,
     InjectRequest,
@@ -17,6 +28,7 @@ from .schemas.simulation import (
     StepResponse,
 )
 from .schemas.source import SourceStatus
+from .topology.graph import PropertyGraph
 
 router = APIRouter(prefix="/api")
 BOOTSTRAP_TICKS = 60
@@ -59,6 +71,8 @@ def get_state(request: Request, since: datetime | None = None) -> StateResponse:
         frames=frames,
         active_faults=rt.active_faults(),
         sim=sim,
+        predictions=list(dict(rt.engine.latest).values()),
+        engine=rt.engine.info(),
     )
 
 
@@ -87,6 +101,131 @@ def get_telemetry(
 @router.get("/topology", response_model=Topology, tags=["topology"])
 def get_topology(request: Request) -> Topology:
     return rt_of(request).topology
+
+
+def _merged_incidents(rt: Runtime, **filters) -> list[Incident]:
+    """Stored incidents, with the in-memory live copy replacing its stored version."""
+    with rt.session_factory() as s:
+        stored = storage.list_incidents(s, **filters)
+    live = {i.id: i for i in rt.engine.incidents.incidents.values()}
+    return [live.get(i.id, i) for i in stored]
+
+
+@router.get("/incidents", response_model=IncidentsResponse, tags=["incidents"])
+async def list_incidents(
+    request: Request,
+    status: IncidentStatus | None = None,
+    limit: int = Query(default=50, ge=1, le=200),
+) -> IncidentsResponse:
+    rt = rt_of(request)
+    return IncidentsResponse(
+        incidents=_merged_incidents(rt, status=status.value if status else None, limit=limit)
+    )
+
+
+@router.get("/incidents/{incident_id}", response_model=Incident, tags=["incidents"])
+async def get_incident(request: Request, incident_id: str) -> Incident:
+    if not INCIDENT_ID_RE.match(incident_id):
+        raise HTTPException(422, f"incident id {incident_id!r} must look like 'INC-001'")
+    rt = rt_of(request)
+    live = rt.engine.incidents.incidents.get(incident_id)
+    if live is not None:
+        return live
+    with rt.session_factory() as s:
+        inc = storage.get_incident(s, incident_id)
+    if inc is None:
+        raise HTTPException(404, f"No incident {incident_id}. Open the list at /api/incidents.")
+    return inc
+
+
+@router.get("/alerts", response_model=AlertsResponse, tags=["incidents"])
+async def list_alerts(
+    request: Request,
+    node: str | None = None,
+    limit: int = Query(default=50, ge=1, le=500),
+) -> AlertsResponse:
+    if node is not None and not NODE_ID_RE.match(node):
+        raise HTTPException(422, f"node {node!r} must look like 'upf_1'")
+    rt = rt_of(request)
+    with rt.session_factory() as s:
+        alerts = storage.list_alerts(s, limit=limit, node=node)
+    live = {a.id: a for a in rt.engine.alerts.active_alerts()}
+    return AlertsResponse(alerts=[live.get(a.id, a) for a in alerts])
+
+
+def _node_or_404(rt: Runtime, node_id: str):
+    if not NODE_ID_RE.match(node_id):
+        raise HTTPException(422, f"node {node_id!r} must look like 'upf_1'")
+    node = next((n for n in rt.topology.nodes if n.id == node_id), None)
+    if node is None:
+        raise HTTPException(404, f"Unknown node {node_id!r}; pick a node from /api/topology.")
+    return node
+
+
+@router.get("/nodes/{node_id}", response_model=NodeDetail, tags=["topology"])
+async def get_node(request: Request, node_id: str) -> NodeDetail:
+    rt = rt_of(request)
+    node = _node_or_404(rt, node_id)
+    eng = rt.engine
+    frame = eng.latest_frames.get(node_id)
+    pred = eng.latest.get(node_id)
+    live_inc = eng.incidents.live()
+    active = next(
+        (
+            i
+            for i in sorted(live_inc, key=lambda i: i.id, reverse=True)
+            if i.node_id == node_id
+            or any(a.node_id == node_id for a in i.alerts)
+            or (i.localisation and i.localisation.top == node_id)
+        ),
+        None,
+    )
+    history = []
+    for inc in _merged_incidents(rt, limit=200):
+        involved = (
+            inc.node_id == node_id
+            or any(a.node_id == node_id for a in inc.alerts)
+            or (inc.localisation is not None and inc.localisation.top == node_id)
+        )
+        if involved:
+            history.append(
+                NodeIncidentRef(
+                    id=inc.id,
+                    status=inc.status,
+                    title=inc.title,
+                    opened_at=inc.opened_at,
+                    closed_at=inc.closed_at,
+                )
+            )
+    return NodeDetail(
+        node_id=node_id,
+        node_type=node.type,
+        slice_id=node.slice_id,
+        timestamp=frame.timestamp if frame else None,
+        metrics=frame.metrics if frame else None,
+        prediction=pred,
+        risk_class=risk_class(pred.score, rt.scoring.alerts) if pred else None,
+        status_note=None if pred else (eng.node_note(node_id) or "No prediction yet"),
+        active_incident_id=active.id if active else None,
+        ranked_source_in_incident=bool(
+            active and active.localisation and active.localisation.top == node_id
+        ),
+        incidents=history,
+        neighbours=eng.neighbours(node_id, 2),
+    )
+
+
+@router.get("/topology/neighbourhood", response_model=Neighbourhood, tags=["topology"])
+async def get_neighbourhood(
+    request: Request,
+    node: str = Query(description="Node id such as upf_1"),
+    hops: int = Query(default=2, ge=1, le=4),
+) -> Neighbourhood:
+    rt = rt_of(request)
+    _node_or_404(rt, node)
+    risks = {n: p.score for n, p in dict(rt.engine.latest).items()}
+    with rt.session_factory() as s:
+        return PropertyGraph(s).neighbourhood(node, hops, risks)
 
 
 @router.get("/sources/status", response_model=list[SourceStatus], tags=["sources"])

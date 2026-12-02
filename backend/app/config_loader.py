@@ -75,6 +75,78 @@ class SlaConfig(ApiModel):
     slices: dict[str, SliceSla]
 
 
+class WindowConfig(ApiModel):
+    length: int = Field(ge=2)
+    min_values_per_metric: int = Field(ge=1)
+    min_scorable_metrics: int = Field(ge=1)
+    max_gap_factor: float = Field(gt=1)
+
+
+class BaselineConfig(ApiModel):
+    history_ticks: int = Field(ge=5)
+    min_ticks: int = Field(ge=3)
+    freeze_above: float = Field(ge=0, le=1)
+    rel_floor: float = Field(ge=0)
+    abs_floor: dict[str, float]
+
+
+class HeuristicConfig(ApiModel):
+    recent_steps: int = Field(ge=1)
+    dead_zone: float = Field(ge=0)
+    saturation: float = Field(gt=0)
+    trend_weight: float = Field(ge=0, le=1)
+    weights: dict[str, float]
+    bad_direction: dict[str, int]
+
+
+class ThresholdBaselineConfig(ApiModel):
+    cpu: float
+    memory: float
+    prb_utilization: float
+    packet_loss: float
+    latency_slice_sla: bool
+    throughput_floor_mbps: float
+
+
+class AlertConfig(ApiModel):
+    warning_score: float = Field(ge=0, le=1)
+    fault_score: float = Field(ge=0, le=1)
+    raise_ticks: int = Field(ge=1)
+    immediate_score: float = Field(ge=0, le=1)  # raise at once at or above this score
+    clear_score: float = Field(ge=0, le=1)
+    clear_ticks: int = Field(ge=1)
+    incident_join_hops: int = Field(ge=0)
+    risk_medium: float = Field(ge=0, le=1)
+    risk_high: float = Field(ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _order(self) -> Self:
+        if not self.clear_score < self.warning_score <= self.fault_score:
+            raise ValueError("need clear_score < warning_score <= fault_score (hysteresis)")
+        return self
+
+
+class LocalisationConfig(ApiModel):
+    lookback_ticks: int = Field(ge=3)
+    anomalous_score: float = Field(ge=0, le=1)
+    onset_score: float = Field(ge=0, le=1)
+    max_hops: int = Field(ge=1)
+    onset_tau_ticks: float = Field(gt=0)
+    weights: dict[str, float]
+    resource_metrics: list[str]
+    resource_dead_zone: float = Field(ge=0)
+    resource_saturation: float = Field(gt=0)
+
+
+class ScoringConfig(ApiModel):
+    window: WindowConfig
+    baseline: BaselineConfig
+    heuristic: HeuristicConfig
+    threshold_baseline: ThresholdBaselineConfig
+    alerts: AlertConfig
+    localisation: LocalisationConfig
+
+
 def _dir(config_dir: Path | None) -> Path:
     return config_dir or get_settings().config_dir
 
@@ -92,3 +164,8 @@ def load_safety(config_dir: Path | None = None) -> SafetyConfig:
 def load_sla(config_dir: Path | None = None) -> SlaConfig:
     path = _dir(config_dir) / "sla.yaml"
     return SlaConfig.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+def load_scoring(config_dir: Path | None = None) -> ScoringConfig:
+    path = _dir(config_dir) / "scoring.yaml"
+    return ScoringConfig.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
