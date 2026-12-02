@@ -7,7 +7,7 @@ import { DataState, type DataStatus } from "../components/DataState";
 import type { Overlay } from "../components/IsoTwin";
 import { Twin, useTwinView } from "../components/twin/Twin";
 import { useIncidentId, useSelectedNode } from "../components/Layout";
-import { Chip, DenseCard, GlassCard, MetricTile, Tabs, riskTone } from "../components/ui";
+import { CalibrationChip, Chip, DenseCard, GlassCard, MetricTile, Tabs, riskTone } from "../components/ui";
 import { STATUS_LABEL, hms, statusOf, topOf } from "../live/derive";
 import { latestTick, newestLiveIncident, useLive } from "../live/store";
 import { liveNodes, SLICE_NAME, TYPE_LABEL } from "../mocks/nodes";
@@ -71,7 +71,7 @@ function Detail({ detail, status, onRetry }: { detail: NodeDetail | undefined; s
               {detail.prediction ? (
                 <span className="row" style={{ gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
                   <Chip tone="vio" mono>{`${detail.prediction.mechanism} · ${detail.prediction.score.toFixed(2)}`}</Chip>
-                  <Chip tone="gray">Calibration unavailable</Chip>
+                  <CalibrationChip pred={detail.prediction} />
                 </span>
               ) : (
                 <Chip tone="gray">n/a</Chip>

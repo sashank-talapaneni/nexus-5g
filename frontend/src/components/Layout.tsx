@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { NavLink, Outlet, useLocation, useSearchParams } from "react-router-dom";
+import { NavLink, Outlet, useSearchParams } from "react-router-dom";
 import { elapsedBetween } from "../live/derive";
 import { latestTick, newestLiveIncident, useLive } from "../live/store";
 import { useLiveConnection } from "../live/useLive";
@@ -179,8 +179,6 @@ export function IncidentBar() {
 export function Layout() {
   useLiveConnection();
   useAutoSelectIncident();
-  const path = useLocation().pathname;
-  const liveRoute = ["/", "/topology", "/diagnosis", "/audit", "/intelligence"].includes(path);
   return (
     <div style={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
       <div className="blobs" aria-hidden="true">
@@ -194,11 +192,6 @@ export function Layout() {
       <div className="app-wrap" style={{ position: "relative", zIndex: 1, maxWidth: 1440, margin: "0 auto", padding: "22px 32px", display: "flex", flexDirection: "column", gap: 16 }}>
         <Header />
         <IncidentBar />
-        {!liveRoute && (
-          <div className="note" role="note" data-testid="sample-notice">
-            Sample values from the Stage 0 interface mock. Dashboard, Topology, Diagnosis and the audit history are connected to live simulation data; this page is not yet.
-          </div>
-        )}
         <main style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <Outlet />
         </main>

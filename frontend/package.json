@@ -12,7 +12,8 @@
     "gen:api": "openapi-typescript ../backend/openapi.json -o src/api/generated.ts",
     "screenshots": "node scripts/screenshots.mjs",
     "e2e": "node e2e/inject.mjs",
-    "e2e:lifecycle": "node e2e/lifecycle.mjs"
+    "e2e:lifecycle": "node e2e/lifecycle.mjs",
+    "e2e:follow": "node e2e/follow.mjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.0",
