@@ -730,6 +730,82 @@
         "title": "CalibrationStatus",
         "type": "string"
       },
+      "CheckpointIdentity": {
+        "additionalProperties": false,
+        "properties": {
+          "architecture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Architecture"
+          },
+          "feature_order": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Feature Order",
+            "type": "array"
+          },
+          "loaded": {
+            "title": "Loaded",
+            "type": "boolean"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "trained_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trained On"
+          }
+        },
+        "required": [
+          "loaded"
+        ],
+        "title": "CheckpointIdentity",
+        "type": "object"
+      },
       "ClearResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1973,6 +2049,237 @@
         "title": "InjectResponse",
         "type": "object"
       },
+      "LiveMonitoring": {
+        "additionalProperties": false,
+        "properties": {
+          "fault_to_alert_latency_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fault To Alert Latency S"
+          },
+          "fault_to_alert_samples": {
+            "default": 0,
+            "title": "Fault To Alert Samples",
+            "type": "integer"
+          },
+          "frames_accepted": {
+            "title": "Frames Accepted",
+            "type": "integer"
+          },
+          "frames_rejected": {
+            "title": "Frames Rejected",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "ingestion_rate_fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingestion Rate Fps"
+          },
+          "ingestion_rate_ticks_per_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingestion Rate Ticks Per Min"
+          },
+          "last_frame_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Frame At"
+          },
+          "note": {
+            "default": "Measured on this running app only. Offline benchmarks are on the other tab.",
+            "title": "Note",
+            "type": "string"
+          },
+          "process_cpu_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Cpu Percent"
+          },
+          "process_memory_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Memory Mb"
+          },
+          "source_label": {
+            "title": "Source Label",
+            "type": "string"
+          },
+          "uptime_s": {
+            "title": "Uptime S",
+            "type": "number"
+          },
+          "websocket_clients": {
+            "title": "Websocket Clients",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generated_at",
+          "source_label",
+          "uptime_s",
+          "frames_accepted",
+          "frames_rejected",
+          "websocket_clients"
+        ],
+        "title": "LiveMonitoring",
+        "type": "object"
+      },
+      "LlmProviderOption": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "name": {
+            "enum": [
+              "offline",
+              "anthropic",
+              "openai",
+              "ollama"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "enabled"
+        ],
+        "title": "LlmProviderOption",
+        "type": "object"
+      },
+      "LlmSelect": {
+        "additionalProperties": false,
+        "properties": {
+          "provider": {
+            "enum": [
+              "offline",
+              "anthropic",
+              "openai",
+              "ollama"
+            ],
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "LlmSelect",
+        "type": "object"
+      },
+      "LlmSetting": {
+        "additionalProperties": false,
+        "properties": {
+          "active_label": {
+            "enum": [
+              "LLM",
+              "Offline rules"
+            ],
+            "title": "Active Label",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/LlmProviderOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "selected": {
+            "enum": [
+              "offline",
+              "anthropic",
+              "openai",
+              "ollama"
+            ],
+            "title": "Selected",
+            "type": "string"
+          }
+        },
+        "required": [
+          "selected",
+          "active_label",
+          "options",
+          "note"
+        ],
+        "title": "LlmSetting",
+        "type": "object"
+      },
       "Localisation": {
         "additionalProperties": false,
         "properties": {
@@ -2046,6 +2353,97 @@
           "quality"
         ],
         "title": "Metric",
+        "type": "object"
+      },
+      "MetricAvailability": {
+        "additionalProperties": false,
+        "properties": {
+          "ingestion_accepted": {
+            "title": "Ingestion Accepted",
+            "type": "integer"
+          },
+          "ingestion_rejected": {
+            "title": "Ingestion Rejected",
+            "type": "integer"
+          },
+          "reject_reasons": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Reject Reasons",
+            "type": "object"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MetricAvailabilityRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "source_label": {
+            "title": "Source Label",
+            "type": "string"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "required": [
+          "source_label",
+          "rows",
+          "ingestion_accepted",
+          "ingestion_rejected"
+        ],
+        "title": "MetricAvailability",
+        "type": "object"
+      },
+      "MetricAvailabilityRow": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/MetricQuality"
+          },
+          "source_or_derivation": {
+            "title": "Source Or Derivation",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "label",
+          "unit",
+          "source_or_derivation",
+          "quality"
+        ],
+        "title": "MetricAvailabilityRow",
         "type": "object"
       },
       "MetricChange": {
@@ -2194,6 +2592,72 @@
           "z"
         ],
         "title": "MetricChangeExplained",
+        "type": "object"
+      },
+      "MetricDistribution": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Active",
+            "type": "array"
+          },
+          "active_n": {
+            "title": "Active N",
+            "type": "integer"
+          },
+          "bin_edges": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Bin Edges",
+            "type": "array"
+          },
+          "divergence": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divergence"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "shadow": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Shadow",
+            "type": "array"
+          },
+          "shadow_n": {
+            "title": "Shadow N",
+            "type": "integer"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "unit",
+          "bin_edges",
+          "active",
+          "shadow",
+          "active_n",
+          "shadow_n"
+        ],
+        "title": "MetricDistribution",
         "type": "object"
       },
       "MetricGraphResponse": {
@@ -2621,6 +3085,132 @@
         "title": "NodeType",
         "type": "string"
       },
+      "Observatory": {
+        "additionalProperties": false,
+        "properties": {
+          "active_kind": {
+            "enum": [
+              "simulated",
+              "real",
+              "uploaded"
+            ],
+            "title": "Active Kind",
+            "type": "string"
+          },
+          "active_label": {
+            "title": "Active Label",
+            "type": "string"
+          },
+          "active_source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "composition": {
+            "items": {
+              "$ref": "#/components/schemas/SourceComposition"
+            },
+            "title": "Composition",
+            "type": "array"
+          },
+          "disclaimer": {
+            "default": "Divergence shows how two telemetry distributions differ. It is not proof that predictions are valid or invalid.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "distributions": {
+            "items": {
+              "$ref": "#/components/schemas/MetricDistribution"
+            },
+            "title": "Distributions",
+            "type": "array"
+          },
+          "divergence": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divergence"
+          },
+          "kind_note": {
+            "title": "Kind Note",
+            "type": "string"
+          },
+          "level": {
+            "default": "unavailable",
+            "enum": [
+              "low",
+              "moderate",
+              "high",
+              "unavailable"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "shadow_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "simulated",
+                  "real",
+                  "uploaded"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shadow Kind"
+          },
+          "shadow_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shadow Label"
+          },
+          "shadow_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unavailable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable Reason"
+          }
+        },
+        "required": [
+          "active_source",
+          "active_label",
+          "active_kind",
+          "composition",
+          "distributions",
+          "kind_note"
+        ],
+        "title": "Observatory",
+        "type": "object"
+      },
       "Prediction": {
         "additionalProperties": false,
         "properties": {
@@ -2744,6 +3334,121 @@
           "total_nodes"
         ],
         "title": "PredictionsMessage",
+        "type": "object"
+      },
+      "Provenance": {
+        "additionalProperties": false,
+        "properties": {
+          "attention_disclaimer": {
+            "title": "Attention Disclaimer",
+            "type": "string"
+          },
+          "calibration_status": {
+            "$ref": "#/components/schemas/CalibrationStatus",
+            "default": "unavailable"
+          },
+          "checkpoint": {
+            "$ref": "#/components/schemas/CheckpointIdentity"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "mechanism": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mechanism"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "source_label": {
+            "title": "Source Label",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ProvenanceStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "incident_id",
+          "node_id",
+          "generated_at",
+          "source",
+          "source_label",
+          "steps",
+          "checkpoint",
+          "attention_disclaimer",
+          "complete"
+        ],
+        "title": "Provenance",
+        "type": "object"
+      },
+      "ProvenanceStep": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "default": true,
+            "title": "Available",
+            "type": "boolean"
+          },
+          "details": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "key": {
+            "enum": [
+              "telemetry",
+              "normalised",
+              "model_input",
+              "mechanism",
+              "calibration",
+              "evidence",
+              "safety"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "summary"
+        ],
+        "title": "ProvenanceStep",
         "type": "object"
       },
       "RankedCandidate": {
@@ -3050,6 +3755,56 @@
           "limit"
         ],
         "title": "SlaBreach",
+        "type": "object"
+      },
+      "SourceComposition": {
+        "additionalProperties": false,
+        "properties": {
+          "frames": {
+            "title": "Frames",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "simulated",
+              "real",
+              "uploaded"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "active",
+              "shadow",
+              "other"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "share": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share",
+            "type": "number"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          }
+        },
+        "required": [
+          "source",
+          "label",
+          "kind",
+          "frames",
+          "share",
+          "role"
+        ],
+        "title": "SourceComposition",
         "type": "object"
       },
       "SourceHealth": {
@@ -3464,6 +4219,206 @@
           "slice_id"
         ],
         "title": "TopologyNode",
+        "type": "object"
+      },
+      "UploadErrorItem": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "where": {
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "where",
+          "message"
+        ],
+        "title": "UploadErrorItem",
+        "type": "object"
+      },
+      "UploadRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "first_timestamp": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Timestamp"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "telemetry",
+              "topology"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "default": "Uploaded data",
+            "title": "Label",
+            "type": "string"
+          },
+          "last_timestamp": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Timestamp"
+          },
+          "nodes": {
+            "title": "Nodes",
+            "type": "integer"
+          },
+          "quality_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Quality Counts",
+            "type": "object"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uploaded_at": {
+            "format": "date-time",
+            "title": "Uploaded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "filename",
+          "sha256",
+          "size_bytes",
+          "uploaded_at",
+          "rows",
+          "nodes"
+        ],
+        "title": "UploadRecord",
+        "type": "object"
+      },
+      "UploadResult": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "error_count": {
+            "default": 0,
+            "title": "Error Count",
+            "type": "integer"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/UploadErrorItem"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UploadRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stored_nothing": {
+            "default": true,
+            "title": "Stored Nothing",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accepted",
+          "message"
+        ],
+        "title": "UploadResult",
+        "type": "object"
+      },
+      "UploadsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "max_bytes": {
+            "title": "Max Bytes",
+            "type": "integer"
+          },
+          "telemetry_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Telemetry Columns",
+            "type": "array"
+          },
+          "topology_in_use": {
+            "title": "Topology In Use",
+            "type": "boolean"
+          },
+          "uploads": {
+            "items": {
+              "$ref": "#/components/schemas/UploadRecord"
+            },
+            "title": "Uploads",
+            "type": "array"
+          }
+        },
+        "required": [
+          "uploads",
+          "max_bytes",
+          "telemetry_columns",
+          "topology_in_use"
+        ],
+        "title": "UploadsResponse",
         "type": "object"
       },
       "ValidationError": {
@@ -4047,6 +5002,111 @@
         ]
       }
     },
+    "/api/incidents/{incident_id}/provenance": {
+      "get": {
+        "description": "Trace of one incident: telemetry source to safety decision, with checkpoint identity.",
+        "operationId": "get_provenance_api_incidents__incident_id__provenance_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Provenance"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Provenance",
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
+    "/api/llm": {
+      "get": {
+        "operationId": "get_llm_api_llm_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmSetting"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Llm",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/llm/select": {
+      "post": {
+        "operationId": "select_llm_api_llm_select_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LlmSelect"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmSetting"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Select Llm",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
     "/api/metric-graph": {
       "get": {
         "description": "Plausible metric relationships (correlation within directional priors), never causation.",
@@ -4069,6 +5129,27 @@
         ]
       }
     },
+    "/api/metrics/availability": {
+      "get": {
+        "operationId": "get_metric_availability_api_metrics_availability_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricAvailability"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Metric Availability",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
     "/api/model": {
       "get": {
         "description": "Which mechanism scores nodes now, the model identity and calibration, or why we fell back.",
@@ -4088,6 +5169,27 @@
         "summary": "Get Model",
         "tags": [
           "intelligence"
+        ]
+      }
+    },
+    "/api/monitoring": {
+      "get": {
+        "operationId": "get_monitoring_api_monitoring_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveMonitoring"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Monitoring",
+        "tags": [
+          "audit"
         ]
       }
     },
@@ -4130,6 +5232,28 @@
         "summary": "Get Node",
         "tags": [
           "topology"
+        ]
+      }
+    },
+    "/api/observatory": {
+      "get": {
+        "description": "Active versus shadow telemetry: composition, distributions, Jensen-Shannon divergence.",
+        "operationId": "get_observatory_api_observatory_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Observatory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Observatory",
+        "tags": [
+          "sources"
         ]
       }
     },
@@ -4509,6 +5633,114 @@
         "summary": "Get Neighbourhood",
         "tags": [
           "topology"
+        ]
+      }
+    },
+    "/api/upload/telemetry": {
+      "post": {
+        "description": "CSV or JSON telemetry as the raw request body. All or nothing; never executed.",
+        "operationId": "upload_telemetry_api_upload_telemetry_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "filename",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "title": "Filename",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResult"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Upload Telemetry",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/upload/topology": {
+      "post": {
+        "operationId": "upload_topology_api_upload_topology_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "filename",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "title": "Filename",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResult"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Upload Topology",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/uploads": {
+      "get": {
+        "operationId": "get_uploads_api_uploads_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Uploads",
+        "tags": [
+          "sources"
         ]
       }
     }

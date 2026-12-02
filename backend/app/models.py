@@ -152,3 +152,21 @@ class AuditDecisionRow(Base):
     action: Mapped[str] = mapped_column(String(32))
     decision: Mapped[str] = mapped_column(String(16), index=True)
     document: Mapped[dict] = mapped_column(JSON)  # full AuditDecision schema
+
+
+class UploadRow(Base):
+    """One accepted upload (telemetry or topology). Rejected files are never recorded here."""
+
+    __tablename__ = "uploads"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)  # UPL-xxxxxxxx
+    kind: Mapped[str] = mapped_column(String(16), index=True)
+    filename: Mapped[str] = mapped_column(String(128))
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    rows: Mapped[int] = mapped_column(Integer)
+    nodes: Mapped[int] = mapped_column(Integer)
+    first_timestamp: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_timestamp: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    document: Mapped[dict] = mapped_column(JSON)

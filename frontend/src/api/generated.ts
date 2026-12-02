@@ -182,6 +182,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_id}/provenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Provenance
+         * @description Trace of one incident: telemetry source to safety decision, with checkpoint identity.
+         */
+        get: operations["get_provenance_api_incidents__incident_id__provenance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/llm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Llm */
+        get: operations["get_llm_api_llm_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/llm/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Select Llm */
+        post: operations["select_llm_api_llm_select_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/metric-graph": {
         parameters: {
             query?: never;
@@ -194,6 +248,23 @@ export interface paths {
          * @description Plausible metric relationships (correlation within directional priors), never causation.
          */
         get: operations["get_metric_graph_api_metric_graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/metrics/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Metric Availability */
+        get: operations["get_metric_availability_api_metrics_availability_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -222,6 +293,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/monitoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Monitoring */
+        get: operations["get_monitoring_api_monitoring_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/nodes/{node_id}": {
         parameters: {
             query?: never;
@@ -231,6 +319,26 @@ export interface paths {
         };
         /** Get Node */
         get: operations["get_node_api_nodes__node_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/observatory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Observatory
+         * @description Active versus shadow telemetry: composition, distributions, Jensen-Shannon divergence.
+         */
+        get: operations["get_observatory_api_observatory_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -373,6 +481,60 @@ export interface paths {
         };
         /** Get Neighbourhood */
         get: operations["get_neighbourhood_api_topology_neighbourhood_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/upload/telemetry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Telemetry
+         * @description CSV or JSON telemetry as the raw request body. All or nothing; never executed.
+         */
+        post: operations["upload_telemetry_api_upload_telemetry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/upload/topology": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Topology */
+        post: operations["upload_topology_api_upload_topology_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Uploads */
+        get: operations["get_uploads_api_uploads_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -665,6 +827,23 @@ export interface components {
          * @enum {string}
          */
         CalibrationStatus: "calibrated" | "unavailable" | "stale";
+        /** CheckpointIdentity */
+        CheckpointIdentity: {
+            /** Architecture */
+            architecture?: string | null;
+            /** Feature Order */
+            feature_order?: string[];
+            /** Loaded */
+            loaded: boolean;
+            /** Model Id */
+            model_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Sha256 */
+            sha256?: string | null;
+            /** Trained On */
+            trained_on?: string | null;
+        };
         /** ClearResponse */
         ClearResponse: {
             /** Cleared */
@@ -1140,6 +1319,87 @@ export interface components {
         InjectResponse: {
             ground_truth: components["schemas"]["GroundTruth"];
         };
+        /** LiveMonitoring */
+        LiveMonitoring: {
+            /** Fault To Alert Latency S */
+            fault_to_alert_latency_s?: number | null;
+            /**
+             * Fault To Alert Samples
+             * @default 0
+             */
+            fault_to_alert_samples: number;
+            /** Frames Accepted */
+            frames_accepted: number;
+            /** Frames Rejected */
+            frames_rejected: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Ingestion Rate Fps */
+            ingestion_rate_fps?: number | null;
+            /** Ingestion Rate Ticks Per Min */
+            ingestion_rate_ticks_per_min?: number | null;
+            /** Last Frame At */
+            last_frame_at?: string | null;
+            /**
+             * Note
+             * @default Measured on this running app only. Offline benchmarks are on the other tab.
+             */
+            note: string;
+            /** Process Cpu Percent */
+            process_cpu_percent?: number | null;
+            /** Process Memory Mb */
+            process_memory_mb?: number | null;
+            /** Source Label */
+            source_label: string;
+            /** Uptime S */
+            uptime_s: number;
+            /** Websocket Clients */
+            websocket_clients: number;
+        };
+        /** LlmProviderOption */
+        LlmProviderOption: {
+            /** Enabled */
+            enabled: boolean;
+            /** Label */
+            label: string;
+            /** Model */
+            model?: string | null;
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "offline" | "anthropic" | "openai" | "ollama";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** LlmSelect */
+        LlmSelect: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "offline" | "anthropic" | "openai" | "ollama";
+        };
+        /** LlmSetting */
+        LlmSetting: {
+            /**
+             * Active Label
+             * @enum {string}
+             */
+            active_label: "LLM" | "Offline rules";
+            /** Note */
+            note: string;
+            /** Options */
+            options: components["schemas"]["LlmProviderOption"][];
+            /**
+             * Selected
+             * @enum {string}
+             */
+            selected: "offline" | "anthropic" | "openai" | "ollama";
+        };
         /** Localisation */
         Localisation: {
             /** Anomalous Nodes */
@@ -1176,6 +1436,39 @@ export interface components {
              * @default null
              */
             value: number | null;
+        };
+        /** MetricAvailability */
+        MetricAvailability: {
+            /** Ingestion Accepted */
+            ingestion_accepted: number;
+            /** Ingestion Rejected */
+            ingestion_rejected: number;
+            /** Reject Reasons */
+            reject_reasons?: {
+                [key: string]: number;
+            };
+            /** Rows */
+            rows: components["schemas"]["MetricAvailabilityRow"][];
+            /** Source Label */
+            source_label: string;
+            /** Timestamp */
+            timestamp?: string | null;
+        };
+        /** MetricAvailabilityRow */
+        MetricAvailabilityRow: {
+            /** Counts */
+            counts?: {
+                [key: string]: number;
+            };
+            /** Label */
+            label: string;
+            /** Metric */
+            metric: string;
+            quality: components["schemas"]["MetricQuality"];
+            /** Source Or Derivation */
+            source_or_derivation: string;
+            /** Unit */
+            unit: string;
         };
         /**
          * MetricChange
@@ -1225,6 +1518,25 @@ export interface components {
             quality: string;
             /** Z */
             z: number | null;
+        };
+        /** MetricDistribution */
+        MetricDistribution: {
+            /** Active */
+            active: number[];
+            /** Active N */
+            active_n: number;
+            /** Bin Edges */
+            bin_edges: number[];
+            /** Divergence */
+            divergence?: number | null;
+            /** Metric */
+            metric: string;
+            /** Shadow */
+            shadow: number[];
+            /** Shadow N */
+            shadow_n: number;
+            /** Unit */
+            unit: string;
         };
         /** MetricGraphResponse */
         MetricGraphResponse: {
@@ -1372,6 +1684,43 @@ export interface components {
          * @enum {string}
          */
         NodeType: "gnb" | "router" | "upf" | "app";
+        /** Observatory */
+        Observatory: {
+            /**
+             * Active Kind
+             * @enum {string}
+             */
+            active_kind: "simulated" | "real" | "uploaded";
+            /** Active Label */
+            active_label: string;
+            active_source: components["schemas"]["DataSource"];
+            /** Composition */
+            composition: components["schemas"]["SourceComposition"][];
+            /**
+             * Disclaimer
+             * @default Divergence shows how two telemetry distributions differ. It is not proof that predictions are valid or invalid.
+             */
+            disclaimer: string;
+            /** Distributions */
+            distributions: components["schemas"]["MetricDistribution"][];
+            /** Divergence */
+            divergence?: number | null;
+            /** Kind Note */
+            kind_note: string;
+            /**
+             * Level
+             * @default unavailable
+             * @enum {string}
+             */
+            level: "low" | "moderate" | "high" | "unavailable";
+            /** Shadow Kind */
+            shadow_kind?: ("simulated" | "real" | "uploaded") | null;
+            /** Shadow Label */
+            shadow_label?: string | null;
+            shadow_source?: components["schemas"]["DataSource"] | null;
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
+        };
         /** Prediction */
         Prediction: {
             /** @default unavailable */
@@ -1421,6 +1770,50 @@ export interface components {
              * @constant
              */
             type: "predictions";
+        };
+        /** Provenance */
+        Provenance: {
+            /** Attention Disclaimer */
+            attention_disclaimer: string;
+            /** @default unavailable */
+            calibration_status: components["schemas"]["CalibrationStatus"];
+            checkpoint: components["schemas"]["CheckpointIdentity"];
+            /** Complete */
+            complete: boolean;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Incident Id */
+            incident_id: string;
+            mechanism?: components["schemas"]["Mechanism"] | null;
+            /** Node Id */
+            node_id: string;
+            source: components["schemas"]["DataSource"];
+            /** Source Label */
+            source_label: string;
+            /** Steps */
+            steps: components["schemas"]["ProvenanceStep"][];
+        };
+        /** ProvenanceStep */
+        ProvenanceStep: {
+            /**
+             * Available
+             * @default true
+             */
+            available: boolean;
+            /** Details */
+            details?: string[];
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "telemetry" | "normalised" | "model_input" | "mechanism" | "calibration" | "evidence" | "safety";
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
         };
         /** RankedCandidate */
         RankedCandidate: {
@@ -1533,6 +1926,26 @@ export interface components {
              * @default null
              */
             time_to_breach_s: number | null;
+        };
+        /** SourceComposition */
+        SourceComposition: {
+            /** Frames */
+            frames: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "simulated" | "real" | "uploaded";
+            /** Label */
+            label: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "active" | "shadow" | "other";
+            /** Share */
+            share: number;
+            source: components["schemas"]["DataSource"];
         };
         /**
          * SourceHealth
@@ -1681,6 +2094,83 @@ export interface components {
             /** Slice Id */
             slice_id: string;
             type: components["schemas"]["NodeType"];
+        };
+        /** UploadErrorItem */
+        UploadErrorItem: {
+            /** Message */
+            message: string;
+            /** Where */
+            where: string;
+        };
+        /** UploadRecord */
+        UploadRecord: {
+            /** Filename */
+            filename: string;
+            /** First Timestamp */
+            first_timestamp?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "telemetry" | "topology";
+            /**
+             * Label
+             * @default Uploaded data
+             */
+            label: string;
+            /** Last Timestamp */
+            last_timestamp?: string | null;
+            /** Nodes */
+            nodes: number;
+            /** Quality Counts */
+            quality_counts?: {
+                [key: string]: number;
+            };
+            /** Rows */
+            rows: number;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            source?: components["schemas"]["DataSource"] | null;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /** UploadResult */
+        UploadResult: {
+            /** Accepted */
+            accepted: boolean;
+            /**
+             * Error Count
+             * @default 0
+             */
+            error_count: number;
+            /** Errors */
+            errors?: components["schemas"]["UploadErrorItem"][];
+            /** Message */
+            message: string;
+            record?: components["schemas"]["UploadRecord"] | null;
+            /**
+             * Stored Nothing
+             * @default true
+             */
+            stored_nothing: boolean;
+        };
+        /** UploadsResponse */
+        UploadsResponse: {
+            /** Max Bytes */
+            max_bytes: number;
+            /** Telemetry Columns */
+            telemetry_columns: string[];
+            /** Topology In Use */
+            topology_in_use: boolean;
+            /** Uploads */
+            uploads: components["schemas"]["UploadRecord"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -2024,6 +2514,90 @@ export interface operations {
             };
         };
     };
+    get_provenance_api_incidents__incident_id__provenance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Provenance"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_api_llm_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LlmSetting"];
+                };
+            };
+        };
+    };
+    select_llm_api_llm_select_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LlmSelect"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LlmSetting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_metric_graph_api_metric_graph_get: {
         parameters: {
             query?: never;
@@ -2044,6 +2618,26 @@ export interface operations {
             };
         };
     };
+    get_metric_availability_api_metrics_availability_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricAvailability"];
+                };
+            };
+        };
+    };
     get_model_api_model_get: {
         parameters: {
             query?: never;
@@ -2060,6 +2654,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelInfo"];
+                };
+            };
+        };
+    };
+    get_monitoring_api_monitoring_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveMonitoring"];
                 };
             };
         };
@@ -2091,6 +2705,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_observatory_api_observatory_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Observatory"];
                 };
             };
         };
@@ -2318,6 +2952,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_telemetry_api_upload_telemetry_post: {
+        parameters: {
+            query: {
+                filename: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadResult"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadResult"];
+                };
+            };
+        };
+    };
+    upload_topology_api_upload_topology_post: {
+        parameters: {
+            query: {
+                filename: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadResult"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadResult"];
+                };
+            };
+        };
+    };
+    get_uploads_api_uploads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadsResponse"];
                 };
             };
         };

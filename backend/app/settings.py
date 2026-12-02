@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     anthropic_api_key: str = Field(default="", repr=False)
     openai_api_key: str = Field(default="", repr=False)
     ollama_url: str = ""
+    anthropic_model: str = "claude-haiku-5-5"
+    openai_model: str = "gpt-4o-mini"
+    ollama_model: str = "llama3.1"
     prometheus_url: str = "http://localhost:9090"
 
     database_url: str = f"sqlite:///{(REPO_ROOT / 'backend' / 'nexus.sqlite').as_posix()}"

@@ -4,10 +4,13 @@ import asyncio
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import JSONResponse
 
-from . import storage
+from . import monitoring, storage, uploads
 from .config_loader import Topology
 from .detect.alerts import risk_class
+from .observatory import build_observatory
+from .provenance import build_provenance
 from .runtime import SOURCE_LABELS, Runtime
 from .schemas.api import (
     AlertsResponse,
@@ -35,6 +38,16 @@ from .schemas.simulation import (
     StepResponse,
 )
 from .schemas.source import SourceStatus
+from .schemas.stage5 import (
+    LiveMonitoring,
+    LlmSelect,
+    LlmSetting,
+    MetricAvailability,
+    Observatory,
+    Provenance,
+    UploadResult,
+    UploadsResponse,
+)
 from .topology.graph import PropertyGraph
 
 router = APIRouter(prefix="/api")
@@ -100,7 +113,13 @@ def get_telemetry(
     rt = rt_of(request)
     with rt.session_factory() as s:
         frames, truncated = storage.query_frames(
-            s, node=node, slice_id=slice, since=since, until=until, limit=limit
+            s,
+            node=node,
+            slice_id=slice,
+            source=rt.source.value,  # uploaded frames are a separate source (T56)
+            since=since,
+            until=until,
+            limit=limit,
         )
     return TelemetryResponse(frames=frames, limit=limit, truncated=truncated)
 
@@ -319,6 +338,135 @@ async def get_explanation(request: Request, incident_id: str) -> Explanation:
     return await asyncio.to_thread(
         rt.intelligence.explain, inc, rt.engine, SOURCE_LABELS[rt.source]
     )
+
+
+@router.get("/incidents/{incident_id}/provenance", response_model=Provenance, tags=["intelligence"])
+async def get_provenance(request: Request, incident_id: str) -> Provenance:
+    """Trace of one incident: telemetry source to safety decision, with checkpoint identity."""
+    if not INCIDENT_ID_RE.match(incident_id):
+        raise HTTPException(422, f"incident id {incident_id!r} must look like 'INC-001'")
+    rt = rt_of(request)
+    inc = rt.engine.incidents.incidents.get(incident_id)
+    if inc is None:
+        with rt.session_factory() as s:
+            inc = storage.get_incident(s, incident_id)
+    if inc is None:
+        raise HTTPException(404, f"No incident {incident_id}. Open the list at /api/incidents.")
+
+    def _build() -> Provenance:
+        label = SOURCE_LABELS[rt.source]
+        expl = rt.intelligence.explain(inc, rt.engine, label)
+        return build_provenance(inc, expl, rt.intelligence.model_info(), label)
+
+    return await asyncio.to_thread(_build)
+
+
+@router.get("/observatory", response_model=Observatory, tags=["sources"])
+async def get_observatory(request: Request) -> Observatory:
+    """Active versus shadow telemetry: composition, distributions, Jensen-Shannon divergence."""
+    rt = rt_of(request)
+
+    def _build() -> Observatory:
+        with rt.session_factory() as s:
+            return build_observatory(s, rt.source)
+
+    return await asyncio.to_thread(_build)
+
+
+@router.get("/monitoring", response_model=LiveMonitoring, tags=["audit"])
+async def get_monitoring(request: Request) -> LiveMonitoring:
+    rt = rt_of(request)
+    return await asyncio.to_thread(monitoring.live_monitoring, rt, SOURCE_LABELS[rt.source])
+
+
+@router.get("/metrics/availability", response_model=MetricAvailability, tags=["sources"])
+async def get_metric_availability(request: Request) -> MetricAvailability:
+    rt = rt_of(request)
+    return await asyncio.to_thread(monitoring.metric_availability, rt, SOURCE_LABELS[rt.source])
+
+
+@router.get("/llm", response_model=LlmSetting, tags=["sources"])
+def get_llm(request: Request) -> LlmSetting:
+    return rt_of(request).llm.setting()
+
+
+@router.post("/llm/select", response_model=LlmSetting, tags=["sources"])
+def select_llm(request: Request, body: LlmSelect) -> LlmSetting:
+    rt = rt_of(request)
+    try:
+        rt.select_llm(body.provider)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return rt.llm.setting()
+
+
+async def _read_capped(request: Request) -> bytes:
+    """Read the request body, refusing anything over the 10 MB limit before it is all in memory."""
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > uploads.MAX_BYTES:
+        raise HTTPException(413, "The file is larger than 10 MB.")
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > uploads.MAX_BYTES:
+            raise HTTPException(413, "The file is larger than 10 MB.")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _upload_response(result: UploadResult) -> JSONResponse:
+    return JSONResponse(
+        status_code=200 if result.accepted else 422, content=result.model_dump(mode="json")
+    )
+
+
+@router.get("/uploads", response_model=UploadsResponse, tags=["sources"])
+def get_uploads(request: Request) -> UploadsResponse:
+    rt = rt_of(request)
+    with rt.session_factory() as s:
+        return UploadsResponse(
+            uploads=uploads.list_uploads(s),
+            max_bytes=uploads.MAX_BYTES,
+            telemetry_columns=uploads.TELEMETRY_COLUMNS,
+            topology_in_use=uploads.uploaded_topology(s) is not None,
+        )
+
+
+@router.post(
+    "/upload/telemetry",
+    response_model=UploadResult,
+    responses={422: {"model": UploadResult}},
+    tags=["sources"],
+)
+async def upload_telemetry(request: Request, filename: str = Query(max_length=200)):
+    """CSV or JSON telemetry as the raw request body. All or nothing; never executed."""
+    rt = rt_of(request)
+    data = await _read_capped(request)
+
+    def _run() -> UploadResult:
+        with rt.session_factory() as s:
+            topo = uploads.uploaded_topology(s) or rt.topology
+            return uploads.ingest_telemetry(s, topo, filename, data)
+
+    return _upload_response(await asyncio.to_thread(_run))
+
+
+@router.post(
+    "/upload/topology",
+    response_model=UploadResult,
+    responses={422: {"model": UploadResult}},
+    tags=["sources"],
+)
+async def upload_topology(request: Request, filename: str = Query(max_length=200)):
+    rt = rt_of(request)
+    data = await _read_capped(request)
+
+    def _run() -> UploadResult:
+        with rt.session_factory() as s:
+            return uploads.ingest_topology(s, filename, data)
+
+    return _upload_response(await asyncio.to_thread(_run))
 
 
 @router.get("/forecast/{node_id}", response_model=Forecast, tags=["intelligence"])

@@ -19,6 +19,7 @@ from .detect.alerts import IncidentEvent
 from .detect.engine import DetectionEngine, TickResult
 from .diagnosis.actions import ActionCatalogue
 from .diagnosis.kb import KnowledgeBase
+from .diagnosis.llm import LlmManager
 from .diagnosis.orchestrator import IncidentOrchestrator, Outcome
 from .diagnosis.providers import OfflineProvider
 from .diagnosis.safety import SafetyGate
@@ -114,10 +115,11 @@ class Runtime:
         )
         self.catalogue = ActionCatalogue(load_effects(settings.config_dir), self.graph)
         self.offline = OfflineProvider(self.catalogue)
+        self.llm = LlmManager(settings, self.offline)
         self.orchestrator = IncidentOrchestrator(
             engine=self.engine,
             kb=KnowledgeBase(),
-            provider=self.offline,  # T19: offline by default; hosted providers in Stage 5
+            provider=self.llm.provider(),  # T19: offline unless a hosted provider is enabled
             offline=self.offline,
             catalogue=self.catalogue,
             gate=SafetyGate(load_safety(settings.config_dir), self.catalogue),
@@ -296,11 +298,46 @@ class Runtime:
             FramesMessage(seq=self.seq, timestamp=frames[0].timestamp, frames=frames)
         )
 
+    def select_llm(self, name: str) -> None:
+        """Switch the diagnosis provider (offline or an enabled hosted one)."""
+        with self.lock:
+            self.llm.select(name)
+            self.orchestrator.provider = self.llm.provider()
+
+    def _upload_status(self) -> SourceStatus:
+        from .uploads import list_uploads  # noqa: PLC0415
+
+        with self.session_factory() as s:
+            ups = [u for u in list_uploads(s) if u.kind == "telemetry"]
+        label = SOURCE_LABELS[DataSource.UPLOAD]
+        if not ups:
+            return SourceStatus(
+                source=DataSource.UPLOAD,
+                label=label,
+                health=SourceHealth.NOT_CONFIGURED,
+                active=False,
+                detail="No file uploaded yet",
+            )
+        rows = sum(u.rows for u in ups)
+        last = max((u.last_timestamp for u in ups if u.last_timestamp), default=None)
+        plural = "s" if len(ups) != 1 else ""
+        return SourceStatus(
+            source=DataSource.UPLOAD,
+            label=label,
+            health=SourceHealth.OK,
+            active=False,
+            last_frame_at=last,
+            detail=f"{len(ups)} file{plural}, {rows:,} frames stored; compared in the Observatory",
+        )
+
     # ---- status -----------------------------------------------------------------------------
     def sources_status(self) -> list[SourceStatus]:
         out = []
         for src in DataSource:
             active = src == self.source
+            if not active and src == DataSource.UPLOAD:
+                out.append(self._upload_status())
+                continue
             if not active:
                 out.append(
                     SourceStatus(
