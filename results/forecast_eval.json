@@ -1,0 +1,310 @@
+{
+  "seeds": [
+    9101,
+    9102,
+    9103
+  ],
+  "method": "damped linear trend on real timestamps, heuristic risk of projected values",
+  "params": {
+    "fit_points": 24,
+    "t_min": 3.0,
+    "damping_tau_s": 1200.0
+  },
+  "controlled": {
+    "set": "controlled degradations",
+    "horizons": {
+      "60": {
+        "pooled_sla_normalised_mae_trend": 0.23913514822394438,
+        "pooled_sla_normalised_mae_persistence": 0.4875958918716257,
+        "improvement_vs_persistence_pct": 50.95628322338206,
+        "samples": 9072,
+        "per_metric_mae": {
+          "cpu": {
+            "trend": 0.029904165013227513,
+            "persistence": 0.0284786421957672
+          },
+          "memory": {
+            "trend": 0.0058742142857142856,
+            "persistence": 0.005839680555555555
+          },
+          "latency_ms": {
+            "trend": 2.5805852771164024,
+            "persistence": 3.1843665820105818
+          },
+          "packet_loss": {
+            "trend": 0.0017466001984126987,
+            "persistence": 0.003778695767195767
+          },
+          "throughput_mbps": {
+            "trend": 18.147142741732804,
+            "persistence": 17.107740776455024
+          },
+          "prb_utilization": {
+            "trend": 0.042658252645502645,
+            "persistence": 0.04171888425925926
+          }
+        }
+      },
+      "180": {
+        "pooled_sla_normalised_mae_trend": 0.7427453008752086,
+        "pooled_sla_normalised_mae_persistence": 1.1763913054692936,
+        "improvement_vs_persistence_pct": 36.86239456020904,
+        "samples": 9072,
+        "per_metric_mae": {
+          "cpu": {
+            "trend": 0.06014389748677248,
+            "persistence": 0.05007763525132275
+          },
+          "memory": {
+            "trend": 0.006336686177248677,
+            "persistence": 0.006234766534391534
+          },
+          "latency_ms": {
+            "trend": 5.293262140873015,
+            "persistence": 6.338178077050265
+          },
+          "packet_loss": {
+            "trend": 0.00568959623015873,
+            "persistence": 0.009237010582010582
+          },
+          "throughput_mbps": {
+            "trend": 39.66169143055555,
+            "persistence": 33.720223629960316
+          },
+          "prb_utilization": {
+            "trend": 0.08913354133597881,
+            "persistence": 0.0782756111111111
+          }
+        }
+      },
+      "300": {
+        "pooled_sla_normalised_mae_trend": 1.3591251908472934,
+        "pooled_sla_normalised_mae_persistence": 1.6132317886915923,
+        "improvement_vs_persistence_pct": 15.751400364506296,
+        "samples": 9072,
+        "per_metric_mae": {
+          "cpu": {
+            "trend": 0.0846686378968254,
+            "persistence": 0.06023143551587302
+          },
+          "memory": {
+            "trend": 0.007076998677248677,
+            "persistence": 0.006884619708994709
+          },
+          "latency_ms": {
+            "trend": 8.201648671957672,
+            "persistence": 8.223246460648149
+          },
+          "packet_loss": {
+            "trend": 0.010596579365079364,
+            "persistence": 0.01271433167989418
+          },
+          "throughput_mbps": {
+            "trend": 57.41203478373015,
+            "persistence": 41.522393628637566
+          },
+          "prb_utilization": {
+            "trend": 0.12498993187830688,
+            "persistence": 0.09612743121693121
+          }
+        }
+      }
+    },
+    "time_to_breach": {
+      "cases": 31,
+      "within_60s": 17,
+      "share_within_60s": 0.5483870967741935,
+      "details_sample": [
+        {
+          "metric": "packet_loss",
+          "lead_s": 120.0,
+          "truth_s": 120.0,
+          "pred_s": 121.5,
+          "ok": true
+        },
+        {
+          "metric": "latency_ms",
+          "lead_s": 120.0,
+          "truth_s": 120.0,
+          "pred_s": 133.4,
+          "ok": true
+        },
+        {
+          "metric": "latency_ms",
+          "lead_s": 120.0,
+          "truth_s": 120.0,
+          "pred_s": 181.1,
+          "ok": false
+        },
+        {
+          "metric": "latency_ms",
+          "lead_s": 180.0,
+          "truth_s": 180.0,
+          "pred_s": 314.1,
+          "ok": false
+        },
+        {
+          "metric": "prb_utilization",
+          "lead_s": 120.0,
+          "truth_s": 120.0,
+          "pred_s": 214.0,
+          "ok": false
+        },
+        {
+          "metric": "latency_ms",
+          "lead_s": 120.0,
+          "truth_s": 120.0,
+          "pred_s": 182.6,
+          "ok": false
+        },
+        {
+          "metric": "latency_ms",
+          "lead_s": 180.0,
+          "truth_s": 180.0,
+          "pred_s": 320.3,
+          "ok": false
+        },
+        {
+          "metric": "latency_ms",
+          "lead_s": 120.0,
+          "truth_s": 120.0,
+          "pred_s": 98.8,
+          "ok": true
+        },
+        {
+          "metric": "latency_ms",
+          "lead_s": 180.0,
+          "truth_s": 180.0,
+          "pred_s": 221.6,
+          "ok": true
+        },
+        {
+          "metric": "latency_ms",
+          "lead_s": 120.0,
+          "truth_s": 120.0,
+          "pred_s": 95.9,
+          "ok": true
+        },
+        {
+          "metric": "latency_ms",
+          "lead_s": 120.0,
+          "truth_s": 120.0,
+          "pred_s": 114.2,
+          "ok": true
+        },
+        {
+          "metric": "latency_ms",
+          "lead_s": 180.0,
+          "truth_s": 180.0,
+          "pred_s": 192.0,
+          "ok": true
+        }
+      ]
+    }
+  },
+  "mixed": {
+    "set": "mixed step faults",
+    "horizons": {
+      "60": {
+        "pooled_sla_normalised_mae_trend": 0.25932927172105985,
+        "pooled_sla_normalised_mae_persistence": 0.25735227899387697,
+        "improvement_vs_persistence_pct": -0.7682048649081198,
+        "samples": 24156,
+        "per_metric_mae": {
+          "cpu": {
+            "trend": 0.030990993541977152,
+            "persistence": 0.02930605476900149
+          },
+          "memory": {
+            "trend": 0.006707259687034278,
+            "persistence": 0.006684099354197715
+          },
+          "latency_ms": {
+            "trend": 1.6548942704918035,
+            "persistence": 1.6204026465474417
+          },
+          "packet_loss": {
+            "trend": 0.001903485345255837,
+            "persistence": 0.0018978623944361649
+          },
+          "throughput_mbps": {
+            "trend": 24.253131357675112,
+            "persistence": 22.20780197752111
+          },
+          "prb_utilization": {
+            "trend": 0.041526449205166426,
+            "persistence": 0.03907072851465474
+          }
+        }
+      },
+      "180": {
+        "pooled_sla_normalised_mae_trend": 0.5630776163695047,
+        "pooled_sla_normalised_mae_persistence": 0.5541610744772377,
+        "improvement_vs_persistence_pct": -1.6090162775648422,
+        "samples": 24156,
+        "per_metric_mae": {
+          "cpu": {
+            "trend": 0.059807232364629904,
+            "persistence": 0.05020453415300546
+          },
+          "memory": {
+            "trend": 0.008937307501241927,
+            "persistence": 0.008840061351217088
+          },
+          "latency_ms": {
+            "trend": 3.1205198854942866,
+            "persistence": 2.970273754595132
+          },
+          "packet_loss": {
+            "trend": 0.004177118976651764,
+            "persistence": 0.004158682314952806
+          },
+          "throughput_mbps": {
+            "trend": 52.36149038710879,
+            "persistence": 42.1485849144312
+          },
+          "prb_utilization": {
+            "trend": 0.08100405563835071,
+            "persistence": 0.06688830402384502
+          }
+        }
+      },
+      "300": {
+        "pooled_sla_normalised_mae_trend": 0.7694323564045379,
+        "pooled_sla_normalised_mae_persistence": 0.7513215490842321,
+        "improvement_vs_persistence_pct": -2.410526803388059,
+        "samples": 24156,
+        "per_metric_mae": {
+          "cpu": {
+            "trend": 0.08094259761549927,
+            "persistence": 0.06080743479880775
+          },
+          "memory": {
+            "trend": 0.010919062096373573,
+            "persistence": 0.010776025335320417
+          },
+          "latency_ms": {
+            "trend": 3.922748334699454,
+            "persistence": 3.649940019746647
+          },
+          "packet_loss": {
+            "trend": 0.005716867610531545,
+            "persistence": 0.00568729085941381
+          },
+          "throughput_mbps": {
+            "trend": 74.21067202434178,
+            "persistence": 52.174927361152506
+          },
+          "prb_utilization": {
+            "trend": 0.11240041852955787,
+            "persistence": 0.08089420591157476
+          }
+        }
+      }
+    }
+  },
+  "targets": {
+    "improvement_pct": 10.0,
+    "time_to_breach_within_60s_share": 0.7
+  }
+}

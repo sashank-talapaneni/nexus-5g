@@ -87,9 +87,13 @@ def test_explanation_has_every_required_part(faulted):
     assert e["abnormal_metrics"] and e["metric_changes"] and e["drivers"]
     row = next(r for r in e["metric_changes"] if r["abnormal"])
     assert {"baseline", "current", "change_pct", "linked_evidence"} <= set(row)
-    assert e["relevant_edges"] and all("plausible relationship" in x["note"] for x in e["relevant_edges"])
+    assert e["relevant_edges"] and all(
+        "plausible relationship" in x["note"] for x in e["relevant_edges"]
+    )
     assert "not the GRU" in e["aux_model"]["label"] and e["aux_model"]["top_features"]
-    assert len(e["attention"]["steps"]) == 12 and "not an explanation" in e["attention"]["disclaimer"]
+    assert (
+        len(e["attention"]["steps"]) == 12 and "not an explanation" in e["attention"]["disclaimer"]
+    )
     assert e["evidence_source"] == "Simulation data" and any("never live" in s for s in e["limits"])
     assert faulted.get("/api/incidents/INC-999/explanation").status_code == 404
 
@@ -122,7 +126,9 @@ def test_missing_model_checkpoint_falls_back_and_says_so(tmp_path):
         assert state["engine"]["mechanism"] == "heuristic_fallback"
         preds = state["predictions"]
         assert {p["mechanism"] for p in preds} == {"heuristic_fallback"}
-        assert all(p["interval"] is None and p["calibration_status"] == "unavailable" for p in preds)
+        assert all(
+            p["interval"] is None and p["calibration_status"] == "unavailable" for p in preds
+        )
         assert any(p["node_id"] == "upf_1" and p["score"] > 0.6 for p in preds)  # still detects
         inc_id = c.get("/api/incidents").json()["incidents"][0]["id"]
         e = c.get(f"/api/incidents/{inc_id}/explanation").json()

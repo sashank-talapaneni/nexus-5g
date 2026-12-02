@@ -41,6 +41,7 @@ Explainable 5G fault intelligence and safety-gated remediation (simulated). Cour
 - Tests: `cd backend; uv run pytest`, `npm test`; everything: `python scripts/check.py`; lifecycle e2e: `cd frontend; npm run e2e:lifecycle`; demos: `uv run --project backend python scripts/demo.py demo_a|demo_b` (run frontend commands from PowerShell)
 - Lint: `cd backend; uv run ruff check`
 - DB migrations: `cd backend; uv run alembic upgrade head`
+- Model: `python scripts/make_dataset.py` then `train_model.py` (from `backend/`, `uv run python ../scripts/...`); evals `eval_model.py`, `eval_forecast.py`; `SCORER=heuristic` forces the fallback
 - Refresh API schema: `cd backend; uv run python scripts/export_openapi.py`
 - Regenerate API types: `npm run gen:api`
 

@@ -1,0 +1,34 @@
+# Model (Stage 4)
+
+## What it is
+`CausalAttentionGRU` (`backend/app/ml/model.py`): a **GRU with temporal attention**. A 2-layer GRU (hidden 48) reads a 12-step window of one node, then 4-head temporal self-attention with a causal mask (a step sees itself and earlier steps only), a residual connection with LayerNorm, and a sigmoid head on the last step. "Causal" refers to that mask, not to causal inference.
+
+It does **no graph message passing**: each node window is scored on its own. Topology enters only through localisation and the dependency graph, not the network.
+
+## Input (18 channels per step, order saved in the checkpoint metadata)
+1. `z_<metric>` x6: deviation from the node's quiet baseline, `asinh(z / 5)`.
+2. `raw_<metric>` x6: raw canonical value, standardised by the scaler fitted on training windows.
+3. `mask_<metric>` x6: 1 where a value exists.
+
+Missing values are forward-filled for at most 2 steps (model input only, never stored or shown), then become 0 with mask 0. Nothing is invented in the data itself (T6).
+
+## Training
+Train split only (see `docs/DATASET.md`), BCE loss, Adam lr 2e-3 with cosine decay, batch 512, 14 epochs, best validation loss kept, seed 42, CPU, PyTorch 2.5.1 (CPU build, pinned, T29). Command: `cd backend; uv run python ../scripts/train_model.py`.
+
+## Artifacts (`backend/models/gru_v1/`)
+`model.pt` (state dict), `scaler.json`, `metadata.json` (hyperparameters, feature and channel order, window length, splits, training history, SHA-256 of checkpoint and scaler), `calibration.json`, `aux_rf.joblib`, `metric_graph.json`. The loader (`app/ml/artifacts.py`) refuses the model if a file is missing, a hash differs, the feature order or window length differs from the code, or the weights do not load. It then falls back to `heuristic_fallback`, shown in the API (`/api/model`) and UI with the reason. Checkpoint loading uses `weights_only=True`; the forest pickle is loaded only after its hash matches.
+
+## Mechanisms
+`temporal_gru` when the model scores a window; `heuristic_fallback` when the checkpoint is unusable, or for a single window the GRU cannot score (no baseline yet, fewer than 3 metrics with at least 8 values). Each prediction carries its own mechanism, model id and calibration status. `mlp_checkpoint` is not implemented.
+
+## Calibration
+Split conformal on `|label - score|`, 90% target, 102,969 calibration windows, `q = 0.00044`. Measured coverage on the held-out test windows: 90.7% (fault class 96.3%, clean class 89.2%). The interval covers the 0/1 window label; it is very narrow (mean width 0.0005) because the model is sharp on this easy simulator. If labels are missing in live use, the last valid calibration is kept and flagged `stale`; missing labels are never treated as healthy.
+
+## Explanations
+- Drivers: occlusion (a metric set back to its baseline) per scored window.
+- Attention strip: last-step attention over the 12 steps, a hint about focus, not an explanation.
+- Auxiliary random forest (60 trees, depth 8) on summary features, with SHAP. SHAP explains **that forest, not the GRU**, and is labelled so.
+- Metric graph: correlation of worsening-direction deviations constrained by directional priors, kept when 2 of 3 slices agree. Every edge is a "plausible relationship", not causation.
+
+## Limits
+Trained and tested on simulator data only; it learned this topology's fault shapes. Do not read the scores as evidence for real networks. Risk is a fault-classification score for the current window, not a forecast of future faults.

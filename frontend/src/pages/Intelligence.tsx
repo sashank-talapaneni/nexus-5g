@@ -38,7 +38,6 @@ function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
   const score = e.risk ?? 0;
   const lower = iv?.lower ?? score;
   const upper = iv?.upper ?? score;
-  const scale = 400;
   return (
     <DenseCard style={{ minHeight: 420 }} data-testid="uncertainty">
       <div className="row between">
@@ -49,14 +48,14 @@ function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
         </div>
       </div>
       {iv ? (
-        <svg viewBox="0 0 420 110" width="100%" style={{ marginTop: 14 }} role="img" aria-label={`Risk ${score.toFixed(3)} with interval ${lower.toFixed(3)} to ${upper.toFixed(3)}`}>
-          <rect x={10} y={50} width={scale} height={12} rx={6} fill="rgba(255,255,255,.12)" />
-          <rect x={10 + lower * scale} y={44} width={Math.max(3, (upper - lower) * scale)} height={24} rx={6} fill="#fb7185" opacity={0.45} />
-          <circle cx={10 + score * scale} cy={56} r={9} fill="#fb7185" />
-          <g fontSize={11} fill="#b6b1d9" fontFamily="JetBrains Mono, monospace">
-            <text x={10} y={90}>0</text><text x={198} y={90}>0.5</text><text x={396} y={90}>1</text>
-          </g>
-        </svg>
+        <div style={{ margin: "22px 10px 46px", position: "relative", height: 36 }} role="img" aria-label={`Risk ${score.toFixed(3)} with interval ${lower.toFixed(3)} to ${upper.toFixed(3)}`}>
+          <div style={{ position: "absolute", top: 12, left: 0, right: 0, height: 12, borderRadius: 6, background: "rgba(255,255,255,.12)" }} />
+          <div style={{ position: "absolute", top: 6, height: 24, borderRadius: 6, background: "rgba(251,113,133,.45)", left: `${lower * 100}%`, width: `max(4px, ${(upper - lower) * 100}%)` }} />
+          <div style={{ position: "absolute", top: 8, width: 20, height: 20, borderRadius: 10, background: "#fb7185", left: `calc(${score * 100}% - 10px)` }} />
+          <div className="mono sub" style={{ position: "absolute", top: 38, left: 0 }}>0</div>
+          <div className="mono sub" style={{ position: "absolute", top: 38, left: "50%" }}>0.5</div>
+          <div className="mono sub" style={{ position: "absolute", top: 38, right: 0 }}>1</div>
+        </div>
       ) : (
         <div className="note" style={{ marginTop: 14 }}>
           Calibration unavailable, so no interval is shown. {e.calibration_note ?? ""}

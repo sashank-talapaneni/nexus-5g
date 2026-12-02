@@ -261,7 +261,13 @@ def _series(step_s: float, n: int, slope_per_s: float, start: float = 10.0):
 def _forecast(ts, vals, slice_id="eMBB"):
     series = {m: vals for m in FEATURES}
     return make_forecast(
-        "upf_1", slice_id, ts, series, sla=load_sla(), cfg=load_scoring(), baseline=None,
+        "upf_1",
+        slice_id,
+        ts,
+        series,
+        sla=load_sla(),
+        cfg=load_scoring(),
+        baseline=None,
         generated_at=ts[-1],
     )
 
@@ -297,7 +303,13 @@ def test_time_to_breach_for_a_steady_rise():
     series["packet_loss"] = [0.001] * 24
     series["latency_ms"] = v
     f = make_forecast(
-        "upf_1", "eMBB", ts, series, sla=load_sla(), cfg=load_scoring(), baseline=None,
+        "upf_1",
+        "eMBB",
+        ts,
+        series,
+        sla=load_sla(),
+        cfg=load_scoring(),
+        baseline=None,
         generated_at=ts[-1],
     )  # eMBB limit 50 ms
     b = next(x for x in f.breaches if x.metric == "latency_ms")
@@ -319,13 +331,21 @@ def test_flat_series_has_no_breach_and_equals_persistence():
     series["latency_ms"] = v
     series["cpu"] = v
     f = make_forecast(
-        "upf_1", "eMBB", ts, series, sla=load_sla(), cfg=load_scoring(), baseline=None,
+        "upf_1",
+        "eMBB",
+        ts,
+        series,
+        sla=load_sla(),
+        cfg=load_scoring(),
+        baseline=None,
         generated_at=ts[-1],
     )
     assert all(b.time_to_breach_s is None for b in f.breaches) and f.preventive_action is None
     last = v[-1]
     assert all(
-        p.projected_value == pytest.approx(last, abs=1e-6) for p in f.points if p.metric == "latency_ms"
+        p.projected_value == pytest.approx(last, abs=1e-6)
+        for p in f.points
+        if p.metric == "latency_ms"
     )
 
 
@@ -345,7 +365,13 @@ def test_missing_metric_values_are_skipped_not_filled():
     series = {m: v for m in FEATURES}
     series["latency_ms"] = [None] * 24
     f = make_forecast(
-        "upf_1", "eMBB", ts, series, sla=load_sla(), cfg=load_scoring(), baseline=None,
+        "upf_1",
+        "eMBB",
+        ts,
+        series,
+        sla=load_sla(),
+        cfg=load_scoring(),
+        baseline=None,
         generated_at=ts[-1],
     )
     assert f.available and "latency_ms" not in {p.metric for p in f.points}

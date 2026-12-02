@@ -1,0 +1,39 @@
+# Dataset (Stage 4)
+
+Everything here is **simulator data** (T0, T23). It shows the system works on the simulator, not on real 5G networks.
+
+## Source
+`backend/app/sim` (seeded, 12 nodes, 5 fault generators). Scenarios come from `app/detect/evalkit.make_scenarios`: every (fault kind, node) pair once per seed, with seed-derived severity (0.45 to 1.0), start tick (30 to 38), duration (40 to 70 ticks), and downstream gain, plus healthy runs. Tick interval is 5 s.
+
+Regenerate: `cd backend; uv run python ../scripts/make_dataset.py` (writes `results/dataset/*.npz`, not committed; `results/dataset_manifest.json` is committed).
+
+## Samples
+One sample is one node window at one tick, recorded by the real `DetectionEngine` (hook `window_hook`), so training sees exactly what serving sees:
+- `x`: raw window, 12 steps by 6 metrics in canonical units (T5), order cpu, memory, latency_ms, packet_loss, throughput_mbps, prb_utilization. Missing values stay NaN.
+- the node's quiet-baseline mean and std at that moment (the engine's rolling baseline, 20-tick warm-up).
+- a label, node, scenario, tick and fault kind.
+
+Units: cpu, memory, packet_loss, prb_utilization are fractions 0-1; latency_ms in ms; throughput_mbps in Mbps.
+
+## Labels
+From the injected intensity `s = severity x envelope x propagation factor`, the same number the simulator applies to that node at that tick:
+- **1** if `s >= 0.25` at the window's last tick (the node shows the fault or a propagated symptom).
+- **0** if `s < 0.05` at the last tick (clean now, even if the window still holds older fault samples).
+- **excluded** in between (ramp edges). Excluded windows are not used for training, calibration or window-level metrics.
+
+Detection is also evaluated at tick level through the real alert engine (see `docs/EVALUATION_LOG.md`); there a tick is positive while a fault is active and ticks in the ramp-down tail are ignored.
+
+## Splits (scenario level, T23)
+A split is a set of seeds and every scenario's seed derives from its split seed, so no scenario, and therefore no window, is in two splits.
+
+| Split | Seeds | Scenarios (faulted / healthy) | Labelled windows (positive / negative) | Used for |
+|---|---|---|---|---|
+| train | 101-103 | 189 (180 / 9) | 33,290 / 121,526 | fit GRU, scaler, forest, metric graph |
+| val | 104 | 63 (60 / 3) | 10,767 / 40,231 | early stopping |
+| calibration | 105-106 | 126 (120 / 6) | 22,240 / 80,729 | split conformal (102,969 usable windows) |
+| test | 9001-9003 | 183 (180 / 3) | 31,356 / 114,363 | held-out evaluation and coverage only |
+
+Total 561 scenarios. Test seeds are the Stage 2 held-out seeds (T43) and were never used for tuning.
+
+## Limits
+The same 60 (kind, node) pairs recur in every split with different severity, timing and noise, so the test set does not contain unseen fault kinds or an unseen topology. The simulator is easy and deterministic in structure, so scores are higher than real data would give.

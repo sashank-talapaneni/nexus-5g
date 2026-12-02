@@ -40,6 +40,7 @@ select = ["E", "F", "I", "B", "UP"]
 # Prose strings in the diagnosis package (reasons, evidence, docstrings) read better unwrapped.
 "app/diagnosis/*" = ["E501"]
 "tests/test_kb.py" = ["E501"]
+"tests/test_ml_*.py" = ["E501"]
 
 # T29/T50: PyTorch comes from the CPU-only index so the install stays small and identical everywhere.
 [tool.uv.sources]

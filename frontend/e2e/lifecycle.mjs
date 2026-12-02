@@ -162,6 +162,7 @@ try {
   await table.waitFor();
   assert.equal(await table.locator("tbody tr").count(), 2);
   await page.getByLabel("Filter by decision").selectOption("escalated");
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="audit-table"] tbody tr').length === 1);
   assert.equal(await table.locator("tbody tr").count(), 1);
   await table.locator('tr[data-incident="INC-002"]').getByText("Escalated", { exact: true }).waitFor();
   await page.getByLabel("Filter by decision").selectOption("all");

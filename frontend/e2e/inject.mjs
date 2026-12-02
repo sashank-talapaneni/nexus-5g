@@ -114,12 +114,34 @@ try {
   const bar = page.getByTestId("incident-bar");
   await bar.waitFor({ timeout: 30000 });
   assert.match(await bar.textContent(), /INC-001/);
-  assert.match(await bar.textContent(), /heuristic_fallback/);
+  assert.match(await bar.textContent(), /temporal_gru/);
+  assert.match(await bar.textContent(), /Calibrated/);
+  assert.match(await bar.textContent(), /90% interval/);
   await page.getByTestId("hero-title").getByText(/(Anomaly localised|UPF congestion) at upf_1/i).waitFor({ timeout: 30000 });
   const heroRisk = num(await page.getByTestId("risk").textContent());
   assert.ok(heroRisk >= 0.6, `risk should be high during congestion, got ${heroRisk}`);
   await page.waitForTimeout(1000);
   await page.screenshot({ path: join(shots, "stage2-dashboard-incident.png") });
+
+  // Stage 4: the Intelligence page explains the incident from real backend data.
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Intelligence" }).click();
+  const unc = page.getByTestId("uncertainty");
+  await unc.waitFor({ timeout: 20000 });
+  assert.match(await unc.textContent(), /temporal_gru/);
+  assert.match(await unc.textContent(), /Measured coverage/);
+  assert.doesNotMatch(await unc.textContent(), /Not measured/);
+  await page.screenshot({ path: join(shots, "stage4-intelligence-uncertainty.png"), fullPage: true });
+  await page.getByRole("tab", { name: "Causal evidence" }).click();
+  await page.getByTestId("causal").waitFor({ timeout: 10000 });
+  await page.screenshot({ path: join(shots, "stage4-intelligence-causal.png"), fullPage: true });
+  await page.getByRole("tab", { name: "Forecast" }).click();
+  await page.getByTestId("forecast").waitFor({ timeout: 10000 });
+  await page.screenshot({ path: join(shots, "stage4-intelligence-forecast.png"), fullPage: true });
+  await page.getByRole("tab", { name: "Provenance" }).click();
+  const prov = page.getByTestId("provenance");
+  await prov.waitFor({ timeout: 10000 });
+  assert.match(await prov.textContent(), /not the GRU/);
+  await page.screenshot({ path: join(shots, "stage4-intelligence-provenance.png"), fullPage: true });
 
   // Open Topology: upf_1 is the ranked source, its dependency neighbours are listed and highlighted.
   await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Topology and twin" }).click();

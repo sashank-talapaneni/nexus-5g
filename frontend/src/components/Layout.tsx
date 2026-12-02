@@ -176,7 +176,7 @@ export function Layout() {
   useLiveConnection();
   useAutoSelectIncident();
   const path = useLocation().pathname;
-  const liveRoute = ["/", "/topology", "/diagnosis", "/audit"].includes(path);
+  const liveRoute = ["/", "/topology", "/diagnosis", "/audit", "/intelligence"].includes(path);
   return (
     <div style={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
       <div className="blobs" aria-hidden="true">

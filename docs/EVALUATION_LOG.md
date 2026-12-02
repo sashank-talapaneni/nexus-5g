@@ -82,3 +82,16 @@ Localisation with the GRU scorer (top-1 / top-3 / highest-risk baseline top-1): 
 
 Conformal calibration: 102969 calibration windows (target >= 1,000), 90% target, q = 0.00044, measured coverage on 145719 held-out test windows = 90.7% (target 87 to 93%: PASS); by class: fault 96.3%, clean 89.2%; mean interval width 0.00055. The interval covers the 0/1 window label. The width is tiny because the model is very sharp on this easy simulator; it would widen on harder data.
 
+
+### Stage 4 forecast evaluation (held-out seeds 9101-9103 for controlled degradations, 9001-9003 for mixed step faults)
+
+Method: damped linear trend on real timestamps (24 samples, tau 1200 s, extrapolated only when both window halves show the trend); persistence = last observed value. Error pooled over latency, packet loss and PRB utilisation, each divided by its slice SLA limit. Parameters were chosen on development seeds 1-3 only. Detection AUC is not used as forecast evidence.
+
+| Set | Improvement vs persistence at +1 / +3 / +5 min | Target |
+|---|---|---|
+| Controlled gradual degradations (ramp 5-10 min) | +1 min 51.0%, +3 min 36.9%, +5 min 15.8% | >= 10% each: PASS |
+| Mixed abrupt step faults | +1 min -0.8%, +3 min -1.6%, +5 min -2.4% | reported only; a trend cannot anticipate a step, and it is slightly worse than persistence |
+
+Latency alone at +5 min on the controlled set: trend 8.20 ms vs persistence 8.22 ms (about equal); the pooled pass comes mainly from +1 and +3 min and from packet loss.
+
+Time to breach (forecast issued 120 s and 180 s before a mid-ramp SLA breach, degradation peak >= 1.25x limit, 24 samples of degradation observed): 17 of 31 within +/-60 s = 55%, target >= 70%: **FAIL**. The estimate runs late when the ramp curves or flattens near the limit. Not tuned further on held-out data.
