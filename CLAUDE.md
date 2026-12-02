@@ -57,3 +57,6 @@ Reproduce an incident, explain every important decision the system makes, demons
 - Commit after each working milestone. Do not push. No secrets.
 - If low on context or at a usage limit, update docs/PROGRESS.md (done, in progress, next step, resume commands) and commit.
 - Finish with a report of at most 10 lines: what works, test numbers, not done, next prompt.
+
+## Scope rule
+Everything in docs/NEXUS-5G-roadmap.pdf and docs/NEXUS-5G-EL-slides.pdf is in scope and must be built. The cut order in DECISIONS Part 5 is withdrawn. Never label required work as optional or future scope. New UI follows docs/design/INTEGRATION_MAP.md: no new routes, no stacked or floating panels.

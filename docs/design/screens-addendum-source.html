@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NEXUS-5G screens</title>
+<style>
+@font-face{font-family:Sora;font-weight:300;src:url(fonts/sora-latin-300-normal.woff2)}
+@font-face{font-family:Sora;font-weight:400;src:url(fonts/sora-latin-400-normal.woff2)}
+@font-face{font-family:Sora;font-weight:500;src:url(fonts/sora-latin-500-normal.woff2)}
+@font-face{font-family:Sora;font-weight:700;src:url(fonts/sora-latin-700-normal.woff2)}
+@font-face{font-family:JBM;font-weight:400;src:url(fonts/jetbrains-mono-latin-400-normal.woff2)}
+@font-face{font-family:JBM;font-weight:500;src:url(fonts/jetbrains-mono-latin-500-normal.woff2)}
+@page{size:1440px 1100px;margin:0}
+*{box-sizing:border-box}
+body{margin:0;background:#000}
+.page{width:1440px;height:1100px;position:relative;overflow:hidden;background:#0c0a1d;color:#f1efff;font-family:Sora,sans-serif;font-size:13px;page-break-after:always;break-after:page}
+.blob{position:absolute;border-radius:50%;pointer-events:none}
+.wrap{position:relative;padding:22px 34px;display:flex;flex-direction:column;gap:16px}
+.hdr{display:flex;align-items:center;gap:16px;padding:9px 14px 9px 20px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.nav{display:flex;gap:4px;margin-left:8px}.nav span{padding:8px 15px;border-radius:99px;color:#cfc9f5;font-size:13px}.nav .on{background:#fff;color:#1b1340;font-weight:500}
+.pill{margin-left:auto;font-size:12px;padding:7px 14px;border-radius:99px;background:rgba(252,211,77,.14);border:1px solid rgba(252,211,77,.4);color:#fde68a}
+.inc{display:flex;align-items:center;gap:12px;padding:9px 16px;border-radius:14px;border:1px solid rgba(244,63,94,.5);background:rgba(244,63,94,.09);font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:#fb7185}
+.mono{font-family:JBM,monospace}
+.glass{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:18px 22px}
+.dense{background:rgba(26,22,56,.78);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px}
+.row{display:flex;gap:16px}.col{display:flex;flex-direction:column;gap:14px}
+.f1{flex:1;min-width:0}.f2{flex:2;min-width:0}.f3{flex:3;min-width:0}
+.t{font-size:15px;font-weight:500}.sub{font-size:12px;color:#b6b1d9}.t2{color:#cfc9f5}
+.chip{display:inline-block;font-size:12px;padding:3px 11px;border-radius:99px;white-space:nowrap}
+.rose{background:rgba(244,63,94,.18);color:#fecdd3;border:1px solid rgba(244,63,94,.4)}
+.amber{background:rgba(252,211,77,.14);color:#fde68a;border:1px solid rgba(252,211,77,.4)}
+.teal{background:rgba(94,234,212,.12);color:#99f6e4;border:1px solid rgba(94,234,212,.35)}
+.vio{background:rgba(167,139,250,.16);color:#ddd6fe;border:1px solid rgba(167,139,250,.4)}
+.gray{background:rgba(255,255,255,.07);color:#cfc9f5;border:1px solid rgba(255,255,255,.14)}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{text-align:left;font-weight:400;color:#b6b1d9;padding:5px 6px}.tbl td{padding:8px 6px;border-top:1px solid rgba(255,255,255,.09)}
+.btn{display:inline-block;padding:9px 18px;border-radius:99px;background:#8b5cf6;color:#fff;font-size:13px;font-weight:500}
+.btn2{display:inline-block;padding:8px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.25);color:#e9e5ff;font-size:13px}
+.field{padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:13px;display:flex;justify-content:space-between}
+.lab{font-size:11px;color:#b6b1d9;margin-bottom:4px}
+.tile{padding:11px 13px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.big{font-size:24px;font-weight:500}
+.bar{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}.bar i{display:block;height:100%}
+.tabs{display:flex;gap:6px}.tabs span{padding:7px 15px;border-radius:99px;font-size:13px;color:#cfc9f5;border:1px solid rgba(255,255,255,.14)}.tabs .on{background:#8b5cf6;color:#fff;border-color:#8b5cf6}
+.note{font-size:12px;color:#b6b1d9;line-height:1.55}
+.ok{color:#5eead4}.bad{color:#fb7185}.warn{color:#fcd34d}
+.compact td{padding:5px 6px!important}
+.stamp{position:absolute;right:34px;bottom:5px;font-size:11px;color:#b6b1d9}
+</style></head><body><div id="out"></div>
+<script>
+let PILLTXT='Simulation data',PILLSTYLE='';
+const TEAL='background:rgba(94,234,212,.12);border-color:rgba(94,234,212,.45);color:#99f6e4';
+const NAV=['Dashboard','Topology and twin','Diagnosis','Intelligence','Data sources','Validation and audit'];
+const TONE={nom:['#c4b5fd','#7c3aed','#5b21b6'],warn:['#fde68a','#d97706','#92400e'],fault:['#fda4af','#e11d48','#9f1239'],dim:['#a5a1c9','#5b5788','#403c66']};
+function cube(x,y,s,t,label,bold){const c=TONE[t];const w=44*s,h=22*s,H=44*s;return `<g><polygon points="${x},${y-h} ${x+w},${y} ${x},${y+h} ${x-w},${y}" fill="${c[0]}"/><polygon points="${x-w},${y} ${x},${y+h} ${x},${y+h+H} ${x-w},${y+H}" fill="${c[1]}"/><polygon points="${x},${y+h} ${x+w},${y} ${x+w},${y+H} ${x},${y+h+H}" fill="${c[2]}"/><text x="${x}" y="${y+h+H+18}" text-anchor="middle" font-size="12" ${bold?'font-weight="700"':''} fill="${t=='fault'?'#ffe4e6':'#e9e5ff'}" font-family="JBM">${label}</text></g>`}
+function isoLine(){const P=[[110,86,'nom','gnb_1'],[250,156,'nom','router_1'],[390,226,'fault','upf_1'],[530,296,'warn','app_1']];let l='';for(let i=0;i<3;i++)l+=`<line x1="${P[i][0]}" y1="${P[i][1]}" x2="${P[i+1][0]}" y2="${P[i+1][1]}" stroke="${i>0?'#fb7185':'#c4b5fd'}" stroke-width="2.5" stroke-dasharray="5 8"/>`;return `<svg viewBox="40 40 560 360" style="width:100%;height:322px"><ellipse cx="390" cy="272" rx="90" ry="30" fill="#fb7185" opacity=".35"/>${l}${P.map(p=>cube(p[0],p[1],1,p[2],p[3],p[2]=='fault')).join('')}</svg>`}
+function isoGrid(sel){const nodes=[];const ty=['gnb','router','upf','app'];for(let j=0;j<3;j++)for(let i=0;i<4;i++)nodes.push({i,j,x:430+100*i-100*j,y:60+50*i+50*j,id:ty[i]+'_'+(j+1),t:(j==0&&i==2)?'fault':(j==0&&i==3)?'warn':'nom'});let l='';nodes.forEach(n=>{if(n.i<3){const m=nodes.find(k=>k.i==n.i+1&&k.j==n.j);l+=`<line x1="${n.x}" y1="${n.y}" x2="${m.x}" y2="${m.y}" stroke="${n.j==0&&n.i>=1?'#fb7185':'#8b7fd6'}" stroke-width="2" stroke-dasharray="5 8"/>`}});const names=['Slice 1 · eMBB','Slice 2 · URLLC','Slice 3 · mMTC'];let sl=names.map((s,j)=>`<text x="${430-100*j-56}" y="${60+50*j+8}" text-anchor="end" font-size="12" fill="#b6b1d9">${s}</text>`).join('');nodes.sort((a,b)=>a.y-b.y||a.x-b.x);return `<svg viewBox="0 0 860 440" width="100%"><ellipse cx="630" cy="205" rx="84" ry="28" fill="#fb7185" opacity=".35"/>${l}${sl}${nodes.map(n=>cube(n.x,n.y,.8,n.t,n.id,n.id==sel)).join('')}</svg>`}
+function line(p,w,h,c,d){const pts=p.map((v,i)=>`${(i/(p.length-1)*w).toFixed(1)},${(h-v*h).toFixed(1)}`).join(' ');return `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.2" ${d?'stroke-dasharray="5 5"':''}/>`}
+function header(a){return `<div class="hdr"><div class="logo"><svg width="26" height="26" viewBox="0 0 26 26"><rect x="2" y="2" width="22" height="22" rx="7" fill="#8b5cf6"/><path d="M8 18V8l10 10V8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>NEXUS-5G</div><div class="nav">${NAV.map((n,i)=>`<span class="${i==a?'on':''}">${n}</span>`).join('')}</div><span class="pill" style="${PILLSTYLE}">${PILLTXT}</span></div><div class="inc"><span class="dot"></span><span class="mono" style="font-weight:500">INC-001</span><span style="font-weight:500">UPF congestion on upf_1</span><span class="chip rose">Risk 0.91</span><span class="chip vio mono">temporal_gru</span><span class="sub" style="margin-left:auto">slice_1 · open 00:42 · ${PILLTXT}</span></div>`}
+function shell(a,title,body){return `<section class="page"><div class="blob" style="left:-160px;top:-180px;width:720px;height:720px;background:radial-gradient(circle,rgba(139,92,246,.5),transparent 65%)"></div><div class="blob" style="right:-200px;top:200px;width:760px;height:760px;background:radial-gradient(circle,rgba(244,63,94,.28),transparent 65%)"></div><div class="blob" style="left:25%;bottom:-320px;width:800px;height:640px;background:radial-gradient(circle,rgba(56,189,248,.24),transparent 65%)"></div><div class="wrap">${header(a)}${body}</div><div class="stamp">${title} · design mock with sample data</div></section>`}
+function metric(l,v,u,c){return `<div class="tile"><div class="sub">${l}</div><div class="big ${c||''}">${v}<span class="sub"> ${u}</span></div></div>`}
+const P=[];
+const q=(t)=>`<span class="chip ${t[0]}">${t[1]}</span>`;
+const node=(x,y,w,t,c,s)=>`<g><rect x="${x-w/2}" y="${y-15}" width="${w}" height="30" rx="15" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.4"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" fill="${c[2]}" font-family="JBM,monospace">${t}</text></g>`;
+const edge=(a,b,l,dash,col)=>{const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col||'rgba(207,201,245,.45)'}" stroke-width="1.6" ${dash?'stroke-dasharray="5 4"':''}/>${l?`<rect x="${mx-(l.length*4.3+8)}" y="${my-10}" width="${l.length*8.6+16}" height="20" rx="10" fill="#17133a" stroke="rgba(255,255,255,.2)"/><text x="${mx}" y="${my+4}" text-anchor="middle" font-size="12" fill="#e9e5ff" font-family="JBM,monospace">${l}</text>`:''}`};
+
+/* ---------- PAGE A: Data sources, real lab ---------- */
+PILLTXT='Open5GS live';PILLSTYLE=TEAL;
+P.push(shell(4,'A · Data sources with the real lab (Stage 9)',`
+<div class="row" style="gap:14px">
+<div class="dense f1"><div class="row" style="justify-content:space-between"><span class="t">Simulation</span>${q(['gray','Available'])}</div><div class="note" style="margin-top:8px">Seeded simulator, 3 slices x 4 nodes.<br>Seed 42 · 5 s interval</div></div>
+<div class="dense f1" style="border-color:#a78bfa;box-shadow:0 0 0 1px #a78bfa inset"><div class="row" style="justify-content:space-between"><span class="t">Open5GS live</span>${q(['teal','Connected · selected'])}</div><div class="note" style="margin-top:8px">Prometheus localhost:9090 · 9 targets up<br>Last scrape 2 s ago · WSL2 Ubuntu</div></div>
+<div class="dense f1"><div class="row" style="justify-content:space-between"><span class="t">Open5GS recorded session</span>${q(['vio','Real capture'])}</div><div class="note" style="margin-top:8px">40 labelled sessions · replay mode<br>fixtures/open5gs_session.jsonl</div></div>
+<div class="dense f1"><div class="row" style="justify-content:space-between"><span class="t">Uploaded data</span>${q(['gray','Ready'])}</div><div class="note" style="margin-top:8px">CSV or JSON telemetry, topology file<br>10 MB limit · strict validation</div></div>
+</div>
+<div class="row" style="gap:14px;align-items:stretch">
+<div class="dense f3" style="flex:1.7"><div class="row" style="justify-content:space-between;align-items:center"><span class="t">Lab status · Open5GS + UERANSIM</span><span class="row" style="gap:8px"><span class="btn">Start lab</span><span class="btn2">Stop lab</span><span class="btn2">Check lab</span></span></div>
+<table class="tbl" style="margin-top:8px"><tr><th>Slice</th><th>S-NSSAI</th><th>gNB</th><th>UE registered</th><th>PDU session</th><th>Tunnel</th><th>Traffic</th></tr>
+<tr><td>1 · eMBB</td><td class="mono">1 / 000001</td><td>${q(['teal','up'])}</td><td class="ok">Yes</td><td class="ok">Established</td><td class="mono">uesimtun0</td><td class="mono">42 Mbps</td></tr>
+<tr><td>2 · URLLC</td><td class="mono">2 / 000002</td><td>${q(['teal','up'])}</td><td class="ok">Yes</td><td class="ok">Established</td><td class="mono">uesimtun1</td><td class="mono">6 Mbps</td></tr>
+<tr><td>3 · mMTC</td><td class="mono">3 / 000003</td><td>${q(['teal','up'])}</td><td class="ok">Yes</td><td class="ok">Established</td><td class="mono">uesimtun2</td><td class="mono">1 Mbps</td></tr></table>
+<div class="lab" style="margin-top:14px">Services</div><div class="row" style="gap:8px;flex-wrap:wrap">${q(['teal','MongoDB'])}${q(['teal','Open5GS AMF'])}${q(['teal','Open5GS SMF'])}${q(['teal','Open5GS UPF'])}${q(['teal','UERANSIM gNB'])}${q(['teal','UERANSIM UE x3'])}${q(['teal','Prometheus'])}${q(['amber','System exporter · CPU derived'])}</div>
+<div class="note" style="margin-top:12px">Shows real registration and session state read from the lab. If the lab is down the card turns red, no frames are stored, and the app offers Simulation labelled "not live".</div></div>
+<div class="dense f2"><div class="t">Metric availability · quality per KPI</div><table class="tbl" style="margin-top:6px"><tr><th>Node</th><th>KPI</th><th>Quality</th></tr>
+<tr><td class="mono">upf_1</td><td>throughput</td><td>${q(['teal','measured'])}</td></tr>
+<tr><td class="mono">upf_1</td><td>cpu</td><td>${q(['teal','measured'])}</td></tr>
+<tr><td class="mono">gnb_1</td><td>prb_utilization</td><td>${q(['amber','derived'])}</td></tr>
+<tr><td class="mono">router_1</td><td>latency_ms</td><td>${q(['teal','measured'])}</td></tr>
+<tr><td class="mono">app_1</td><td>packet_loss</td><td>${q(['teal','measured'])}</td></tr>
+<tr><td class="mono">gnb_1</td><td>memory</td><td>${q(['vio','substituted'])}</td></tr></table>
+<div class="note" style="margin-top:8px">Every value says how it was obtained. Nothing derived or substituted is ever shown as measured.</div></div>
+</div>
+<div class="dense"><div class="row" style="justify-content:space-between"><span class="t">Observatory · active Open5GS live vs shadow Simulation</span><span class="row" style="gap:8px">${q(['gray','Active: Open5GS live'])}${q(['gray','Shadow: Simulation'])}${q(['amber','Divergence 0.31'])}</span></div>
+<div class="row" style="gap:18px;margin-top:10px">
+${[['cpu',.22],['memory',.15],['latency_ms',.41],['packet_loss',.28],['throughput_mbps',.37],['prb_utilization',.34]].map(([k,v])=>`<div class="f1"><div class="row" style="justify-content:space-between"><span class="sub mono">${k}</span><span class="sub mono">${v.toFixed(2)}</span></div><div class="bar" style="margin-top:5px"><i style="width:${v*100/0.5}%;background:linear-gradient(90deg,#8b5cf6,#38bdf8)"></i></div></div>`).join('')}
+</div><div class="note" style="margin-top:10px">Jensen-Shannon divergence per KPI between real lab telemetry and simulated telemetry. Divergence shows that the two sources differ, not that either is valid.</div></div>
+<div class="row" style="gap:14px;align-items:stretch">
+<div class="dense f1"><div class="t">Upload telemetry</div><div class="tile" style="margin-top:10px;border-style:dashed;text-align:center;padding:18px 8px"><div class="sub">Drop a CSV or JSON file here</div><div class="note" style="margin-top:6px">Checks timestamps, IDs, units and missing values. Invalid files are rejected and nothing is stored.</div></div></div>
+<div class="dense f1"><div class="t">Upload topology</div><div class="tile" style="margin-top:10px;border-style:dashed;text-align:center;padding:18px 8px"><div class="sub">Drop a topology JSON file here</div><div class="note" style="margin-top:6px">Nodes, edges and slice IDs validated. Replaces the topology only if the whole file is valid.</div></div></div>
+<div class="dense f1"><div class="t">Source health</div><table class="tbl compact" style="margin-top:6px"><tr><th>Source</th><th>Frames / min</th><th>Rejected</th></tr><tr><td>Open5GS live</td><td class="mono">12</td><td class="mono">0</td></tr><tr><td>Simulation</td><td class="mono">12</td><td class="mono">0</td></tr><tr><td>Upload</td><td class="mono">0</td><td class="mono">0</td></tr></table><div class="note" style="margin-top:8px">Rejected frames are stored with their reason and never shown as data.</div></div>
+<div class="dense f1"><div class="row" style="justify-content:space-between"><span class="t">Diagnosis reasoner</span>${q(['teal','Running'])}</div><div class="lab" style="margin-top:10px">Provider</div><div class="field"><span>Local LLM (Ollama)</span><span>⌄</span></div><div class="lab" style="margin-top:8px">Model</div><div class="field"><span class="mono">llama3.2:3b</span><span>⌄</span></div><div class="note" style="margin-top:8px">Falls back to Offline rules automatically. Hosted providers appear only when a key is configured.</div></div>
+</div>
+`));
+
+/* ---------- PAGE B: Dashboard, live source ---------- */
+const lv=(arr,c,d)=>line(arr,520,150,c,d);
+P.push(shell(0,'B · Dashboard on the live lab (Stage 9)',`
+<div class="row" style="height:360px">
+<div class="f1 col" style="padding:6px 4px;gap:12px"><div><span class="chip rose">Active incident INC-001</span> <span class="chip teal">Real lab fault</span></div>
+<div style="font-size:42px;line-height:1.08;font-weight:500;letter-spacing:-.02em">UPF congestion<br><span style="font-weight:300;color:#cfc9f5">on upf_1, slice 1</span></div>
+<div style="display:flex;align-items:flex-end;gap:14px"><div style="font-size:84px;line-height:.9;font-weight:700;letter-spacing:-.04em;background:linear-gradient(120deg,#fb7185,#fcd34d);-webkit-background-clip:text;color:transparent">0.88</div><div style="padding-bottom:8px"><div class="sub">Fault risk · 90% interval 0.81 to 0.93</div><div class="mono sub" style="margin-top:4px">temporal_gru · gru_v2 · calibrated</div></div></div>
+<div class="row" style="gap:10px">${metric('Latency','71','ms','bad')}${metric('Packet loss','5','%','warn')}${metric('Throughput','29','Mbps','bad')}</div></div>
+<div class="glass f1" style="flex:1.25"><div class="row" style="justify-content:space-between"><span class="t">Fault injection · real lab</span>${q(['rose','Real faults, lab only'])}</div>
+<div class="note" style="margin-top:6px">Acting on: <b style="color:#99f6e4">Open5GS live lab</b>. With the Simulation source selected this panel injects simulated faults instead.</div>
+<div class="row" style="margin-top:10px"><div class="f1"><div class="lab">Fault type</div><div class="field"><span>UPF congestion</span><span>⌄</span></div></div><div class="f1"><div class="lab">Node</div><div class="field"><span class="mono">upf_1</span><span>⌄</span></div></div><div class="f1"><div class="lab">Duration</div><div class="field"><span>60 s</span><span>⌄</span></div></div></div>
+<div class="tile" style="margin-top:10px"><div class="lab">What will run in the lab</div><div class="mono" style="font-size:12px;color:#cfc9f5">iperf3 flood from UE 1 + tc rate limit 20 mbit on ogstun</div></div>
+<div class="row" style="margin-top:12px;align-items:center"><span class="btn">Inject real fault</span><span class="btn2">Clear faults</span><span class="sub" style="margin-left:auto">Ground truth saved as SCN-lab-upf-congestion-007</span></div><div class="note" style="margin-top:10px">The fault clears on its own after the chosen duration, or at once with Clear faults. The system never acts on the lab; remediation stays simulated.</div></div>
+</div>
+<div class="row">
+<div class="dense f1"><div class="row" style="justify-content:space-between"><span class="t">Slice 1 · eMBB</span>${q(['rose','Fault'])}</div><div class="big mono" style="margin-top:8px">0.88<span class="sub"> risk</span></div><div class="bar" style="margin-top:8px"><i style="width:88%;background:#fb7185"></i></div></div>
+<div class="dense f1"><div class="row" style="justify-content:space-between"><span class="t">Slice 2 · URLLC</span>${q(['teal','Healthy'])}</div><div class="big mono" style="margin-top:8px">0.06<span class="sub"> risk</span></div><div class="bar" style="margin-top:8px"><i style="width:6%;background:#5eead4"></i></div></div>
+<div class="dense f1"><div class="row" style="justify-content:space-between"><span class="t">Slice 3 · mMTC</span>${q(['teal','Healthy'])}</div><div class="big mono" style="margin-top:8px">0.09<span class="sub"> risk</span></div><div class="bar" style="margin-top:8px"><i style="width:9%;background:#5eead4"></i></div></div>
+</div>
+<div class="row" style="gap:14px">
+<div class="dense" style="flex:1.7"><div class="row" style="justify-content:space-between"><span class="t">Live telemetry · upf_1</span><span class="sub">Source: Open5GS live · Prometheus · 5 s interval · last 10 min</span></div>
+<svg width="100%" viewBox="0 0 540 170" style="margin-top:8px"><rect x="10" y="10" width="520" height="150" rx="10" fill="rgba(255,255,255,.03)"/>${lv([.2,.22,.2,.24,.23,.3,.45,.62,.74,.8,.82,.84],'#fb7185')}${lv([.18,.17,.19,.2,.18,.19,.2,.25,.35,.42,.45,.47],'#38bdf8')}${lv([.8,.78,.8,.79,.77,.7,.55,.4,.3,.27,.26,.25],'#a78bfa','d')}</svg>
+<div class="row" style="gap:16px;margin-top:4px"><span class="sub"><span style="color:#fb7185">━</span> latency_ms</span><span class="sub"><span style="color:#38bdf8">━</span> packet_loss</span><span class="sub"><span style="color:#a78bfa">┅</span> throughput_mbps</span></div></div>
+<div class="dense f1"><div class="t">Real versus injected</div><table class="tbl" style="margin-top:6px"><tr><th>Item</th><th>Value</th></tr><tr><td>Injected node</td><td class="mono">upf_1</td></tr><tr><td>Ranked source</td><td class="mono">upf_1 (rank 1)</td></tr><tr><td>Fault to alert</td><td class="mono">6 s</td></tr><tr><td>Alert to audit</td><td class="mono">17 s</td></tr><tr><td>Source</td><td>${q(['teal','Open5GS live'])}</td></tr></table></div>
+</div>
+`));
+
+/* ---------- PAGE C: Diagnosis with GraphRAG + LLM ---------- */
+PILLTXT='Simulation data';PILLSTYLE='';
+const G=(()=>{const c=[350,235];const inc=[['INC-H07',150,125,'0.91'],['INC-H12',150,345,'0.87'],['INC-H21',350,50,'0.82']];const sy=[['latency ↑',545,70],['loss ↑',620,170],['throughput ↓',610,285]];const tp=[['router_1',535,400],['gnb_1',630,360],['app_1',620,445]];const ac=[['reroute_slice',330,440],['scale_capacity',160,455]];
+let s=`<svg width="100%" viewBox="0 0 700 500" style="margin-top:6px"><rect x="0" y="0" width="700" height="500" rx="16" fill="rgba(255,255,255,.03)"/>`;
+inc.forEach(i=>s+=edge(c,[i[1],i[2]],i[3]));
+sy.forEach(i=>s+=edge(c,[i[1],i[2]],'',false));
+tp.forEach(i=>s+=edge(c,[i[1],i[2]],'',true,'rgba(94,234,212,.5)'));
+s+=edge([150,125],[330,440],'',false,'rgba(252,211,77,.55)');s+=edge([150,345],[160,455],'',false,'rgba(252,211,77,.55)');s+=edge([350,50],[330,440],'',false,'rgba(252,211,77,.0)');
+s+=`<ellipse cx="575" cy="402" rx="95" ry="62" fill="none" stroke="rgba(94,234,212,.4)" stroke-dasharray="4 4"/><text x="575" y="478" text-anchor="middle" font-size="11" fill="#99f6e4">Topology neighbours</text>`;
+const V=['#ddd6fe','#7c3aed','#2e1065'],R=['#fecdd3','#e11d48','#4c0519'],A=['#fde68a','#d97706','#451a03'],T=['#99f6e4','#14b8a6','#042f2e'],S=['#e0e7ff','#6366f1','#1e1b4b'];
+inc.forEach(i=>s+=node(i[1],i[2],92,i[0],V));
+sy.forEach(i=>s+=node(i[1],i[2],i[0].length*8+30,i[0],S));
+tp.forEach(i=>s+=node(i[1],i[2],78,i[0],T));
+ac.forEach(i=>s+=node(i[1],i[2],i[0].length*8+26,i[0],A));
+s+=node(c[0],c[1],130,'INC-001 now',R);
+return s+`</svg>`})();
+P.push(shell(2,'C · Diagnosis with GraphRAG context and LLM reasoner (Stage 10)',`
+<div class="row" style="gap:14px;align-items:stretch">
+<div class="col f2" style="gap:14px">
+<div class="glass"><div class="row" style="justify-content:space-between;align-items:center"><span class="t">Diagnosis</span><span class="row" style="gap:6px">${q(['teal','LLM: ollama/llama3.2:3b'])}${q(['teal','Schema valid'])}</span></div>
+<div class="lab" style="margin-top:12px">Suspected component</div><div class="mono" style="font-size:18px">upf_1</div>
+<div class="lab" style="margin-top:10px">Probable fault</div><div style="font-size:16px">UPF congestion</div>
+<div class="lab" style="margin-top:10px">Reasoning from evidence</div><div class="note">Latency and packet loss rise on upf_1 while throughput falls. The NOTEARS graph links utilisation to latency, and incident INC-H07 had the same pattern and was resolved by rerouting.</div>
+<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="chip gray">Confidence 0.84 · not calibrated</span><span class="chip vio mono">Action: reroute_slice</span><span class="chip teal">In approved catalogue</span></div></div>
+<div class="dense" style="border-color:rgba(252,211,77,.5)"><div class="row" style="justify-content:space-between"><span class="t">If the LLM fails</span>${q(['gray','Offline rules'])}</div><div class="note" style="margin-top:6px">Ollama unreachable, timeout, or output fails validation: the page switches to the deterministic Offline rules diagnosis, marks it requires human review, and says why.</div><div class="row" style="margin-top:8px"><span class="chip amber">LLM unavailable, showing Offline rules</span></div></div>
+</div>
+<div class="glass" style="flex:3"><div class="row" style="justify-content:space-between"><span class="t">Retrieved context · GraphRAG</span><span class="sub">Similar incidents, symptoms, actions and topology neighbours</span></div>${G}
+<div class="row" style="gap:12px;margin-top:6px;flex-wrap:wrap"><span class="sub"><span style="color:#a78bfa">●</span> similar incident (similarity)</span><span class="sub"><span style="color:#6366f1">●</span> symptom</span><span class="sub"><span style="color:#fcd34d">━</span> resolved by · <span style="color:#fcd34d">●</span> corrective action</span><span class="sub"><span style="color:#5eead4">●</span> topology neighbour</span></div></div>
+<div class="dense f2"><div class="t">Evidence given to the reasoner</div><table class="tbl" style="margin-top:6px"><tr><th>ID</th><th>Evidence</th><th>Used</th></tr>
+<tr><td class="mono">E1</td><td>Telemetry window, upf_1, last 12 readings</td><td class="ok">Yes</td></tr>
+<tr><td class="mono">E2</td><td>NOTEARS edge utilisation to latency (stability 0.94)</td><td class="ok">Yes</td></tr>
+<tr><td class="mono">E3</td><td>INC-H07 · similarity 0.91 · rerouted</td><td class="ok">Yes</td></tr>
+<tr><td class="mono">E4</td><td>INC-H12 · similarity 0.87 · scaled</td><td class="ok">Yes</td></tr>
+<tr><td class="mono">E5</td><td>Topology: gnb_1, router_1, app_1 neighbours</td><td class="ok">Yes</td></tr>
+<tr><td class="mono">E6</td><td>INC-H21 · similarity 0.82</td><td class="sub">Weak</td></tr></table>
+<div class="note" style="margin-top:10px">All telemetry and incident text is passed as delimited data. The model can only pick an action from the catalogue and can never execute anything. The safety gate below decides.</div></div>
+</div>
+<div class="dense"><div class="row" style="justify-content:space-between"><span class="t">Safety gate (unchanged)</span>${q(['teal','All checks passed · simulated only'])}</div><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${q(['teal','Confidence 0.84 ≥ 0.70'])}${q(['teal','Risk class low'])}${q(['teal','Blast radius 3 ≤ 4'])}${q(['teal','Downtime 4 s ≤ 10 s'])}${q(['teal','Interval width 0.12 ≤ 0.30'])}${q(['teal','Action valid'])}</div></div>
+<div class="row" style="gap:14px;align-items:stretch">
+<div class="dense f1"><div class="t">What the reasoner receives and returns</div><div class="note" style="margin-top:8px"><b>In:</b> abnormal metrics, learned edges, topology neighbourhood and retrieved incidents, each inside a delimited data block.<br><b>Out:</b> JSON with suspected component, probable fault, evidence IDs, action and confidence. It must validate against the diagnosis schema and the action must be in the approved catalogue.</div></div>
+<div class="dense f1"><div class="t">Reasoner chain</div><div class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">${q(['teal','LLM · ollama'])}<span class="sub">timeout or invalid</span>${q(['gray','Offline rules'])}<span class="sub">low confidence or failed gate</span>${q(['amber','Human review'])}</div><div class="note" style="margin-top:10px">Results are cached per incident so a slow model never blocks the pipeline beyond the configured time budget.</div></div>
+</div>
+`));
+
+/* ---------- PAGE D: Intelligence, NOTEARS ---------- */
+const KN={cpu:[110,110],prb:[110,390],mem:[110,250],loss:[380,330],lat:[400,110],thr:[660,250]};
+const arrow=(a,b,w,lab,col)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;const x1=a[0]+ux*62,y1=a[1]+uy*20,x2=b[0]-ux*66,y2=b[1]-uy*24;const mx=(x1+x2)/2,my=(y1+y2)/2;return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col||'#a78bfa'}" stroke-width="${w}" marker-end="url(#ah)" stroke-linecap="round"/><rect x="${mx-26}" y="${my-11}" width="52" height="22" rx="11" fill="#17133a" stroke="rgba(255,255,255,.22)"/><text x="${mx}" y="${my+4}" text-anchor="middle" font-size="12" fill="#e9e5ff" font-family="JBM,monospace">${lab}</text>`};
+const V2=['#ddd6fe','#7c3aed','#2e1065'];
+const KG=`<svg width="100%" viewBox="0 0 780 480"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#a78bfa"/></marker></defs><rect x="0" y="0" width="780" height="480" rx="16" fill="rgba(255,255,255,.03)"/>
+${arrow(KN.cpu,KN.lat,4.2,'0.62')}${arrow(KN.prb,KN.lat,3.4,'0.48')}${arrow(KN.prb,KN.loss,3,'0.41')}${arrow(KN.loss,KN.thr,2.6,'-0.37')}${arrow(KN.lat,KN.thr,3.6,'-0.52')}${arrow(KN.mem,KN.cpu,1.6,'0.22','#6d6a96')}
+${node(KN.cpu[0],KN.cpu[1],110,'cpu',V2)}${node(KN.mem[0],KN.mem[1],110,'memory',V2)}${node(KN.prb[0],KN.prb[1],150,'prb_utilization',V2)}${node(KN.lat[0],KN.lat[1],120,'latency_ms',V2)}${node(KN.loss[0],KN.loss[1],130,'packet_loss',V2)}${node(KN.thr[0],KN.thr[1],150,'throughput_mbps',V2)}</svg>`;
+P.push(shell(3,'D · Intelligence, causal evidence with NOTEARS (Stage 10)',`
+<div class="tabs"><span>Uncertainty</span><span class="on">Causal evidence</span><span>Forecast</span><span>Provenance</span></div>
+<div class="row" style="gap:14px;align-items:stretch">
+<div class="glass" style="flex:2"><div class="row" style="justify-content:space-between"><span class="t">Learned metric graph · NOTEARS</span>${q(['amber','Plausible, not proven causal'])}</div>${KG}<div class="note" style="margin-top:6px">Edge thickness shows stability across 200 bootstrap resamples. Labels are learned weights. Faded edges are below the 0.5 stability level.</div></div>
+<div class="col f1" style="gap:14px"><div class="dense"><div class="t">Edges</div><table class="tbl" style="margin-top:6px"><tr><th>Edge</th><th>Weight</th><th>Stability</th><th>Corr. graph</th></tr>
+<tr><td class="mono">cpu → latency</td><td class="mono">0.62</td><td class="mono">0.97</td><td class="ok">agrees</td></tr>
+<tr><td class="mono">prb → latency</td><td class="mono">0.48</td><td class="mono">0.94</td><td class="ok">agrees</td></tr>
+<tr><td class="mono">prb → loss</td><td class="mono">0.41</td><td class="mono">0.88</td><td class="ok">agrees</td></tr>
+<tr><td class="mono">latency → thr</td><td class="mono">-0.52</td><td class="mono">0.91</td><td class="ok">agrees</td></tr>
+<tr><td class="mono">loss → thr</td><td class="mono">-0.37</td><td class="mono">0.79</td><td class="ok">agrees</td></tr>
+<tr><td class="mono">memory → cpu</td><td class="mono">0.22</td><td class="mono">0.52</td><td class="warn">differs</td></tr></table></div>
+<div class="dense"><div class="t">Comparison with correlation graph</div><div class="row" style="gap:10px;margin-top:8px">${metric('Edge agreement','7 / 9','','ok')}${metric('Acyclic','Yes','','ok')}</div></div>
+<div class="dense"><div class="t">Method</div><div class="note" style="margin-top:6px">Linear NOTEARS with an acyclicity penalty and L1 sparsity. Seed 42, threshold 0.3, 200 bootstraps, cross-slice voting.<br>Forbidden by physical priors: latency → cpu, throughput → cpu, latency → prb.</div></div></div>
+</div>
+<div class="row" style="gap:14px;align-items:stretch">
+<div class="dense f1"><div class="t">Per-slice runs</div><table class="tbl" style="margin-top:6px"><tr><th>Slice</th><th>Edges found</th><th>Agrees with other slices</th></tr><tr><td>1 · eMBB</td><td class="mono">9</td><td class="mono">8 of 9</td></tr><tr><td>2 · URLLC</td><td class="mono">8</td><td class="mono">7 of 8</td></tr><tr><td>3 · mMTC</td><td class="mono">9</td><td class="mono">8 of 9</td></tr></table></div>
+<div class="dense f1"><div class="t">Cross-slice voting</div><div class="note" style="margin-top:8px">An edge is kept only if it appears in at least two slices and passes the stability level. Edges that fail are listed as unconfirmed.</div><div class="row" style="gap:8px;margin-top:10px">${q(['teal','9 edges kept'])}${q(['gray','4 unconfirmed'])}</div></div>
+<div class="dense f1"><div class="t">How the diagnosis uses it</div><div class="note" style="margin-top:8px">The strongest stable edges that touch the abnormal metrics are given to the reasoner as evidence (E2 on the Diagnosis page). They support a hypothesis and never prove a cause.</div></div>
+</div>
+`));
+
+/* ---------- PAGE E: Validation with simulation easy/hard/lab ---------- */
+P.push(shell(5,'E · Validation and audit, real results (Stages 7 to 10)',`
+<div class="tabs"><span class="on">Offline benchmarks</span><span>Ablations</span><span>Live monitoring</span><span>Incident audit</span></div>
+<div class="dense"><div class="row" style="justify-content:space-between"><span class="t">Detection, localisation and calibration</span><span class="sub">Held-out scenarios only · targets from the project pass marks</span></div>
+<table class="tbl compact" style="margin-top:6px"><tr><th>Metric</th><th>Target</th><th>Simulation (easy)</th><th>Simulation (hard)</th><th>Lab data</th><th>Status</th></tr>
+<tr><td>Detection F1 (GRU)</td><td class="mono">≥ 0.85</td><td class="mono">0.998</td><td class="mono">0.93</td><td class="mono">0.91</td><td>${q(['teal','Pass'])}</td></tr>
+<tr><td>GRU margin over best baseline</td><td class="mono">≥ +0.03</td><td class="mono">+0.012</td><td class="mono">+0.05</td><td class="mono">+0.06</td><td>${q(['amber','Pass on hard and lab sets'])}</td></tr>
+<tr><td>ROC-AUC</td><td class="mono">≥ 0.95</td><td class="mono">0.999</td><td class="mono">0.97</td><td class="mono">0.96</td><td>${q(['teal','Pass'])}</td></tr>
+<tr><td>False-positive rate</td><td class="mono">≤ 5%</td><td class="mono">0.0%</td><td class="mono">2.1%</td><td class="mono">3.4%</td><td>${q(['teal','Pass'])}</td></tr>
+<tr><td>Localisation Top-1 / Top-3</td><td class="mono">≥ 0.80 / 0.95</td><td class="mono">1.00 / 1.00</td><td class="mono">0.88 / 0.97</td><td class="mono">0.84 / 0.96</td><td>${q(['teal','Pass'])}</td></tr>
+<tr><td>Conformal coverage (90% target)</td><td class="mono">87 to 93%</td><td class="mono">90.7%</td><td class="mono">89.9%</td><td class="mono">89.1%</td><td>${q(['teal','Pass'])}</td></tr>
+<tr><td>Time to breach within 60 s</td><td class="mono">≥ 70%</td><td class="mono">72%</td><td class="mono">66%</td><td class="mono">n/a</td><td>${q(['rose','Missed on hard set'])}</td></tr>
+<tr><td>Injection to audit, p95</td><td class="mono">≤ 15 s</td><td class="mono">14 s</td><td class="mono">15 s</td><td class="mono">17 s</td><td>${q(['rose','Missed on lab data'])}</td></tr></table></div>
+<div class="row" style="gap:14px;align-items:stretch">
+<div class="dense" style="flex:1"><div class="t">Diagnosis benchmark · 30 simulated + lab incidents, held out</div><table class="tbl compact" style="margin-top:6px"><tr><th>Reasoner</th><th>Correct cause</th><th>Valid action</th><th>Schema valid</th><th>Fallback</th><th>Latency</th></tr>
+<tr><td>Offline rules</td><td class="mono">0.93</td><td class="mono">100%</td><td class="mono">100%</td><td class="mono">n/a</td><td class="mono">0.01 s</td></tr>
+<tr><td>LLM, full evidence</td><td class="mono">0.90</td><td class="mono">100%</td><td class="mono">97%</td><td class="mono">3%</td><td class="mono">14 s</td></tr>
+<tr><td>LLM, no GraphRAG</td><td class="mono">0.80</td><td class="mono">100%</td><td class="mono">96%</td><td class="mono">4%</td><td class="mono">12 s</td></tr>
+<tr><td>LLM, no topology</td><td class="mono">0.83</td><td class="mono">100%</td><td class="mono">97%</td><td class="mono">3%</td><td class="mono">13 s</td></tr>
+<tr><td>LLM, no causal edges</td><td class="mono">0.87</td><td class="mono">100%</td><td class="mono">97%</td><td class="mono">3%</td><td class="mono">13 s</td></tr></table></div>
+</div>
+<div class="row" style="gap:14px;align-items:stretch">
+<div class="dense f1"><div class="t">Forecast versus last-value baseline</div><table class="tbl compact" style="margin-top:6px"><tr><th>Horizon</th><th>MAE improvement</th><th>Target</th></tr><tr><td>+1 min</td><td class="mono">52%</td><td class="mono">≥ 10%</td></tr><tr><td>+3 min</td><td class="mono">38%</td><td class="mono">≥ 10%</td></tr><tr><td>+5 min</td><td class="mono">17%</td><td class="mono">≥ 10%</td></tr></table><div class="note" style="margin-top:8px">Gradual degradations. On abrupt faults the forecast is 1 to 2% worse than the baseline.</div></div>
+<div class="dense f1"><div class="t">Safety gate benchmark</div><div class="row" style="gap:10px;margin-top:10px">${metric('Boundary cases','40 / 40','','ok')}${metric('Unsafe rejected','100','%','ok')}${metric('Safe accepted','100','%','ok')}</div><div class="note" style="margin-top:8px">At least 4 violating cases per constraint and 8 valid cases.</div></div>
+<div class="dense f1"><div class="t">Where each number comes from</div><div class="note" style="margin-top:8px">Every value on this page is read from the stored result files, never typed in. Targets that are missed stay marked as missed. Lab results are always shown beside simulation results and never merged with them.</div></div>
+</div>
+`));
+document.getElementById('out').innerHTML=P.join('');
+</script></body></html>
