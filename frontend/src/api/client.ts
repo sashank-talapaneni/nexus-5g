@@ -108,6 +108,8 @@ export const api = {
   neighbourhood: (id: string, hops = 2) =>
     request<Neighbourhood>(`/api/topology/neighbourhood?node=${encodeURIComponent(id)}&hops=${hops}`),
   sources: () => request<SourceStatus[]>("/api/sources/status"),
+  switchSource: (source: SourceStatus["source"], fallback = false) =>
+    request<SourceStatus[]>("/api/sources/switch", { method: "POST", body: JSON.stringify({ source, fallback }) }),
   inject: (body: Omit<InjectRequest, "downstream_gain"> & { downstream_gain?: number }) =>
     request<{ ground_truth: GroundTruth }>("/api/sim/inject", { method: "POST", body: JSON.stringify(body) }),
   model: () => request<ModelInfo>("/api/model"),

@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "nexus-5g-frontend",
   "private": true,
   "version": "0.1.0",
@@ -13,7 +13,8 @@
     "screenshots": "node scripts/screenshots.mjs",
     "e2e": "node e2e/inject.mjs",
     "e2e:lifecycle": "node e2e/lifecycle.mjs",
-    "e2e:follow": "node e2e/follow.mjs"
+    "e2e:follow": "node e2e/follow.mjs",
+    "e2e:open5gs": "node e2e/open5gs.mjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.0",

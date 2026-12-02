@@ -265,7 +265,7 @@ def test_recorded_session_flows_through_the_app_with_honest_labels(tmp_path: Pat
 
 
 def test_open5gs_disconnected_scenario(tmp_path: Path):
-    """Roadmap failure scenario: Prometheus is down. No fake frames, amber label, offer, fallback."""
+    """Roadmap failure: Prometheus is down. No fake frames, amber label, offer, fallback."""
     client = TestClient(
         create_app(settings_for(tmp_path, "open5gs_live", prometheus_url="http://127.0.0.1:9"))
     )

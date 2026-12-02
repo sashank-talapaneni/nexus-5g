@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../api/client";
 import { NavLink, Outlet, useSearchParams } from "react-router-dom";
 import { elapsedBetween } from "../live/derive";
 import { latestTick, newestLiveIncident, useLive } from "../live/store";
@@ -89,6 +91,11 @@ export function Header() {
   const sourceLabel = useLive((s) => s.sourceLabel);
   const fallback = useLive((s) => s.fallbackActive);
   const link = useLive((s) => s.link);
+  // the pill follows the real source status: amber for fallback, placeholder or a source that is down (T62)
+  const sources = useQuery({ queryKey: ["sources"], queryFn: api.sources, refetchInterval: 5000 });
+  const active = Array.isArray(sources.data) ? sources.data.find((x) => x.active) : undefined;
+  const amber = fallback || !!active?.fallback_active || !!active?.placeholder || (!!active && active.source !== "simulation" && active.health !== "ok");
+  const pillLabel = active?.label ?? sourceLabel;
   const { incidentId } = useIncidentId();
   const reduce = useUi((s) => s.reduceMotion);
   const setReduce = useUi((s) => s.setReduceMotion);
@@ -125,8 +132,8 @@ export function Header() {
       <span className="sub" data-testid="link-status" role="status">
         {link === "live" ? "Live" : link === "connecting" ? "Connecting..." : "Reconnecting..."}
       </span>
-      <span className={`src-pill ${fallback ? "amber" : "sim"}`} style={{ marginLeft: 0 }} aria-label="Data source">
-        {sourceLabel}
+      <span className={`src-pill ${amber ? "amber" : "sim"}`} style={{ marginLeft: 0 }} aria-label="Data source">
+        {pillLabel}
       </span>
     </header>
   );

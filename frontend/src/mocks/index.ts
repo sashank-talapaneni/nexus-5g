@@ -171,10 +171,10 @@ export function elapsed(openedAt: string, now: string = MOCK_NOW): string {
 }
 
 export const sources: SourceStatus[] = [
-  { source: "simulation", label: "Simulation data", health: "ok", active: true, last_frame_at: t("14:00:12"), detail: "Deterministic, seed 42. Default for development, tests and demos.", fallback_active: false },
-  { source: "open5gs_live", label: "Open5GS live", health: "not_configured", active: false, last_frame_at: null, detail: "Prometheus at localhost:9090. Falls back to simulation with a visible label.", fallback_active: false },
-  { source: "open5gs_recorded", label: "Open5GS recorded session", health: "ok", active: false, last_frame_at: null, detail: "Replays one captured lab session. Always labelled as recorded, never live.", fallback_active: false },
-  { source: "upload", label: "Uploaded data", health: "not_configured", active: false, last_frame_at: null, detail: "CSV or JSON telemetry, with optional topology file.", fallback_active: false },
+  { source: "simulation", label: "Simulation data", health: "ok", active: true, last_frame_at: t("14:00:12"), detail: "Deterministic, seed 42. Default for development, tests and demos.", fallback_active: false, offer_fallback: false, placeholder: false, selectable: false },
+  { source: "open5gs_live", label: "Open5GS live", health: "not_configured", active: false, last_frame_at: null, detail: "Prometheus at localhost:9090. Falls back to simulation with a visible label.", fallback_active: false, offer_fallback: false, placeholder: false, selectable: false },
+  { source: "open5gs_recorded", label: "Open5GS recorded session", health: "ok", active: false, last_frame_at: null, detail: "Replays one captured lab session. Always labelled as recorded, never live.", fallback_active: false, offer_fallback: false, placeholder: false, selectable: false },
+  { source: "upload", label: "Uploaded data", health: "not_configured", active: false, last_frame_at: null, detail: "CSV or JSON telemetry, with optional topology file.", fallback_active: false, offer_fallback: false, placeholder: false, selectable: false },
 ];
 
 export const forecast001: Forecast = {

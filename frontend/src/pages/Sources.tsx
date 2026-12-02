@@ -186,6 +186,13 @@ export default function Sources() {
   const uploads = useQuery({ queryKey: ["uploads"], queryFn: api.uploads });
   const llm = useQuery({ queryKey: ["llm"], queryFn: api.llm });
   const [metric, setMetric] = useState("latency_ms");
+  const switchTo = useMutation({
+    mutationFn: (v: { source: SourceStatus["source"]; fallback?: boolean }) => api.switchSource(v.source, v.fallback ?? false),
+    onSuccess: (r) => {
+      qc.setQueryData(["sources"], r);
+      void qc.invalidateQueries();
+    },
+  });
   const choose = useMutation({
     mutationFn: (p: "offline" | "anthropic" | "openai" | "ollama") => api.selectLlm(p),
     onSuccess: (r) => qc.setQueryData(["llm"], r),
@@ -198,15 +205,32 @@ export default function Sources() {
       <DataState status={st(sources)} errorText="Source status could not be loaded. Check that the backend is running, then retry." onRetry={() => void sources.refetch()} minHeight={110}>
         <div className="row" data-testid="source-cards">
           {(sources.data ?? []).map((s) => {
-            const h = s.active ? { tone: "teal" as const, text: "Active" } : HEALTH[s.health];
+            const bad = s.active && s.source !== "simulation" && s.health !== "ok";
+            const h = bad ? HEALTH[s.health] : s.active ? { tone: "teal" as const, text: "Active" } : HEALTH[s.health];
             const Card = s.active ? GlassCard : DenseCard;
             return (
-              <Card key={s.source} className="f1" style={s.active ? { borderColor: "rgba(167,139,250,.6)" } : undefined}>
+              <Card key={s.source} className="f1" style={s.active ? { borderColor: bad || s.fallback_active ? "rgba(251,191,36,.7)" : "rgba(167,139,250,.6)" } : undefined}>
                 <div data-source={s.source} data-health={s.health} data-active={String(s.active)}>
                   <div className="row between"><span className="t">{s.label.replace(" data", "").replace(" session", "")}</span><Chip tone={s.source === "open5gs_recorded" && !s.active && s.health === "not_configured" ? "vio" : h.tone}>{h.text}</Chip></div>
                   <div className="note" style={{ marginTop: 8 }}>{s.detail ?? ""}</div>
                   {s.last_frame_at && <div className="sub mono" style={{ marginTop: 4 }}>Last frame {hms(s.last_frame_at)}</div>}
-                  {s.fallback_active && <Chip tone="amber">Fallback: not live telemetry</Chip>}
+                  <div className="row" style={{ marginTop: 6, gap: 6, flexWrap: "wrap" }}>
+                    {s.fallback_active && <Chip tone="amber">Fallback: not live telemetry</Chip>}
+                    {s.placeholder && <Chip tone="amber">Placeholder, not a real capture</Chip>}
+                    {s.source === "open5gs_recorded" && !s.placeholder && !s.fallback_active && <Chip tone="vio">Recorded, never live</Chip>}
+                  </div>
+                  <div className="row" style={{ marginTop: 8, gap: 6 }}>
+                    {s.offer_fallback && (
+                      <button className="btn2 sm" data-testid="switch-fallback" disabled={switchTo.isPending} onClick={() => switchTo.mutate({ source: "simulation", fallback: true })}>
+                        Switch to simulation (not live)
+                      </button>
+                    )}
+                    {s.selectable && !s.active && (
+                      <button className="btn2 sm" data-testid={`use-${s.source}`} disabled={switchTo.isPending} onClick={() => switchTo.mutate({ source: s.source })}>
+                        Use this source
+                      </button>
+                    )}
+                  </div>
                 </div>
               </Card>
             );

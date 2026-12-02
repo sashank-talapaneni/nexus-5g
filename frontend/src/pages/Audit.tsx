@@ -31,6 +31,14 @@ const FAULT_LABEL: Record<string, string> = {
 };
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour12: false });
 
+const SOURCE_NAME: Record<string, string> = {
+  simulation: "Simulation",
+  open5gs_live: "Open5GS live",
+  open5gs_recorded: "Open5GS recorded",
+  upload: "Uploaded data",
+};
+const sourceName = (s: string) => SOURCE_NAME[s] ?? s;
+
 interface Row {
   key: string;
   incident: string;
@@ -39,6 +47,7 @@ interface Row {
   node: string;
   mech: string;
   label: string;
+  source: string;
   decision: "permitted" | "escalated" | "pending";
   reason: string;
 }
@@ -171,6 +180,7 @@ function History() {
     node: d.node_id,
     mech: d.mechanism ?? "n/a",
     label: d.diagnosis_label,
+    source: sourceName(d.source),
     decision: d.decision,
     reason: d.reason,
   }));
@@ -185,6 +195,7 @@ function History() {
       node: inc.node_id,
       mech: inc.prediction?.mechanism ?? "n/a",
       label: "n/a",
+      source: sourceName(inc.source),
       decision: "pending",
       reason: inc.status === "resolved" ? "Cleared before diagnosis" : "Waiting for the diagnosis",
     });
@@ -238,7 +249,7 @@ function History() {
           minHeight={120}
         >
           <table className="tbl" style={{ marginTop: 4 }} data-testid="audit-table">
-            <thead><tr><th>Incident</th><th>Time</th><th>Fault</th><th>Node</th><th>Mechanism</th><th>Diagnosis</th><th>Decision</th><th>Reason</th></tr></thead>
+            <thead><tr><th>Incident</th><th>Time</th><th>Fault</th><th>Node</th><th>Mechanism</th><th>Diagnosis</th><th>Source</th><th>Decision</th><th>Reason</th></tr></thead>
             <tbody>
               {shown.map((r) => (
                 <tr key={r.key} data-incident={r.incident} data-decision={r.decision} style={r.incident === incidentId ? { background: "rgba(139,92,246,.12)" } : undefined}>
@@ -248,6 +259,7 @@ function History() {
                   <td className="mono">{r.node}</td>
                   <td><Chip tone={r.mech === "heuristic_fallback" ? "amber" : "vio"} mono>{r.mech}</Chip></td>
                   <td><Chip tone="gray">{r.label}</Chip></td>
+                  <td><Chip tone={r.source === "Simulation" ? "gray" : "vio"}>{r.source}</Chip></td>
                   <td>
                     <Chip tone={r.decision === "permitted" ? "teal" : r.decision === "escalated" ? "amber" : "gray"}>
                       {r.decision === "permitted" ? "Permitted" : r.decision === "escalated" ? "Escalated" : "Pending"}

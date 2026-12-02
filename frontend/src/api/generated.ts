@@ -418,6 +418,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sources/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch Source
+         * @description Make another source active (simulation, Open5GS live or the recorded session).
+         */
+        post: operations["switch_source_api_sources_switch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/state": {
         parameters: {
             query?: never;
@@ -1974,6 +1994,21 @@ export interface components {
              * @default null
              */
             last_frame_at: string | null;
+            /**
+             * Offer Fallback
+             * @default false
+             */
+            offer_fallback: boolean;
+            /**
+             * Placeholder
+             * @default false
+             */
+            placeholder: boolean;
+            /**
+             * Selectable
+             * @default false
+             */
+            selectable: boolean;
             source: components["schemas"]["DataSource"];
         };
         /** StateResponse */
@@ -2018,6 +2053,15 @@ export interface components {
             latest_timestamp?: string | null;
             /** Steps */
             steps: number;
+        };
+        /** SwitchRequest */
+        SwitchRequest: {
+            /**
+             * Fallback
+             * @default false
+             */
+            fallback: boolean;
+            source: components["schemas"]["DataSource"];
         };
         /** TelemetryFrame */
         TelemetryFrame: {
@@ -2831,6 +2875,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceStatus"][];
+                };
+            };
+        };
+    };
+    switch_source_api_sources_switch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceStatus"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
