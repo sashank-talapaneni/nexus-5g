@@ -8,6 +8,8 @@ interface UiState {
   setIncidentId: (id: string | null) => void;
   /** Selected node on the twin (syncs 3D, 2D and the detail panel). */
   selectedNode: string;
+  /** True once the user (or a link) picked a node, so navigation can carry ?node= along. */
+  nodeChosen: boolean;
   setSelectedNode: (id: string) => void;
   /** Incidents the user cleared from the bar, so auto-select does not bring them back. */
   dismissed: string[];
@@ -45,7 +47,8 @@ export const useUi = create<UiState>((set) => {
     incidentId: null,
     setIncidentId: (id) => set({ incidentId: id }),
     selectedNode: "upf_1",
-    setSelectedNode: (id) => set({ selectedNode: id }),
+    nodeChosen: false,
+    setSelectedNode: (id) => set({ selectedNode: id, nodeChosen: true }),
     dismissed: [],
     dismiss: (id) => set((s) => ({ dismissed: s.dismissed.includes(id) ? s.dismissed : [...s.dismissed, id] })),
   };

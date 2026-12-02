@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { Incident, Localisation, NodeDetail } from "../api/types";
 import { DataState, type DataStatus } from "../components/DataState";
-import { Graph2D, IsoGrid, type Overlay } from "../components/IsoTwin";
+import type { Overlay } from "../components/IsoTwin";
+import { Twin, useTwinView } from "../components/twin/Twin";
 import { useIncidentId, useSelectedNode } from "../components/Layout";
 import { Chip, DenseCard, GlassCard, MetricTile, Tabs, riskTone } from "../components/ui";
 import { STATUS_LABEL, hms, statusOf, topOf } from "../live/derive";
@@ -207,7 +208,7 @@ export default function Topology() {
   const ticks = useLive((s) => s.ticks);
   const sourceLabel = useLive((s) => s.sourceLabel);
   const loaded = useLive((s) => s.loaded);
-  const [view, setView] = useState<"3d" | "2d">("3d");
+  const twin = useTwinView("3d");
 
   const incident = incidents[incidentId ?? ""] ?? newestLiveIncident(incidents);
   const rankedSource = topOf(incident?.localisation);
@@ -238,7 +239,7 @@ export default function Topology() {
         <GlassCard className="f2" style={{ flex: 2.1 }}>
           <div className="row between center">
             <span className="t">Network twin · 12 nodes</span>
-            <Tabs label="Twin view" value={view} onChange={setView} tabs={[{ id: "3d", label: "3D isometric" }, { id: "2d", label: "2D graph" }]} />
+            <Tabs label="Twin view" value={twin.view} onChange={twin.choose} tabs={[{ id: "3d", label: "3D isometric" }, { id: "2d", label: "2D graph" }]} />
           </div>
           <div className="row" style={{ gap: 8, margin: "8px 0 0" }}>
             <Chip tone="gray">Nominal</Chip>
@@ -247,18 +248,14 @@ export default function Topology() {
             <span className="chip gray" style={{ borderStyle: "dashed" }}>Dependency neighbour</span>
             <span className="sub" style={{ marginLeft: "auto" }}>Click a node to select it</span>
           </div>
-          {view === "3d" ? (
-            <IsoGrid nodes={nodes} selected={node} onSelect={select} overlay={overlay} />
-          ) : (
-            <Graph2D nodes={nodes} selected={node} onSelect={select} overlay={overlay} edges={topo.data?.edges} />
-          )}
+          <Twin view={twin.view} notice={twin.notice} onFallback={twin.fallback} nodes={nodes} selected={node} onSelect={select} overlay={overlay} edges={topo.data?.edges} variant="full" />
           <div className="row center" style={{ gap: 8, marginTop: 6 }}>
             <Chip tone="gray">12 nodes</Chip>
             <Chip tone={faults ? "rose" : "gray"}>{`${faults} ${faults === 1 ? "fault" : "faults"}`}</Chip>
             <Chip tone={warns ? "amber" : "gray"}>{`${warns} ${warns === 1 ? "warning" : "warnings"}`}</Chip>
             {scored === 0 && loaded && <Chip tone="gray">Scoring warming up</Chip>}
             <span className="sub" style={{ marginLeft: "auto" }}>
-              Source: {sourceLabel} · 3D view is the static twin until Stage 5; use the 2D graph for the live topology.
+              Source: {sourceLabel} · drag to pan, scroll to zoom (0.6x to 1.6x)
             </span>
           </div>
         </GlassCard>

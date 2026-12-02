@@ -92,7 +92,11 @@ export function Header() {
   const { incidentId } = useIncidentId();
   const reduce = useUi((s) => s.reduceMotion);
   const setReduce = useUi((s) => s.setReduceMotion);
-  const search = incidentId ? `?incident=${encodeURIComponent(incidentId)}` : "";
+  const chosenNode = useUi((s) => (s.nodeChosen ? s.selectedNode : null));
+  const carried = new URLSearchParams();
+  if (incidentId) carried.set("incident", incidentId);
+  if (chosenNode) carried.set("node", chosenNode);
+  const search = carried.size ? `?${carried}` : "";
   return (
     <header className="hdr">
       <div className="logo" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 700, fontSize: 17 }}>

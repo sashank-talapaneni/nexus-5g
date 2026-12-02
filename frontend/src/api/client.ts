@@ -9,6 +9,13 @@ import type {
   AuditExport,
   GroundTruth,
   Incident,
+  LiveMonitoring,
+  LlmSetting,
+  MetricAvailability,
+  Observatory,
+  Provenance,
+  UploadResult,
+  UploadsResponse,
   InjectRequest,
   Neighbourhood,
   NodeDetail,
@@ -55,6 +62,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+/** Upload a file as the raw request body (no multipart). A 422 carries a structured UploadResult. */
+export async function uploadFile(kind: "telemetry" | "topology", file: File): Promise<UploadResult> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/upload/${kind}?filename=${encodeURIComponent(file.name)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: file,
+    });
+  } catch {
+    throw new ApiError("Cannot reach the backend. Check that it is running, then retry.", 0);
+  }
+  if (res.status === 413) {
+    return { accepted: false, errors: [{ where: "file", message: "The file is larger than 10 MB." }], error_count: 1, stored_nothing: true, message: "The file was rejected and nothing was stored." };
+  }
+  if (res.ok || res.status === 422) return (await res.json()) as UploadResult;
+  throw new ApiError(`Upload failed (${res.status}).`, res.status);
+}
+
 export const api = {
   state: (since?: string) =>
     request<StateResponse>(`/api/state${since ? `?since=${encodeURIComponent(since)}` : ""}`),
@@ -88,5 +114,13 @@ export const api = {
   metricGraph: () => request<MetricGraphResponse>("/api/metric-graph"),
   explanation: (id: string) => request<Explanation>(`/api/incidents/${encodeURIComponent(id)}/explanation`),
   forecast: (node: string) => request<Forecast>(`/api/forecast/${encodeURIComponent(node)}`),
+  provenance: (id: string) => request<Provenance>(`/api/incidents/${encodeURIComponent(id)}/provenance`),
+  observatory: () => request<Observatory>("/api/observatory"),
+  monitoring: () => request<LiveMonitoring>("/api/monitoring"),
+  availability: () => request<MetricAvailability>("/api/metrics/availability"),
+  uploads: () => request<UploadsResponse>("/api/uploads"),
+  llm: () => request<LlmSetting>("/api/llm"),
+  selectLlm: (provider: LlmSetting["selected"]) =>
+    request<LlmSetting>("/api/llm/select", { method: "POST", body: JSON.stringify({ provider }) }),
   clear: () => request<{ cleared: number }>("/api/sim/clear", { method: "POST" }),
 };

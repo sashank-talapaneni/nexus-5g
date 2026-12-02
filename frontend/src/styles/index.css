@@ -283,3 +283,8 @@ html[data-reduce-motion="true"] *::after {
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .src-pill.amber { color: #fcd34d; background: rgba(252, 211, 77, .12); border-color: rgba(252, 211, 77, .35); }
+
+/* 3D twin hover and selection labels (DOM overlay from drei Html) */
+.twin-label { display: flex; flex-direction: column; gap: 1px; padding: 4px 8px; border-radius: 8px; background: rgba(26,22,56,.92); border: 1px solid rgba(255,255,255,.18); font-size: 11px; color: var(--text); white-space: nowrap; transform: translateY(-4px); }
+.twin-label b { font-size: 12px; }
+.twin-label span { color: var(--text-2); }

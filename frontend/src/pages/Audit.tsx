@@ -81,24 +81,31 @@ function Offline() {
 }
 
 function Live() {
-  const tiles: [string, string][] = [
-    ["Ingestion rate", "frames per second"],
-    ["Fault-to-alert latency", "s, last injection"],
-    ["WebSocket clients", "connected"],
-    ["App CPU", "% of one core"],
-    ["App memory", "MB resident"],
-    ["Last frame age", "s"],
+  const q = useQuery({ queryKey: ["monitoring"], queryFn: api.monitoring, refetchInterval: 3000 });
+  const m = q.data;
+  const age = m?.last_frame_at ? Math.max(0, Math.round((Date.now() - Date.parse(m.last_frame_at)) / 1000)) : null;
+  const num = (v: number | null | undefined, d = 1) => (v == null ? "n/a" : v.toFixed(d));
+  const tiles: [string, string, string, string][] = [
+    ["Ingestion rate", num(m?.ingestion_rate_fps, 2), "frames per second", m ? `${m.frames_accepted.toLocaleString("en-US")} accepted, ${m.frames_rejected} rejected since start` : ""],
+    ["Fault-to-alert latency", num(m?.fault_to_alert_latency_s), "s, simulation time", m?.fault_to_alert_samples ? `Median of ${m.fault_to_alert_samples} injected fault${m.fault_to_alert_samples === 1 ? "" : "s"}` : "No injected fault has raised an alert yet"],
+    ["WebSocket clients", m ? String(m.websocket_clients) : "n/a", "connected", "Browsers listening to the live stream"],
+    ["App CPU", num(m?.process_cpu_percent), "% of one core", "This backend process only"],
+    ["App memory", num(m?.process_memory_mb, 0), "MB resident", "This backend process only"],
+    ["Last frame age", age == null ? "n/a" : String(age), "s", m?.last_frame_at ? `Source: ${m.source_label}` : "No frames yet"],
   ];
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 12 }}>
-      {tiles.map(([l, u]) => (
-        <DenseCard key={l}>
-          <div className="sub">{l}</div>
-          <div className="big mono">n/a<span className="sub"> {u}</span></div>
-          <div className="note" style={{ marginTop: 6 }}>Not connected yet. Live process statistics arrive with the data pipeline (Stage 1) and are never mixed with offline benchmarks.</div>
-        </DenseCard>
-      ))}
-    </div>
+    <DataState status={q.data ? "ready" : q.isError ? "error" : "loading"} errorText="Live statistics could not be loaded. Check that the backend is running, then retry." onRetry={() => void q.refetch()} minHeight={200}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 12 }} data-testid="live-monitoring">
+        {tiles.map(([l, v, u, note]) => (
+          <DenseCard key={l}>
+            <div className="sub">{l}</div>
+            <div className="big mono" data-testid={`live-${l.toLowerCase().replace(/[^a-z]+/g, "-")}`}>{v}<span className="sub"> {u}</span></div>
+            <div className="note" style={{ marginTop: 6 }}>{note}</div>
+          </DenseCard>
+        ))}
+      </div>
+      <div className="note" style={{ marginTop: 8 }}>{m?.note} Uptime {m ? Math.round(m.uptime_s) : "n/a"} s.</div>
+    </DataState>
   );
 }
 

@@ -166,30 +166,33 @@ function ForecastCard({ f }: { f: Forecast }) {
 }
 
 function Provenance({ e, model }: { e: Explanation; model?: ModelInfo }) {
-  const steps: [string, string][] = [
-    ["Telemetry", e.evidence_source],
-    ["Normalised", "6 metrics, canonical units"],
-    ["Model input", `${model?.window_length ?? 12} steps x 6 features`],
-    ["Mechanism", e.mechanism ?? "n/a"],
-    ["Calibration", e.calibration_status],
-    ["Evidence", `${(e.abnormal_metrics ?? []).length} metrics, ${(e.relevant_edges ?? []).length} edges`],
-    ["Safety", "See Diagnosis"],
-  ];
+  const prov = useQuery({ queryKey: ["provenance", e.incident_id, e.generated_at], queryFn: () => api.provenance(e.incident_id), retry: false });
+  const p = prov.data;
+  const steps = p?.steps ?? [];
   const attn = e.attention?.steps ?? [];
   const maxA = Math.max(0.0001, ...attn.map((s) => s.weight));
   return (
     <div className="row" style={{ minHeight: 385 }} data-testid="provenance">
       <DenseCard style={{ flex: 2 }}>
         <div className="row between"><span className="t">Signal provenance for {e.incident_id}</span><span className="sub">Where each result came from</span></div>
-        <div className="row" style={{ marginTop: 14, gap: 6, alignItems: "stretch" }}>
-          {steps.map(([a, b], i) => (
-            <div className="tile f1" key={a} style={{ padding: 10 }}>
-              <div className="mono" style={{ fontSize: 11, color: "#a5b4fc" }}>{i + 1}</div>
-              <div style={{ fontSize: 13, fontWeight: 500, margin: "3px 0" }}>{a}</div>
-              <div className="sub">{b}</div>
-            </div>
-          ))}
-        </div>
+        <DataState status={prov.isPending ? "loading" : prov.isError ? "error" : "ready"} errorText="The provenance trace could not be loaded. Check that the backend is running, then retry." onRetry={() => void prov.refetch()} minHeight={120}>
+          <div className="row" style={{ marginTop: 14, gap: 6, alignItems: "stretch" }} data-testid="provenance-steps" data-complete={String(p?.complete ?? false)}>
+            {steps.map((st, i) => (
+              <div className="tile f1" key={st.key} data-step={st.key} data-available={String(st.available)} style={{ padding: 10, minWidth: 0 }}>
+                <div className="mono" style={{ fontSize: 11, color: "#a5b4fc" }}>{i + 1}</div>
+                <div style={{ fontSize: 13, fontWeight: 500, margin: "3px 0" }}>{st.title}</div>
+                <div className="sub" style={{ wordBreak: "break-word" }}>{st.summary}</div>
+                {!st.available && <Chip tone="gray">No data</Chip>}
+                <details style={{ marginTop: 4 }}>
+                  <summary className="sub" style={{ cursor: "pointer" }}>Details</summary>
+                  <ul className="note" style={{ margin: "4px 0 0", paddingLeft: 14 }}>
+                    {(st.details ?? []).map((d) => <li key={d}>{d}</li>)}
+                  </ul>
+                </details>
+              </div>
+            ))}
+          </div>
+        </DataState>
         <div className="t" style={{ marginTop: 16, fontSize: 14 }}>What changed since baseline ({e.node_id})</div>
         <table className="tbl" style={{ marginTop: 2 }} data-testid="metric-changes">
           <thead><tr><th>Metric</th><th>Baseline</th><th>Now</th><th>Change</th><th>Linked evidence</th></tr></thead>
@@ -206,9 +209,9 @@ function Provenance({ e, model }: { e: Explanation; model?: ModelInfo }) {
           </tbody>
         </table>
         <div className="note" style={{ marginTop: 8 }} data-testid="model-identity">
-          {model?.loaded
-            ? `Model ${model.model_id}, checkpoint SHA-256 ${model.checkpoint_sha256?.slice(0, 12)}…, ${model.trained_on}. Scaler and feature order are stored with the checkpoint.`
-            : `No neural model in use: ${model?.fallback_reason ?? "unknown"}. Scores are from the heuristic fallback.`}
+          {(p?.checkpoint.loaded ?? model?.loaded)
+            ? `Checkpoint ${p?.checkpoint.model_id ?? model?.model_id}, SHA-256 ${(p?.checkpoint.sha256 ?? model?.checkpoint_sha256)?.slice(0, 16)}…, ${p?.checkpoint.architecture ?? model?.architecture ?? "GRU"}, ${p?.checkpoint.trained_on ?? model?.trained_on}. Scaler and feature order are stored with the checkpoint: ${(p?.checkpoint.feature_order ?? model?.feature_order ?? []).join(", ")}.`
+            : `No neural model in use: ${p?.checkpoint.note ?? model?.fallback_reason ?? "unknown"}. Scores are from the heuristic fallback.`}
         </div>
         {(e.limits ?? []).map((l) => <div className="sub" key={l} style={{ marginTop: 3 }}>{l}</div>)}
       </DenseCard>
@@ -216,18 +219,15 @@ function Provenance({ e, model }: { e: Explanation; model?: ModelInfo }) {
         <DenseCard>
           <div className="t">Attention over last 12 steps</div>
           {attn.length ? (
-            <svg viewBox="0 0 300 80" width="100%" style={{ marginTop: 8 }} role="img" aria-label="Attention weights over the last 12 time steps">
-              <g fill="#a78bfa">
-                {attn.map((s, i) => {
-                  const h = (s.weight / maxA) * 64;
-                  return <rect key={s.timestamp} x={i * 25 + 2} y={70 - h} width={19} height={h} rx={3} />;
-                })}
-              </g>
-            </svg>
+            <div data-testid="attention-strip" style={{ display: "flex", gap: 3, marginTop: 8 }} role="img" aria-label="Attention weights over the last 12 time steps, darker means more weight">
+              {attn.map((st, i) => (
+                <div key={st.timestamp} title={`step ${i + 1}: ${st.weight.toFixed(3)}`} style={{ flex: 1, height: 34, borderRadius: 4, background: `rgba(167,139,250,${(0.12 + 0.88 * (st.weight / maxA)).toFixed(2)})`, border: "1px solid rgba(255,255,255,.12)" }} />
+              ))}
+            </div>
           ) : (
             <div className="sub" style={{ marginTop: 8 }}>No attention available: the GRU is not scoring this node.</div>
           )}
-          <div className="note">{e.attention?.disclaimer ?? "Attention is not a full explanation of the model."}</div>
+          <div className="note" data-testid="attention-disclaimer">{p?.attention_disclaimer ?? e.attention?.disclaimer ?? "Attention is not a full explanation of the model."}</div>
         </DenseCard>
         <DenseCard>
           <div className="t">Auxiliary random forest (SHAP)</div>

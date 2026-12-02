@@ -13,10 +13,11 @@ import {
 } from "recharts";
 import { api } from "../api/client";
 import type { FaultType } from "../api/types";
-import { IsoSlice } from "../components/IsoTwin";
+import { Twin, useTwinView } from "../components/twin/Twin";
+import { liveNodes } from "../mocks/nodes";
 import { DataState, type DataStatus } from "../components/DataState";
 import { Link } from "react-router-dom";
-import { useIncidentId } from "../components/Layout";
+import { useIncidentId, useSelectedNode } from "../components/Layout";
 import { CalibrationChip, Chip, DenseCard, GlassCard, Line, MetricTile, intervalText, riskTone } from "../components/ui";
 import {
   METRIC_VIEW,
@@ -275,7 +276,10 @@ export default function Dashboard() {
   const mechanism = heroPred?.mechanism ?? engine?.mechanism ?? "heuristic_fallback";
   const warming = !!engine?.warming_up && Object.keys(predictions).length === 0;
   const heroSlice = topNode ? (frames.find((f) => f.node_id === topNode)?.slice_id ?? "eMBB") : "eMBB";
-  const twinNodes = nodesOfSlice(heroSlice).map((id) => ({ id, status: statusOf(predictions[id]?.score) }));
+  const sliceIds = new Set(nodesOfSlice(heroSlice));
+  const twinNodes = liveNodes(predictions).filter((n) => sliceIds.has(n.id));
+  const twin = useTwinView("3d");
+  const { node: selectedNode, select: selectNode } = useSelectedNode(topNode ?? "upf_1");
   const riskColour =
     heroScore == null ? "#b6b1d9" : heroScore >= 0.6 ? "#fb7185" : heroScore >= 0.35 ? "#fcd34d" : "#f1efff";
 
@@ -365,7 +369,8 @@ export default function Dashboard() {
             <span className="t">Digital twin · {heroSlice} slice</span>
             <span className="sub">Visual state, not a protocol simulator</span>
           </div>
-          <IsoSlice nodes={twinNodes} slice={heroSlice} />
+          <Twin view={twin.view} notice={twin.notice} onFallback={twin.fallback} nodes={twinNodes} selected={selectedNode} onSelect={selectNode} overlay={{ source: isLive ? topNode : null }} variant="slice" />
+          <div className="sub">Click a node to select it. <Link to={`/topology${incidentId ? `?incident=${incidentId}` : ""}`}>Open full twin</Link></div>
         </GlassCard>
       </div>
 

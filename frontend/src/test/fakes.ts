@@ -216,6 +216,106 @@ export const neighbourhoodOf = (node: string, risks: Record<string, number> = {}
   paths: [],
 });
 
+export const provenanceOf = (over: Record<string, unknown> = {}) => ({
+  incident_id: "INC-001",
+  node_id: "upf_1",
+  generated_at: tsAt(9),
+  source: "simulation",
+  source_label: "Simulation data",
+  steps: [
+    ["telemetry", "Telemetry", "Simulation data", ["Not live 5G telemetry"], true],
+    ["normalised", "Normalised metrics", "6 metrics, canonical units", ["cpu: fraction"], true],
+    ["model_input", "Model input", "12 steps x 6 features", ["Window of 12 steps"], true],
+    ["mechanism", "Scoring mechanism", "temporal_gru", ["Model id: gru_v1-e51f1fb3"], true],
+    ["calibration", "Calibration", "calibrated: [0.960, 0.980]", ["Target coverage 90%"], true],
+    ["evidence", "Diagnosis evidence", "3 abnormal metrics, 4 evidence lines", ["Diagnosis by: Offline rules"], true],
+    ["safety", "Safety decision", "permitted: scale_capacity", ["Failed checks: none"], true],
+  ].map(([key, title, summary, details, available]) => ({ key, title, summary, details, available })),
+  checkpoint: { loaded: true, model_id: "gru_v1-e51f1fb3", sha256: "ab".repeat(32), architecture: "CausalAttentionGRU", trained_on: "simulator", feature_order: ["cpu", "memory"], note: null },
+  mechanism: "temporal_gru",
+  calibration_status: "calibrated",
+  attention_disclaimer: "Attention weights show which time steps the GRU weighted. They are not an explanation of why a fault happened.",
+  complete: true,
+  ...over,
+});
+
+export const observatoryOf = (over: Record<string, unknown> = {}) => ({
+  active_source: "simulation",
+  active_label: "Simulation data",
+  active_kind: "simulated",
+  shadow_source: "upload",
+  shadow_label: "Uploaded data",
+  shadow_kind: "uploaded",
+  composition: [
+    { source: "simulation", label: "Simulation data", kind: "simulated", frames: 600, share: 0.75, role: "active" },
+    { source: "upload", label: "Uploaded data", kind: "uploaded", frames: 200, share: 0.25, role: "shadow" },
+  ],
+  distributions: [
+    { metric: "latency_ms", unit: "ms", bin_edges: [0, 1, 2, 3], active: [0.5, 0.3, 0.2], shadow: [0.1, 0.3, 0.6], active_n: 600, shadow_n: 200, divergence: 0.21 },
+    { metric: "cpu", unit: "fraction", bin_edges: [0, 0.5, 1], active: [0.9, 0.1], shadow: [0.2, 0.8], active_n: 600, shadow_n: 200, divergence: 0.5 },
+  ],
+  divergence: 0.36,
+  level: "moderate",
+  kind_note: "One side is an uploaded file, whose origin NEXUS-5G cannot verify (it may be simulated, recorded or real).",
+  unavailable_reason: null,
+  disclaimer: "Divergence shows how two telemetry distributions differ. It is not proof that predictions are valid or invalid.",
+  ...over,
+});
+
+export const monitoringOf = (over: Record<string, unknown> = {}) => ({
+  generated_at: tsAt(9),
+  source_label: "Simulation data",
+  uptime_s: 120,
+  frames_accepted: 1440,
+  frames_rejected: 2,
+  ingestion_rate_fps: 12,
+  ingestion_rate_ticks_per_min: 60,
+  fault_to_alert_latency_s: 5,
+  fault_to_alert_samples: 2,
+  websocket_clients: 1,
+  process_cpu_percent: 7.5,
+  process_memory_mb: 512,
+  last_frame_at: tsAt(9),
+  note: "Measured on this running app only. Offline benchmarks are on the other tab.",
+  ...over,
+});
+
+const QUALITIES = ["measured", "measured", "measured", "measured", "measured", "derived"];
+export const availabilityOf = () => ({
+  source_label: "Simulation data",
+  timestamp: tsAt(9),
+  rows: ["cpu", "memory", "latency_ms", "packet_loss", "throughput_mbps", "prb_utilization"].map((metric, i) => ({
+    metric,
+    label: metric,
+    unit: metric === "latency_ms" ? "ms" : metric === "throughput_mbps" ? "Mbps" : "fraction",
+    source_or_derivation: "Simulated model",
+    quality: QUALITIES[i],
+    counts: { [QUALITIES[i]]: 12 },
+  })),
+  ingestion_accepted: 1440,
+  ingestion_rejected: 2,
+  reject_reasons: {},
+});
+
+export const sourcesOf = () => [
+  { source: "simulation", label: "Simulation data", health: "ok", active: true, last_frame_at: tsAt(9), detail: "Streaming", fallback_active: false },
+  { source: "open5gs_live", label: "Open5GS live", health: "not_configured", active: false, detail: "Not configured in this build", fallback_active: false },
+  { source: "open5gs_recorded", label: "Open5GS recorded session", health: "not_configured", active: false, detail: "Not configured in this build", fallback_active: false },
+  { source: "upload", label: "Uploaded data", health: "not_configured", active: false, detail: "No file uploaded yet", fallback_active: false },
+];
+
+export const llmOf = (selected = "offline") => ({
+  selected,
+  active_label: selected === "offline" ? "Offline rules" : "LLM",
+  options: [
+    { name: "offline", label: "Offline rules", enabled: true, reason: null, model: null },
+    { name: "anthropic", label: "Anthropic", enabled: false, reason: "Set ANTHROPIC_API_KEY in .env and restart.", model: "claude-haiku-5-5" },
+    { name: "openai", label: "OpenAI", enabled: false, reason: "Set OPENAI_API_KEY in .env and restart.", model: "gpt-4o-mini" },
+    { name: "ollama", label: "Ollama (local)", enabled: false, reason: "Set OLLAMA_URL in .env and restart.", model: "llama3.1" },
+  ],
+  note: "Offline rules are the default and need no network.",
+});
+
 type Routes = Partial<{
   state: StateResponse;
   incidents: Incident[];
@@ -229,6 +329,13 @@ type Routes = Partial<{
 export function routes(r: Routes = {}) {
   return (url: string) => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
+    if (path.startsWith("/api/sources/status")) return sourcesOf();
+    if (path.startsWith("/api/monitoring")) return monitoringOf();
+    if (path.startsWith("/api/metrics/availability")) return availabilityOf();
+    if (path.startsWith("/api/observatory")) return observatoryOf();
+    if (path.startsWith("/api/uploads")) return { uploads: [], max_bytes: 10485760, telemetry_columns: ["timestamp", "node_id"], topology_in_use: false };
+    if (path.startsWith("/api/llm")) return llmOf();
+    if (path.endsWith("/provenance")) return provenanceOf();
     if (path.startsWith("/api/state")) return r.state ?? stateOf([0, 1, 2]);
     const one = path.match(/^\/api\/incidents\/(INC-\d+)$/);
     if (one) {

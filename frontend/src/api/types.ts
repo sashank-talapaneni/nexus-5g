@@ -43,6 +43,16 @@ export type CalibrationInfo = S["CalibrationInfo"];
 export type MetricGraphResponse = S["MetricGraphResponse"];
 export type Explanation = S["Explanation"];
 export type MetricChangeExplained = S["MetricChangeExplained"];
+export type Provenance = S["Provenance"];
+export type ProvenanceStep = S["ProvenanceStep"];
+export type Observatory = S["Observatory"];
+export type MetricDistribution = S["MetricDistribution"];
+export type UploadResult = S["UploadResult"];
+export type UploadRecord = S["UploadRecord"];
+export type UploadsResponse = S["UploadsResponse"];
+export type LlmSetting = S["LlmSetting"];
+export type LiveMonitoring = S["LiveMonitoring"];
+export type MetricAvailability = S["MetricAvailability"];
 export type SlaBreach = S["SlaBreach"];
 export type StreamMessage =
   | HelloMessage

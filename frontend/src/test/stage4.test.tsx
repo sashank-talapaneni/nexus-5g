@@ -7,7 +7,7 @@ import App from "../App";
 import type { Explanation, Forecast, Incident, ModelInfo, Prediction } from "../api/types";
 import { incidents as sample } from "../mocks";
 import { useUi } from "../store/ui";
-import { installNetwork, prediction, routes, stateOf } from "./fakes";
+import { installNetwork, prediction, provenanceOf, routes, stateOf } from "./fakes";
 
 const gruPred = (over: Partial<Prediction> = {}): Prediction => ({
   ...prediction("upf_1", 0.97),
@@ -140,6 +140,10 @@ function setup(opts: { pred?: Prediction; model?: ModelInfo; expl?: Partial<Expl
     if (path === "/api/model") return opts.model ?? model;
     if (path === "/api/metric-graph") return { edges: [], method: "m", priors: [], note: "n" };
     if (path.endsWith("/explanation")) return explanation(opts.expl);
+    if (path.endsWith("/provenance"))
+      return provenanceOf(
+        opts.model && !opts.model.loaded ? { checkpoint: { loaded: false, note: opts.model.fallback_reason }, mechanism: "heuristic_fallback" } : {},
+      );
     if (path.startsWith("/api/forecast/")) return opts.fc ?? forecast;
     return base(url);
   });
