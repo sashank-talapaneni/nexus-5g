@@ -80,3 +80,12 @@ def test_observatory_small_shadow_reports_no_score(client):
     assert post(client, "telemetry", "tiny.csv", csv_rows(5)).status_code == 200
     o = client.get("/api/observatory").json()
     assert o["divergence"] is None and "Fewer than" in o["unavailable_reason"]
+
+
+def test_active_source_with_no_frames_is_not_called_real(client):
+    """Audit fix: a live source that stored nothing must not read as 'real Open5GS data'."""
+    client.post("/api/sim/step", json={"steps": 30})  # simulation frames become the shadow
+    assert client.post("/api/sources/switch", json={"source": "open5gs_live"}).status_code == 200
+    o = client.get("/api/observatory").json()
+    assert "no frames" in o["kind_note"]
+    assert "real Open5GS data" not in o["kind_note"]

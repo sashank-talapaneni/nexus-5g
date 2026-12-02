@@ -195,7 +195,11 @@ def build_observatory(
         distributions=dists,
         divergence=score,
         level=_level(score),  # type: ignore[arg-type]
-        kind_note=kind_note(KIND[active], KIND[shadow]),
+        kind_note=(
+            "The active source has stored no frames yet, so nothing real is shown or compared."
+            if counts.get(active, 0) == 0
+            else kind_note(KIND[active], KIND[shadow])
+        ),
         unavailable_reason=None
         if score is not None
         else f"Fewer than {MIN_SAMPLES} values per side for every metric.",
