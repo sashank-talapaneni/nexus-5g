@@ -1,3 +1,4 @@
+import { IncidentProgress } from "../components/IncidentProgress";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -294,6 +295,7 @@ export default function Dashboard() {
               <Chip tone="amber">{`Injected fault running on ${faults.map((f) => f.node_id).join(", ")}`}</Chip>
             )}
           </div>
+          {incident && <IncidentProgress incident={incident} />}
           <h1
             style={{ fontSize: 42, lineHeight: 1.08, fontWeight: 500, letterSpacing: "-.02em", margin: 0 }}
             data-testid="hero-title"

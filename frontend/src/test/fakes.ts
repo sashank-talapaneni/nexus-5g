@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import type {
   Alert,
+  AuditDecision,
   GroundTruth,
   Incident,
   Neighbourhood,
@@ -10,6 +11,7 @@ import type {
   TelemetryFrame,
 } from "../api/types";
 import { NODE_IDS } from "../live/derive";
+import { incidents as sampleIncidents } from "../mocks";
 
 const TYPE = (id: string) => id.split("_")[0] as TelemetryFrame["node_type"];
 const SLICE = (id: string) => (["eMBB", "URLLC", "mMTC"] as const)[Number(id.split("_")[1]) - 1];
@@ -218,6 +220,7 @@ type Routes = Partial<{
   state: StateResponse;
   incidents: Incident[];
   alerts: Alert[];
+  decisions: AuditDecision[];
   node: (id: string) => NodeDetail;
   neighbourhood: (id: string) => Neighbourhood;
 }>;
@@ -227,7 +230,15 @@ export function routes(r: Routes = {}) {
   return (url: string) => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     if (path.startsWith("/api/state")) return r.state ?? stateOf([0, 1, 2]);
+    const one = path.match(/^\/api\/incidents\/(INC-\d+)$/);
+    if (one) {
+      const found = (r.incidents ?? []).find((i) => i.id === one[1]) ?? sampleIncidents[one[1]];
+      if (found) return found;
+      return new Response(JSON.stringify({ detail: `No incident ${one[1]}.` }), { status: 404 });
+    }
     if (path.startsWith("/api/incidents")) return { incidents: r.incidents ?? [] };
+    if (path.startsWith("/api/audit/decisions")) return { decisions: r.decisions ?? [] };
+    if (path.startsWith("/api/audit/events")) return { events: [] };
     if (path.startsWith("/api/alerts")) return { alerts: r.alerts ?? [] };
     if (path.startsWith("/api/topology/neighbourhood")) {
       const node = new URL(url).searchParams.get("node") ?? "upf_1";

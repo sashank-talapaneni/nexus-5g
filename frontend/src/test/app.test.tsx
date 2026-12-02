@@ -38,9 +38,9 @@ describe("pages render", () => {
     ["/sources", /Metric availability/],
     ["/audit", /Incident history and decisions/],
   ];
-  it.each(cases)("%s", (path, text) => {
+  it.each(cases)("%s", async (path, text) => {
     renderAt(path);
-    expect(screen.getAllByText(text).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
     expect(screen.getByLabelText("Data source")).toHaveTextContent("Simulation data");
   });
 
@@ -50,17 +50,17 @@ describe("pages render", () => {
     expect(incidentBar()).toBeNull();
   });
 
-  it("diagnosis escalated state names the failing check and hides the outcome card", () => {
+  it("diagnosis escalated state names the failing check and hides the outcome card", async () => {
     renderAt("/diagnosis?incident=INC-000");
-    expect(screen.getByText("Escalated to human review")).toBeInTheDocument();
+    expect(await screen.findByText("Escalated to human review")).toBeInTheDocument();
     expect(screen.getByText(/Failing check: Blast radius/)).toBeInTheDocument();
     expect(screen.queryByText("Estimated outcome")).toBeNull();
     expect(screen.queryByText("Permitted for simulation")).toBeNull();
   });
 
-  it("diagnosis permitted state shows simulated outcome", () => {
+  it("diagnosis permitted state shows simulated outcome", async () => {
     renderAt("/diagnosis?incident=INC-001");
-    expect(screen.getByText("Permitted for simulation")).toBeInTheDocument();
+    expect(await screen.findByText("Permitted for simulation")).toBeInTheDocument();
     expect(screen.getByText("Simulated, not a real change")).toBeInTheDocument();
   });
 });
@@ -120,7 +120,6 @@ describe("client-side tabs", () => {
 
   it("shows no invented benchmark results before Stage 7", () => {
     renderAt("/audit");
-    expect(screen.getByTestId("sample-notice")).toBeInTheDocument();
     expect(screen.getAllByText(/Not measured/).length).toBe(8);
     expect(screen.queryByText("0.93")).toBeNull();
   });

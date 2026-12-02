@@ -6,13 +6,15 @@ export function GlassCard({
   children,
   className = "",
   style,
+  "data-testid": testId,
 }: {
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
+  "data-testid"?: string;
 }) {
   return (
-    <div className={`glass ${className}`} style={style}>
+    <div className={`glass ${className}`} style={style} data-testid={testId}>
       {children}
     </div>
   );
@@ -22,13 +24,15 @@ export function DenseCard({
   children,
   className = "",
   style,
+  "data-testid": testId,
 }: {
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
+  "data-testid"?: string;
 }) {
   return (
-    <div className={`dense ${className}`} style={style}>
+    <div className={`dense ${className}`} style={style} data-testid={testId}>
       {children}
     </div>
   );

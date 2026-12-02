@@ -1,5 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Chip, DenseCard, Tabs } from "../components/ui";
+import { Link } from "react-router-dom";
+import { api } from "../api/client";
+import type { AuditDecision } from "../api/types";
+import { DataState, type DataStatus } from "../components/DataState";
+import { useIncidentId } from "../components/Layout";
+import { Chip, DenseCard, Pass, Tabs } from "../components/ui";
+import { useLive } from "../live/store";
 
 type Tab = "offline" | "live";
 
@@ -15,15 +22,35 @@ const KPIS: [string, string][] = [
   ["Incident to audit", "≤ 15 s"],
 ];
 
-interface Row { id: string; time: string; fault: string; node: string; mech: string; decision: "Permitted" | "Escalated"; reason: string }
-const HISTORY: Row[] = [
-  { id: "INC-001", time: "14:00", fault: "Congestion", node: "upf_1", mech: "temporal_gru", decision: "Permitted", reason: "All 6 checks passed" },
-  { id: "INC-000", time: "13:12", fault: "CPU overload", node: "upf_2", mech: "temporal_gru", decision: "Escalated", reason: "Blast radius 6 above 4" },
-  { id: "INC-ref", time: "Yesterday", fault: "Latency spike", node: "router_2", mech: "heuristic_fallback", decision: "Permitted", reason: "All 6 checks passed" },
-  { id: "INC-ref2", time: "Yesterday", fault: "Packet loss", node: "gnb_3", mech: "temporal_gru", decision: "Escalated", reason: "Confidence 0.58 below 0.70" },
-  { id: "INC-ref3", time: "2 days ago", fault: "VNF degradation", node: "app_2", mech: "temporal_gru", decision: "Permitted", reason: "All 6 checks passed" },
-  { id: "INC-ref4", time: "2 days ago", fault: "Congestion", node: "upf_3", mech: "temporal_gru", decision: "Escalated", reason: "Risk class medium" },
-];
+const FAULT_LABEL: Record<string, string> = {
+  congestion: "Congestion",
+  cpu_overload: "CPU overload",
+  packet_loss: "Packet loss",
+  vnf_degradation: "VNF degradation",
+  latency_spike: "Latency spike",
+};
+const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour12: false });
+
+interface Row {
+  key: string;
+  incident: string;
+  time: string;
+  fault: string;
+  node: string;
+  mech: string;
+  label: string;
+  decision: "permitted" | "escalated" | "pending";
+  reason: string;
+}
+
+function downloadJson(name: string, data: unknown) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
 
 function Offline() {
   return (
@@ -75,45 +102,160 @@ function Live() {
   );
 }
 
-function History() {
-  const [filter, setFilter] = useState("all");
-  const faults = Array.from(new Set(HISTORY.map((r) => r.fault)));
-  const rows = HISTORY.filter((r) => filter === "all" || r.fault === filter);
-  const exportJson = () => {
-    const blob = new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "nexus-incident-history.json";
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
+/** One stored decision with its six checks and the audit events behind it. */
+function AuditRecord({ decision }: { decision: AuditDecision }) {
+  const events = useQuery({
+    queryKey: ["audit-events", decision.incident_id, decision.id],
+    queryFn: () => api.auditEvents(decision.incident_id),
+  });
+  const permitted = decision.decision === "permitted";
   return (
-    <DenseCard>
+    <DenseCard data-testid="audit-record">
       <div className="row between center">
-        <span className="t">Incident history and decisions</span>
-        <div className="row center" style={{ gap: 8 }}>
-          <select aria-label="Filter by fault" className="field" style={{ padding: "6px 12px", width: "auto" }} value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="all">Filter: all faults</option>
-            {faults.map((f) => <option key={f} value={f}>{f}</option>)}
-          </select>
-          <button className="btn2 sm" onClick={exportJson}>Export JSON</button>
+        <span className="t">Audit record {decision.id} · {decision.incident_id}</span>
+        <Chip tone={permitted ? "teal" : "amber"}>{permitted ? "Permitted for simulation" : "Escalated to human review"}</Chip>
+      </div>
+      <div className="note" style={{ marginTop: 6 }}>
+        {decision.diagnosis.root_cause} · {decision.diagnosis_label} · action <span className="mono">{decision.action}</span> · {decision.reason}
+      </div>
+      <div className="row" style={{ marginTop: 8, alignItems: "flex-start" }}>
+        <table className="tbl f1">
+          <thead><tr><th>Check</th><th>Value</th><th>Limit</th><th></th></tr></thead>
+          <tbody>
+            {decision.constraints.map((c) => (
+              <tr key={c.name}>
+                <td title={c.reason}>{c.name}</td>
+                <td className="mono">{String(c.value)}</td>
+                <td className="mono">{String(c.limit)}</td>
+                <td><Pass ok={c.passed} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="f1">
+          <div className="sub">Events, oldest first</div>
+          <ul className="note" style={{ margin: "4px 0 0", paddingLeft: 16 }}>
+            {[...(events.data?.events ?? [])].reverse().map((e) => (
+              <li key={e.id}>
+                <span className="mono">{clock(e.timestamp)}</span> {e.event_type.replace(/_/g, " ")}: {e.summary}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-      <table className="tbl" style={{ marginTop: 4 }}>
-        <thead><tr><th>Incident</th><th>Time</th><th>Fault</th><th>Node</th><th>Mechanism</th><th>Diagnosis</th><th>Decision</th><th>Reason</th></tr></thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id}>
-              <td className="mono">{r.id}</td><td className="mono">{r.time}</td><td>{r.fault}</td><td className="mono">{r.node}</td>
-              <td><Chip tone={r.mech === "heuristic_fallback" ? "amber" : "vio"} mono>{r.mech}</Chip></td>
-              <td><Chip tone="gray">Offline rules</Chip></td>
-              <td><Chip tone={r.decision === "Permitted" ? "teal" : "amber"}>{r.decision}</Chip></td>
-              <td className="sub">{r.reason}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </DenseCard>
+  );
+}
+
+function History() {
+  const [fault, setFault] = useState("all");
+  const [decision, setDecision] = useState("all");
+  const [exportError, setExportError] = useState<string | null>(null);
+  const { incidentId } = useIncidentId();
+  const incidents = useLive((s) => s.incidents);
+  const q = useQuery({ queryKey: ["decisions"], queryFn: () => api.decisions(), refetchInterval: 4000 });
+
+  const decided = q.data?.decisions ?? [];
+  const rows: Row[] = decided.map((d) => ({
+    key: d.id,
+    incident: d.incident_id,
+    time: clock(d.timestamp),
+    fault: d.fault_type ? FAULT_LABEL[d.fault_type] : "Unknown",
+    node: d.node_id,
+    mech: d.mechanism ?? "n/a",
+    label: d.diagnosis_label,
+    decision: d.decision,
+    reason: d.reason,
+  }));
+  const decidedIds = new Set(decided.map((d) => d.incident_id));
+  for (const inc of Object.values(incidents)) {
+    if (decidedIds.has(inc.id)) continue;
+    rows.push({
+      key: inc.id,
+      incident: inc.id,
+      time: clock(inc.opened_at),
+      fault: "Not diagnosed yet",
+      node: inc.node_id,
+      mech: inc.prediction?.mechanism ?? "n/a",
+      label: "n/a",
+      decision: "pending",
+      reason: inc.status === "resolved" ? "Cleared before diagnosis" : "Waiting for the diagnosis",
+    });
+  }
+  rows.sort((a, b) => (a.key < b.key ? 1 : -1));
+  const faults = Array.from(new Set(rows.map((r) => r.fault)));
+  const shown = rows.filter(
+    (r) => (fault === "all" || r.fault === fault) && (decision === "all" || r.decision === decision),
+  );
+  const status: DataStatus = q.isPending
+    ? "loading"
+    : q.isError && rows.length === 0
+      ? "error"
+      : rows.length === 0
+        ? "empty"
+        : "ready";
+  const selected = decided.find((d) => d.incident_id === incidentId);
+
+  const exportJson = async () => {
+    setExportError(null);
+    try {
+      downloadJson("nexus-audit-export.json", await api.auditExport());
+    } catch (e) {
+      setExportError((e as Error).message);
+    }
+  };
+  return (
+    <>
+      <DenseCard>
+        <div className="row between center">
+          <span className="t">Incident history and decisions</span>
+          <div className="row center" style={{ gap: 8 }}>
+            <select aria-label="Filter by fault" className="field" style={{ padding: "6px 12px", width: "auto" }} value={fault} onChange={(e) => setFault(e.target.value)}>
+              <option value="all">Filter: all faults</option>
+              {faults.map((f) => <option key={f} value={f}>{f}</option>)}
+            </select>
+            <select aria-label="Filter by decision" className="field" style={{ padding: "6px 12px", width: "auto" }} value={decision} onChange={(e) => setDecision(e.target.value)}>
+              <option value="all">All decisions</option>
+              <option value="permitted">Permitted</option>
+              <option value="escalated">Escalated</option>
+            </select>
+            <button className="btn2 sm" onClick={exportJson}>Export JSON</button>
+          </div>
+        </div>
+        {exportError && <div className="bad" role="alert">{exportError}</div>}
+        <DataState
+          status={status}
+          emptyText="No incidents yet. Inject a fault on the Dashboard to create one."
+          errorText="The audit trail could not be loaded. Check that the backend is running, then retry."
+          onRetry={() => void q.refetch()}
+          minHeight={120}
+        >
+          <table className="tbl" style={{ marginTop: 4 }} data-testid="audit-table">
+            <thead><tr><th>Incident</th><th>Time</th><th>Fault</th><th>Node</th><th>Mechanism</th><th>Diagnosis</th><th>Decision</th><th>Reason</th></tr></thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.key} data-incident={r.incident} data-decision={r.decision} style={r.incident === incidentId ? { background: "rgba(139,92,246,.12)" } : undefined}>
+                  <td className="mono"><Link to={`/audit?incident=${r.incident}`}>{r.incident}</Link></td>
+                  <td className="mono">{r.time}</td>
+                  <td>{r.fault}</td>
+                  <td className="mono">{r.node}</td>
+                  <td><Chip tone={r.mech === "heuristic_fallback" ? "amber" : "vio"} mono>{r.mech}</Chip></td>
+                  <td><Chip tone="gray">{r.label}</Chip></td>
+                  <td>
+                    <Chip tone={r.decision === "permitted" ? "teal" : r.decision === "escalated" ? "amber" : "gray"}>
+                      {r.decision === "permitted" ? "Permitted" : r.decision === "escalated" ? "Escalated" : "Pending"}
+                    </Chip>
+                  </td>
+                  <td className="sub">{r.reason}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {shown.length === 0 && <div className="note" style={{ marginTop: 6 }}>No rows match this filter.</div>}
+        </DataState>
+      </DenseCard>
+      {selected && <AuditRecord decision={selected} />}
+    </>
   );
 }
 

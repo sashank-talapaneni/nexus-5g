@@ -84,6 +84,10 @@ export const incident001: Incident = {
     ],
     validation_passed: true,
     validation_notes: [],
+    provider_label: "Offline rules",
+    fault_type: "congestion",
+    action_rationale: "",
+    abnormal_metrics: [],
   },
   safety_result: {
     incident_id: "INC-001",

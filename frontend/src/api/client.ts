@@ -1,5 +1,8 @@
 import type {
   Alert,
+  AuditDecision,
+  AuditEvent,
+  AuditExport,
   GroundTruth,
   Incident,
   InjectRequest,
@@ -58,6 +61,18 @@ export const api = {
   },
   topology: () => request<Topology>("/api/topology"),
   incidents: () => request<{ incidents: Incident[] }>("/api/incidents?limit=50"),
+  incident: (id: string) => request<Incident>(`/api/incidents/${encodeURIComponent(id)}`),
+  diagnose: (id: string) =>
+    request<Incident>(`/api/incidents/${encodeURIComponent(id)}/diagnose`, { method: "POST" }),
+  decisions: (params: { incident?: string; decision?: string } = {}) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
+    return request<{ decisions: AuditDecision[] }>(`/api/audit/decisions?${q}`);
+  },
+  auditEvents: (incident: string) =>
+    request<{ events: AuditEvent[] }>(`/api/audit/events?incident=${encodeURIComponent(incident)}`),
+  auditExport: (incident?: string) =>
+    request<AuditExport>(`/api/audit/export${incident ? `?incident=${encodeURIComponent(incident)}` : ""}`),
   alerts: () => request<{ alerts: Alert[] }>("/api/alerts?limit=50"),
   node: (id: string) => request<NodeDetail>(`/api/nodes/${encodeURIComponent(id)}`),
   neighbourhood: (id: string, hops = 2) =>

@@ -34,6 +34,10 @@ export type Localisation = S["Localisation"];
 export type RankedCandidate = S["RankedCandidate"];
 export type GraphNeighbour = S["GraphNeighbour"];
 export type IncidentStatus = S["IncidentStatus"];
+export type AuditDecision = S["AuditDecision"];
+export type AuditEvent = S["AuditEvent"];
+export type AuditExport = S["AuditExport"];
+export type MetricChange = S["MetricChange"];
 export type StreamMessage =
   | HelloMessage
   | FramesMessage

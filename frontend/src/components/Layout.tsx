@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useSearchParams } from "react-router-dom"
 import { elapsedBetween } from "../live/derive";
 import { latestTick, newestLiveIncident, useLive } from "../live/store";
 import { useLiveConnection } from "../live/useLive";
-import { elapsed, getIncident } from "../mocks";
+import { useIncident } from "../live/useIncident";
 import type { Incident } from "../api/types";
 import { useUi } from "../store/ui";
 import { Chip, riskTone } from "./ui";
@@ -116,19 +116,17 @@ export function Header() {
 
 export function IncidentBar() {
   const sourceLabel = useLive((s) => s.sourceLabel);
-  const loaded = useLive((s) => s.loaded);
-  const live = useLive((s) => s.incidents);
   const ticks = useLive((s) => s.ticks);
   const { incidentId, select } = useIncidentId();
+  const lookup = useIncident(incidentId);
   if (!incidentId) return null; // hidden when no incident is selected
-  const real: Incident | undefined = live[incidentId];
-  const inc = real ?? (loaded ? getIncident(incidentId) : undefined);
+  const inc: Incident | undefined = lookup.status === "ready" ? lookup.incident : undefined;
   if (!inc) {
     return (
       <div className="inc-bar amber" role="alert">
         <span className="dot amber" />
         <span className="mono" style={{ fontWeight: 500 }}>{incidentId}</span>
-        <span>{loaded ? "Incident not found. Pick another incident or clear the selection." : "Loading incident..."}</span>
+        <span>{lookup.status === "loading" ? "Loading incident..." : lookup.status === "error" ? "The incident could not be loaded. Check that the backend is running." : "Incident not found. Pick another incident or clear the selection."}</span>
         <button className="btn2 sm" style={{ marginLeft: "auto" }} onClick={() => select(null)}>
           Clear incident
         </button>
@@ -138,8 +136,8 @@ export function IncidentBar() {
   const score = inc.prediction?.score ?? inc.peak_score ?? null;
   const resolved = inc.status === "resolved" || inc.status === "closed";
   const amber = inc.status === "escalated";
-  const nowTs = real ? (resolved ? inc.closed_at : latestTick(ticks)?.ts) ?? inc.opened_at : undefined;
-  const age = real ? elapsedBetween(inc.opened_at, nowTs as string) : elapsed(inc.opened_at);
+  const nowTs = (resolved ? inc.closed_at : latestTick(ticks)?.ts) ?? inc.opened_at;
+  const age = elapsedBetween(inc.opened_at, nowTs);
   return (
     <div className={`inc-bar${amber ? " amber" : ""}`} aria-label="Selected incident" data-testid="incident-bar">
       <span className={`dot${amber ? " amber" : ""}`} />
@@ -162,7 +160,7 @@ export function Layout() {
   useLiveConnection();
   useAutoSelectIncident();
   const path = useLocation().pathname;
-  const liveRoute = path === "/" || path === "/topology";
+  const liveRoute = ["/", "/topology", "/diagnosis", "/audit"].includes(path);
   return (
     <div style={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
       <div className="blobs" aria-hidden="true">
@@ -178,7 +176,7 @@ export function Layout() {
         <IncidentBar />
         {!liveRoute && (
           <div className="note" role="note" data-testid="sample-notice">
-            Sample values from the Stage 0 interface mock. Only the Dashboard and Topology pages are connected to live simulation data so far.
+            Sample values from the Stage 0 interface mock. Dashboard, Topology, Diagnosis and the audit history are connected to live simulation data; this page is not yet.
           </div>
         )}
         <main style={{ display: "flex", flexDirection: "column", gap: 16 }}>

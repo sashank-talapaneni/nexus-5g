@@ -21,6 +21,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audit/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Decisions */
+        get: operations["audit_decisions_api_audit_decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Events */
+        get: operations["audit_events_api_audit_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Export */
+        get: operations["audit_export_api_audit_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -66,6 +117,28 @@ export interface paths {
         get: operations["get_incident_api_incidents__incident_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/diagnose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Diagnose Incident
+         * @description Run diagnosis, the safety gate, simulation and audit again for a live incident.
+         *
+         *     The decision is appended to the audit trail; earlier records are never changed.
+         */
+        post: operations["diagnose_incident_api_incidents__incident_id__diagnose_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -341,6 +414,47 @@ export interface components {
             /** Alerts */
             alerts: components["schemas"]["Alert"][];
         };
+        /**
+         * AuditDecision
+         * @description One remediation decision, kept forever (append-only). Never edited after it is written.
+         */
+        AuditDecision: {
+            action: components["schemas"]["ActionName"];
+            /** Constraints */
+            constraints: components["schemas"]["SafetyCheck"][];
+            decision: components["schemas"]["SafetyDecision"];
+            diagnosis: components["schemas"]["Diagnosis"];
+            /** Diagnosis Label */
+            diagnosis_label: string;
+            /** Failed Checks */
+            failed_checks?: string[];
+            fault_type?: components["schemas"]["FaultType"] | null;
+            /** Id */
+            id: string;
+            /** Incident Id */
+            incident_id: string;
+            mechanism?: components["schemas"]["Mechanism"] | null;
+            /** Node Id */
+            node_id: string;
+            /** Reason */
+            reason: string;
+            simulation?: components["schemas"]["ActionSimulation"] | null;
+            /**
+             * Source
+             * @default simulation
+             */
+            source: string;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+        };
+        /** AuditDecisionsResponse */
+        AuditDecisionsResponse: {
+            /** Decisions */
+            decisions: components["schemas"]["AuditDecision"][];
+        };
         /** AuditEvent */
         AuditEvent: {
             /** Actor */
@@ -368,6 +482,28 @@ export interface components {
          * @enum {string}
          */
         AuditEventType: "alert_raised" | "incident_opened" | "diagnosis_created" | "safety_evaluated" | "action_simulated" | "escalated_to_human" | "incident_closed";
+        /** AuditEventsResponse */
+        AuditEventsResponse: {
+            /** Events */
+            events: components["schemas"]["AuditEvent"][];
+        };
+        /**
+         * AuditExport
+         * @description Everything in the audit trail, for the Export JSON button. Simulated remediation only.
+         */
+        AuditExport: {
+            /** Decisions */
+            decisions: components["schemas"]["AuditDecision"][];
+            /** Events */
+            events: components["schemas"]["AuditEvent"][];
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /** Source Label */
+            source_label: string;
+        };
         /**
          * CalibrationStatus
          * @enum {string}
@@ -405,6 +541,13 @@ export interface components {
         };
         /** Diagnosis */
         Diagnosis: {
+            /** Abnormal Metrics */
+            abnormal_metrics?: components["schemas"]["MetricChange"][];
+            /**
+             * Action Rationale
+             * @default
+             */
+            action_rationale: string;
             /** Affected Node */
             affected_node: string;
             /** Confidence */
@@ -414,9 +557,16 @@ export interface components {
              * @default confidence, not calibrated
              */
             confidence_label: string;
+            /** @default null */
+            fault_type: components["schemas"]["FaultType"] | null;
             /** Incident Id */
             incident_id: string;
             provider: components["schemas"]["DiagnosisProvider"];
+            /**
+             * Provider Label
+             * @default Offline rules
+             */
+            provider_label: string;
             recommended_action: components["schemas"]["ActionName"];
             /** Requires Human Review */
             requires_human_review: boolean;
@@ -803,6 +953,27 @@ export interface components {
              * @default null
              */
             value: number | null;
+        };
+        /**
+         * MetricChange
+         * @description One abnormal metric at the root node: baseline vs now (units per T5).
+         */
+        MetricChange: {
+            /** Baseline */
+            baseline: number | null;
+            /** Change Pct */
+            change_pct: number | null;
+            /** Current */
+            current: number | null;
+            /** Metric */
+            metric: string;
+            /**
+             * Quality
+             * @default measured
+             */
+            quality: string;
+            /** Z */
+            z: number | null;
         };
         /**
          * MetricQuality
@@ -1260,6 +1431,102 @@ export interface operations {
             };
         };
     };
+    audit_decisions_api_audit_decisions_get: {
+        parameters: {
+            query?: {
+                incident?: string | null;
+                decision?: components["schemas"]["SafetyDecision"] | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditDecisionsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_events_api_audit_events_get: {
+        parameters: {
+            query?: {
+                incident?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEventsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_export_api_audit_export_get: {
+        parameters: {
+            query?: {
+                incident?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditExport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_health_get: {
         parameters: {
             query?: never;
@@ -1313,6 +1580,37 @@ export interface operations {
         };
     };
     get_incident_api_incidents__incident_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diagnose_incident_api_incidents__incident_id__diagnose_post: {
         parameters: {
             query?: never;
             header?: never;
