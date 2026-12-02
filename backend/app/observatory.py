@@ -19,13 +19,13 @@ from .sim.baseline import METRIC_NAMES
 
 BINS = 12
 SAMPLE_ROWS = 4000  # most recent frames per source
-KIND: dict[DataSource, SourceKind] = {
+_KIND: dict[DataSource, SourceKind] = {
     DataSource.SIMULATION: "simulated",
     DataSource.OPEN5GS_LIVE: "real",
     DataSource.OPEN5GS_RECORDED: "real",
     DataSource.UPLOAD: "uploaded",
 }
-LABEL = {
+_LABEL = {
     DataSource.SIMULATION: "Simulation data",
     DataSource.OPEN5GS_LIVE: "Open5GS live",
     DataSource.OPEN5GS_RECORDED: "Open5GS recorded session",
@@ -111,7 +111,15 @@ def kind_note(active: SourceKind, shadow: SourceKind | None) -> str:
     return "Both sides are real Open5GS data."
 
 
-def build_observatory(session: Session, active: DataSource) -> Observatory:
+def build_observatory(
+    session: Session, active: DataSource, *, recorded_is_placeholder: bool = False
+) -> Observatory:
+    # a generated placeholder session is synthetic data: never present it as real Open5GS data
+    KIND = dict(_KIND)  # noqa: N806
+    LABEL = dict(_LABEL)  # noqa: N806
+    if recorded_is_placeholder:
+        KIND[DataSource.OPEN5GS_RECORDED] = "simulated"
+        LABEL[DataSource.OPEN5GS_RECORDED] += " (placeholder)"
     valid = {d.value for d in DataSource}
     counts = {
         DataSource(s): int(n)

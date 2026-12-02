@@ -3861,6 +3861,21 @@
             "default": null,
             "title": "Last Frame At"
           },
+          "offer_fallback": {
+            "default": false,
+            "title": "Offer Fallback",
+            "type": "boolean"
+          },
+          "placeholder": {
+            "default": false,
+            "title": "Placeholder",
+            "type": "boolean"
+          },
+          "selectable": {
+            "default": false,
+            "title": "Selectable",
+            "type": "boolean"
+          },
           "source": {
             "$ref": "#/components/schemas/DataSource"
           }
@@ -4000,6 +4015,24 @@
           "steps"
         ],
         "title": "StepResponse",
+        "type": "object"
+      },
+      "SwitchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "fallback": {
+            "default": false,
+            "title": "Fallback",
+            "type": "boolean"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "SwitchRequest",
         "type": "object"
       },
       "TelemetryFrame": {
@@ -5388,6 +5421,52 @@
           }
         },
         "summary": "Get Sources Status",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/sources/switch": {
+      "post": {
+        "description": "Make another source active (simulation, Open5GS live or the recorded session).",
+        "operationId": "switch_source_api_sources_switch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceStatus"
+                  },
+                  "title": "Response Switch Source Api Sources Switch Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Switch Source",
         "tags": [
           "sources"
         ]

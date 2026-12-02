@@ -11,7 +11,7 @@ from .config_loader import Topology
 from .detect.alerts import risk_class
 from .observatory import build_observatory
 from .provenance import build_provenance
-from .runtime import SOURCE_LABELS, Runtime
+from .runtime import Runtime
 from .schemas.api import (
     AlertsResponse,
     AuditDecisionsResponse,
@@ -25,7 +25,7 @@ from .schemas.api import (
 )
 from .schemas.common import INCIDENT_ID_RE, NODE_ID_RE, utcnow
 from .schemas.detect import Neighbourhood, NodeDetail, NodeIncidentRef
-from .schemas.enums import IncidentStatus, SafetyDecision
+from .schemas.enums import DataSource, IncidentStatus, SafetyDecision
 from .schemas.explain import Explanation
 from .schemas.forecast import Forecast
 from .schemas.incident import Incident
@@ -37,7 +37,7 @@ from .schemas.simulation import (
     StepRequest,
     StepResponse,
 )
-from .schemas.source import SourceStatus
+from .schemas.source import SourceStatus, SwitchRequest
 from .schemas.stage5 import (
     LiveMonitoring,
     LlmSelect,
@@ -84,7 +84,7 @@ def get_state(request: Request, since: datetime | None = None) -> StateResponse:
     return StateResponse(
         server_time=utcnow(),
         source=rt.source,
-        source_label=SOURCE_LABELS[rt.source],
+        source_label=rt.source_label,
         fallback_active=False,
         seq=rt.seq,
         latest_timestamp=frames[-1].timestamp if frames else rt.latest_timestamp,
@@ -227,7 +227,7 @@ async def audit_export(request: Request, incident: str | None = None) -> AuditEx
     with rt.session_factory() as s:
         return AuditExport(
             exported_at=utcnow(),
-            source_label=SOURCE_LABELS[rt.source],
+            source_label=rt.source_label,
             decisions=storage.list_decisions(s, incident_id=incident, limit=1000),
             events=storage.list_audit_events(s, incident_id=incident, limit=2000),
         )
@@ -335,9 +335,7 @@ async def get_explanation(request: Request, incident_id: str) -> Explanation:
             inc = storage.get_incident(s, incident_id)
     if inc is None:
         raise HTTPException(404, f"No incident {incident_id}. Open the list at /api/incidents.")
-    return await asyncio.to_thread(
-        rt.intelligence.explain, inc, rt.engine, SOURCE_LABELS[rt.source]
-    )
+    return await asyncio.to_thread(rt.intelligence.explain, inc, rt.engine, rt.source_label)
 
 
 @router.get("/incidents/{incident_id}/provenance", response_model=Provenance, tags=["intelligence"])
@@ -354,7 +352,7 @@ async def get_provenance(request: Request, incident_id: str) -> Provenance:
         raise HTTPException(404, f"No incident {incident_id}. Open the list at /api/incidents.")
 
     def _build() -> Provenance:
-        label = SOURCE_LABELS[rt.source]
+        label = rt.source_label
         expl = rt.intelligence.explain(inc, rt.engine, label)
         return build_provenance(inc, expl, rt.intelligence.model_info(), label)
 
@@ -368,7 +366,9 @@ async def get_observatory(request: Request) -> Observatory:
 
     def _build() -> Observatory:
         with rt.session_factory() as s:
-            return build_observatory(s, rt.source)
+            return build_observatory(
+                s, rt.source, recorded_is_placeholder=rt._session_info().placeholder
+            )
 
     return await asyncio.to_thread(_build)
 
@@ -376,13 +376,13 @@ async def get_observatory(request: Request) -> Observatory:
 @router.get("/monitoring", response_model=LiveMonitoring, tags=["audit"])
 async def get_monitoring(request: Request) -> LiveMonitoring:
     rt = rt_of(request)
-    return await asyncio.to_thread(monitoring.live_monitoring, rt, SOURCE_LABELS[rt.source])
+    return await asyncio.to_thread(monitoring.live_monitoring, rt, rt.source_label)
 
 
 @router.get("/metrics/availability", response_model=MetricAvailability, tags=["sources"])
 async def get_metric_availability(request: Request) -> MetricAvailability:
     rt = rt_of(request)
-    return await asyncio.to_thread(monitoring.metric_availability, rt, SOURCE_LABELS[rt.source])
+    return await asyncio.to_thread(monitoring.metric_availability, rt, rt.source_label)
 
 
 @router.get("/llm", response_model=LlmSetting, tags=["sources"])
@@ -501,6 +501,22 @@ def get_sources_status(request: Request) -> list[SourceStatus]:
     return rt_of(request).sources_status()
 
 
+@router.post("/sources/switch", response_model=list[SourceStatus], tags=["sources"])
+async def switch_source(request: Request, body: SwitchRequest) -> list[SourceStatus]:
+    """Make another source active (simulation, Open5GS live or the recorded session)."""
+    rt = rt_of(request)
+    if body.source == DataSource.UPLOAD:
+        raise HTTPException(409, "Uploaded data is compared in the Observatory, not streamed.")
+    if body.source != rt.source:
+        await rt.collector.stop()
+        try:
+            await asyncio.to_thread(rt.switch_source_sync, body.source, fallback=body.fallback)
+        finally:
+            if rt.settings.collector_enabled and rt.adapter is not None:
+                rt.collector.start()
+    return rt.sources_status()
+
+
 @router.post("/sim/inject", response_model=InjectResponse, tags=["simulation"])
 async def sim_inject(request: Request, body: InjectRequest) -> InjectResponse:
     rt = rt_of(request)
@@ -545,7 +561,7 @@ async def ws_endpoint(ws: WebSocket) -> None:
                 seq=rt.seq,
                 latest_timestamp=rt.latest_timestamp,
                 source=rt.source,
-                source_label=SOURCE_LABELS[rt.source],
+                source_label=rt.source_label,
             ).model_dump(mode="json")
         )
         while True:

@@ -47,8 +47,17 @@ DERIVATION = {
         "throughput_mbps": "Simulated traffic model",
         "prb_utilization": "Simulated radio model (gNB only)",
     },
+    DataSource.OPEN5GS_LIVE: {
+        "cpu": "Host CPU from node_exporter (stands in for the function)",
+        "memory": "Host memory from node_exporter (stands in for the function)",
+        "latency_ms": "Blackbox probe through the tunnel (upf_1 only)",
+        "packet_loss": "ogstun / uesimtun0 drops over packets",
+        "throughput_mbps": "ogstun / uesimtun0 bytes per second",
+        "prb_utilization": "Unavailable: UERANSIM simulates the radio",
+    },
     DataSource.UPLOAD: dict.fromkeys(METRIC_NAMES, "Column in the uploaded file"),
 }
+DERIVATION[DataSource.OPEN5GS_RECORDED] = DERIVATION[DataSource.OPEN5GS_LIVE]
 DEFAULT_DERIVATION = "Reported by the active source"
 FAULT_SAMPLES = 20
 _PROC = psutil.Process()

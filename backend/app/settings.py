@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-4o-mini"
     ollama_model: str = "llama3.1"
     prometheus_url: str = "http://localhost:9090"
+    session_path: Path = REPO_ROOT / "fixtures" / "open5gs_session.jsonl"  # recorded session (T20)
 
     database_url: str = f"sqlite:///{(REPO_ROOT / 'backend' / 'nexus.sqlite').as_posix()}"
     config_dir: Path = REPO_ROOT / "config"

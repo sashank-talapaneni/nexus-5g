@@ -23,7 +23,8 @@ from .diagnosis.llm import LlmManager
 from .diagnosis.orchestrator import IncidentOrchestrator, Outcome
 from .diagnosis.providers import OfflineProvider
 from .diagnosis.safety import SafetyGate
-from .ingest import IngestionService, SimulationAdapter
+from .ingest import IngestionService, SimulationAdapter, SourceAdapter
+from .ingest.open5gs import PrometheusAdapter, PrometheusClient, RecordedSessionAdapter
 from .ml.calibration import CalibrationState
 from .ml.scorer import GruScorer, ModelStatus, build_scorer, load_model_status
 from .ml.service import IntelligenceService
@@ -46,6 +47,7 @@ from .ws import Hub
 log = logging.getLogger("nexus.runtime")
 
 BACKEND = REPO_ROOT / "backend"
+DOWN_AFTER = 3  # consecutive failed polls before a live source is reported down
 SOURCE_LABELS = {
     DataSource.SIMULATION: "Simulation data",
     DataSource.OPEN5GS_LIVE: "Open5GS live",
@@ -70,18 +72,18 @@ class Runtime:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         migrate(settings.database_url)
-        self.engine: Engine = make_engine(settings.database_url)
+        self.db_engine: Engine = make_engine(settings.database_url)
         self.session_factory: sessionmaker[Session] = sessionmaker(
-            self.engine, expire_on_commit=False
+            self.db_engine, expire_on_commit=False
         )
         self.topology = load_topology(settings.config_dir)
         self.source = DataSource(settings.data_source)
+        self.fallback_from: DataSource | None = None  # set when simulation replaced a dead source
         self.hub = Hub()
         self.lock = threading.Lock()  # guards the simulator across API and collector threads
         self.seq = 0
         self.latest_timestamp: datetime | None = None
         self.last_tick_wall: float | None = None
-        self.speed = settings.collector_speed
         self.interval_s = settings.collector_interval_s
 
         self.scoring = load_scoring(settings.config_dir)
@@ -89,8 +91,6 @@ class Runtime:
         with self.session_factory() as s:
             storage.save_topology(s, self.topology, utcnow())
             PropertyGraph(s).load(self.topology)
-            stored_latest = storage.latest_timestamp(s, self.source.value)
-            alert_n, incident_n = storage.max_numbers(s)
             decision_n, event_n = storage.max_audit_numbers(s)
         if settings.scorer == "heuristic":
             self.model_status = ModelStatus(
@@ -98,24 +98,10 @@ class Runtime:
             )
         else:
             self.model_status = load_model_status(settings.model_dir)
-        self.engine = DetectionEngine(
-            self.graph,
-            self.scoring,
-            source=self.source,
-            interval_s=self.interval_s,
-            scorer=build_scorer(self.model_status, self.scoring),
-            start_alert_id=alert_n + 1,
-            start_incident_number=incident_n + 1,
-        )
-        self.intelligence = IntelligenceService(
-            self.model_status,
-            self.engine.scorer if isinstance(self.engine.scorer, GruScorer) else None,
-            self.scoring,
-            load_sla(settings.config_dir),
-        )
         self.catalogue = ActionCatalogue(load_effects(settings.config_dir), self.graph)
         self.offline = OfflineProvider(self.catalogue)
         self.llm = LlmManager(settings, self.offline)
+        self._build_pipeline(self.source)
         self.orchestrator = IncidentOrchestrator(
             engine=self.engine,
             kb=KnowledgeBase(),
@@ -127,12 +113,42 @@ class Runtime:
             start_decision=decision_n + 1,
             start_event=event_n + 1,
         )
+        from .collector import Collector  # noqa: PLC0415  (avoids an import cycle)
+
+        self.collector = Collector(self)
+        self._bootstrap_detection()
+
+    def _build_pipeline(self, source: DataSource) -> None:
+        """Detection engine, adapter and ingestion for one data source (also used to switch)."""
+        settings = self.settings
+        self.source = source
+        self.speed = settings.collector_speed if source != DataSource.OPEN5GS_LIVE else 1.0
+        self.latest_timestamp = None
+        self.last_tick_wall = None
+        with self.session_factory() as s:
+            stored_latest = storage.latest_timestamp(s, source.value)
+            alert_n, incident_n = storage.max_numbers(s)
+        self.engine = DetectionEngine(
+            self.graph,
+            self.scoring,
+            source=source,
+            interval_s=self.interval_s,
+            scorer=build_scorer(self.model_status, self.scoring),
+            start_alert_id=alert_n + 1,
+            start_incident_number=incident_n + 1,
+        )
+        self.intelligence = IntelligenceService(
+            self.model_status,
+            self.engine.scorer if isinstance(self.engine.scorer, GruScorer) else None,
+            self.scoring,
+            load_sla(settings.config_dir),
+        )
         now_floor = _floor(utcnow(), self.interval_s)
         start = now_floor
         self.preroll = 0
         if stored_latest is not None and stored_latest >= now_floor:
             start = stored_latest + timedelta(seconds=self.interval_s)
-        elif self.source == DataSource.SIMULATION and settings.preroll_ticks > 0:
+        elif source == DataSource.SIMULATION and settings.preroll_ticks > 0:
             # quiet simulated history just before "now", so scores exist from the first second
             start = now_floor - timedelta(seconds=settings.preroll_ticks * self.interval_s)
             if stored_latest is not None and start <= stored_latest:
@@ -140,19 +156,45 @@ class Runtime:
             self.preroll = max(0, round((now_floor - start).total_seconds() / self.interval_s))
 
         self.simulator: Simulator | None = None
-        self.adapter: SimulationAdapter | None = None
-        if self.source == DataSource.SIMULATION:
+        self.adapter: SourceAdapter | None = None
+        if source == DataSource.SIMULATION:
             self.simulator = Simulator(
                 self.topology, seed=settings.sim_seed, interval_s=self.interval_s, start=start
             )
             self.adapter = SimulationAdapter(self.simulator)
-        self.ingestion = IngestionService(
-            self.session_factory, self.topology, source=self.source.value
-        )
-        from .collector import Collector  # noqa: PLC0415  (avoids an import cycle)
+        elif source == DataSource.OPEN5GS_LIVE:
+            self.adapter = PrometheusAdapter(
+                PrometheusClient(settings.prometheus_url), interval_s=self.interval_s
+            )
+        elif source == DataSource.OPEN5GS_RECORDED:
+            self.adapter = RecordedSessionAdapter(
+                settings.session_path, start=start, interval_s=self.interval_s
+            )
+        self.ingestion = IngestionService(self.session_factory, self.topology, source=source.value)
 
-        self.collector = Collector(self)
-        self._bootstrap_detection()
+    def switch_source_sync(self, target: DataSource, *, fallback: bool = False) -> None:
+        """Change the active source. The collector must be stopped by the caller.
+
+        Live incidents of the old source are resolved by the bootstrap (T41); stored frames of
+        every source stay in the database, labelled with the source they came from.
+        """
+        if target == DataSource.UPLOAD:
+            raise ValueError("uploaded data is compared in the Observatory, not streamed")
+        with self.lock:
+            previous = self.source
+            self._build_pipeline(target)
+            self.orchestrator.engine = self.engine
+            self.fallback_from = previous if fallback and target == DataSource.SIMULATION else None
+            self.seq = 0
+        self._bootstrap_detection()  # takes the lock itself while it polls the simulator
+
+    @property
+    def source_label(self) -> str:
+        if self.source == DataSource.OPEN5GS_RECORDED and isinstance(
+            self.adapter, RecordedSessionAdapter
+        ):
+            return self.adapter.label
+        return SOURCE_LABELS[self.source]
 
     # ---- detection ----------------------------------------------------------------------------
     def _bootstrap_detection(self) -> None:
@@ -331,21 +373,134 @@ class Runtime:
         )
 
     # ---- status -----------------------------------------------------------------------------
+    def _session_info(self):
+        from .ingest.open5gs import read_session  # noqa: PLC0415
+
+        if isinstance(self.adapter, RecordedSessionAdapter):
+            return self.adapter.info
+        return read_session(self.settings.session_path)[0]
+
+    def _recorded_status(self, active: bool) -> SourceStatus:
+        info = self._session_info()
+        label = SOURCE_LABELS[DataSource.OPEN5GS_RECORDED]
+        if info.placeholder:
+            label += " (placeholder)"
+        if info.error:
+            return SourceStatus(
+                source=DataSource.OPEN5GS_RECORDED,
+                label=label,
+                health=SourceHealth.DOWN if active else SourceHealth.NOT_CONFIGURED,
+                active=active,
+                detail=f"{info.error}. Create one with scripts/make_placeholder_session.py or "
+                "scripts/capture_open5gs.py (docs/LAB_SETUP.md).",
+                offer_fallback=active,
+            )
+        kind = (
+            "PLACEHOLDER fixture: generated in the real format, not captured from Open5GS"
+            if info.placeholder
+            else f"Real capture, {info.captured_at or 'time unknown'}"
+        )
+        detail = f"{kind}. {info.samples} samples at {info.interval_s:g} s, replayed in a loop. "
+        detail += "Recorded, never live."
+        return SourceStatus(
+            source=DataSource.OPEN5GS_RECORDED,
+            label=label,
+            health=SourceHealth.OK,
+            active=active,
+            last_frame_at=self.latest_timestamp if active else None,
+            detail=detail,
+            placeholder=info.placeholder,
+            selectable=not active,
+        )
+
+    def _live_status(self, active: bool) -> SourceStatus:
+        label = SOURCE_LABELS[DataSource.OPEN5GS_LIVE]
+        url = self.settings.prometheus_url
+        if not active:
+            return SourceStatus(
+                source=DataSource.OPEN5GS_LIVE,
+                label=label,
+                health=SourceHealth.NOT_CONFIGURED,
+                active=False,
+                detail=f"Reads Prometheus at {url}. Select it to try; if the lab is not running "
+                "the app says so and offers simulation instead (docs/LAB_SETUP.md).",
+                selectable=True,
+            )
+        h = self.adapter.health if isinstance(self.adapter, PrometheusAdapter) else None
+        if h is None or h.consecutive_failures >= DOWN_AFTER:
+            err = h.last_error if h and h.last_error else "no answer"
+            return SourceStatus(
+                source=DataSource.OPEN5GS_LIVE,
+                label=f"{label}: disconnected",
+                health=SourceHealth.DOWN,
+                active=True,
+                last_frame_at=self.latest_timestamp,
+                detail=f"Prometheus at {url} is unreachable ({err}). No frames are being stored "
+                "and nothing is substituted. Switch to simulation to keep the demo running; "
+                "it will be labelled as not live.",
+                offer_fallback=True,
+            )
+        if h.consecutive_failures > 0:
+            return SourceStatus(
+                source=DataSource.OPEN5GS_LIVE,
+                label=label,
+                health=SourceHealth.DEGRADED,
+                active=True,
+                last_frame_at=self.latest_timestamp,
+                detail=f"Last poll failed ({h.last_error}); retrying.",
+            )
+        if h.last_success_at is None:
+            return SourceStatus(
+                source=DataSource.OPEN5GS_LIVE,
+                label=label,
+                health=SourceHealth.DEGRADED,
+                active=True,
+                detail="Waiting for the first Prometheus answer",
+            )
+        ctx = h.context
+
+        def fmt(v: float | None) -> str:
+            return "n/a" if v is None else f"{v:g}"
+
+        detail = (
+            f"Prometheus reachable. Registered UEs {fmt(ctx.get('amf_registered_ues'))}, "
+            f"PDU sessions {fmt(ctx.get('smf_pdu_sessions'))}, UPF sessions "
+            f"{fmt(ctx.get('upf_sessions'))}. {h.metrics_available} canonical values this tick."
+        )
+        health = SourceHealth.OK if h.metrics_available else SourceHealth.DEGRADED
+        if not h.metrics_available:
+            detail += " Prometheus answered but none of the mapped metrics exist yet."
+        return SourceStatus(
+            source=DataSource.OPEN5GS_LIVE,
+            label=label,
+            health=health,
+            active=True,
+            last_frame_at=self.latest_timestamp,
+            detail=detail,
+        )
+
     def sources_status(self) -> list[SourceStatus]:
         out = []
         for src in DataSource:
             active = src == self.source
-            if not active and src == DataSource.UPLOAD:
+            if src == DataSource.UPLOAD and not active:
                 out.append(self._upload_status())
+                continue
+            if src == DataSource.OPEN5GS_LIVE:
+                out.append(self._live_status(active))
+                continue
+            if src == DataSource.OPEN5GS_RECORDED:
+                out.append(self._recorded_status(active))
                 continue
             if not active:
                 out.append(
                     SourceStatus(
                         source=src,
                         label=SOURCE_LABELS[src],
-                        health=SourceHealth.NOT_CONFIGURED,
+                        health=SourceHealth.OK,
                         active=False,
-                        detail="Not configured in this build" if src != DataSource.UPLOAD else None,
+                        detail="Deterministic simulator. Never labelled as live 5G telemetry.",
+                        selectable=src == DataSource.SIMULATION,
                     )
                 )
                 continue
@@ -365,6 +520,12 @@ class Runtime:
                 )
             else:
                 health, detail = SourceHealth.DEGRADED, "No new frames recently"
+            fallback = self.fallback_from is not None
+            if fallback:
+                detail = (
+                    f"Fallback: {SOURCE_LABELS[self.fallback_from]} was unavailable. "
+                    f"This is simulated data, not live 5G telemetry. {detail}"
+                )
             out.append(
                 SourceStatus(
                     source=src,
@@ -373,13 +534,13 @@ class Runtime:
                     active=True,
                     last_frame_at=self.latest_timestamp,
                     detail=detail,
-                    fallback_active=False,
+                    fallback_active=fallback,
                 )
             )
         return out
 
     def close(self) -> None:
-        self.engine.dispose()
+        self.db_engine.dispose()
 
 
 def default_db_path() -> Path:

@@ -8,6 +8,7 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING
 
+from .ingest.open5gs import SourceUnavailable
 from .ingest.service import IngestResult
 
 if TYPE_CHECKING:
@@ -31,8 +32,13 @@ class Collector:
         adapter = self.rt.adapter
         if adapter is None:
             return IngestResult()
-        with self.rt.lock:
-            raws = adapter.poll()
+        try:
+            with self.rt.lock:
+                raws = adapter.poll()
+        except SourceUnavailable as e:
+            # T62: an unreachable source yields no frames. It is never replaced by synthetic data.
+            log.warning("source unavailable: %s", e)
+            return IngestResult()
         return self.rt.ingestion.ingest(raws)
 
     async def tick_once(self) -> IngestResult:

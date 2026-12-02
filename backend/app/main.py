@@ -28,7 +28,7 @@ def create_app(settings: Settings | None = None, *, runtime: bool = True) -> Fas
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         rt = getattr(app.state, "runtime", None)
-        if rt is not None and settings.collector_enabled and rt.simulator is not None:
+        if rt is not None and settings.collector_enabled and rt.adapter is not None:
             rt.collector.start()
         try:
             yield
