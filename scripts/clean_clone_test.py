@@ -48,7 +48,7 @@ def ps(command: str, cwd: Path, name: str, timeout: int = 1800) -> subprocess.Co
     wrapped = f"$ErrorActionPreference='Stop'; {command}; if ($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE) {{ exit $LASTEXITCODE }}"
     print(f"[{name}] {command}", flush=True)
     p = subprocess.run(
-        ["powershell", "-NoProfile", "-Command", wrapped],
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", wrapped],
         cwd=cwd,
         capture_output=True,
         text=True,

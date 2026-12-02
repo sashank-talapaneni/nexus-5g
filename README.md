@@ -12,6 +12,7 @@ fallback data is labelled as such, never as live 5G telemetry.
 
 Python 3.11, [uv](https://docs.astral.sh/uv/), Node 20 or newer, Git. Windows, Linux and WSL2 all work.
 Commands below are PowerShell. First install downloads the CPU build of PyTorch (about 200 MB).
+If PowerShell says running scripts is disabled when you call `npm`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 Optional, for the browser tests only: `cd frontend; npx playwright install chromium`.
 
 ## Install

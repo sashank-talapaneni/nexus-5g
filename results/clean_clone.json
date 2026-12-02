@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-02T21:15:53+00:00",
+  "commit": "49166d6ee550da698d479e83dc9231f9a6a75ee8",
+  "passed": false,
+  "detail": "README install step failed: cd frontend; npm ci; cd ..",
+  "steps": [
+    {
+      "step": "clone",
+      "command": "git clone C:\\Users\\sasha\\nexus-5g (HEAD 49166d6e)",
+      "ok": true,
+      "seconds": 0
+    },
+    {
+      "step": "install",
+      "command": "cd backend; uv sync; uv run alembic upgrade head; cd ..",
+      "ok": true,
+      "seconds": 67.9
+    },
+    {
+      "step": "install",
+      "command": "cd frontend; npm ci; cd ..",
+      "ok": false,
+      "seconds": 1.6
+    }
+  ]
+}
