@@ -179,6 +179,12 @@ def test_ollama_is_used_automatically_only_when_it_answers():
     assert state.selected == "ollama" and state.available is False, "kept, so fallback is shown"
 
 
+def test_a_configured_but_unreachable_ollama_stays_selected():
+    settings = Settings(_env_file=None, llm_provider="ollama", ollama_url=URL, ollama_model="m")
+    mgr = LlmManager(settings, OFFLINE, probe=lambda *_: (False, "down"))
+    assert mgr.selected == "ollama" and mgr.setting().available is False
+
+
 # ---- through the whole pipeline ----------------------------------------------------------------
 def llm_app(tmp_path: Path, post):
     app = create_app(settings_with(tmp_path, anthropic_api_key="k"))

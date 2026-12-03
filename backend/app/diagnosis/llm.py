@@ -384,7 +384,13 @@ class LlmManager:
             self.selected = "ollama" if self._option("ollama").enabled else "offline"
         else:
             self.selected = configured
-            if not self._option(configured).enabled:
+            # An unreachable Ollama stays selected, so every diagnosis falls back and says why
+            # instead of looking like a deliberate offline run. A hosted one without a key cannot
+            # be called at all.
+            usable = self._option(configured).enabled or (
+                configured == "ollama" and bool(settings.ollama_url)
+            )
+            if not usable:
                 log.warning("LLM_PROVIDER=%s is not available; using offline rules", configured)
                 self.selected = "offline"
 

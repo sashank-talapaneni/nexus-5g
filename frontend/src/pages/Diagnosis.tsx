@@ -52,6 +52,18 @@ const splitEvidence = (e: string) => {
   return at >= 0 ? { text: e.slice(0, at), source: e.slice(at + 1) } : { text: e, source: "" };
 };
 
+/** A one-line form of a long evidence sentence; the full text the reasoner got stays in the tooltip. */
+function shortEvidence(text: string) {
+  const incident = /^((?:KB|LAB)-\d+)\S* .*\(similarity ([\d.]+)\): fault (\w+);(?:.*action taken: (\w+))?/.exec(text);
+  if (incident) return [incident[1], `similarity ${incident[2]}`, incident[3], incident[4]].filter(Boolean).join(" · ");
+  if (text.startsWith("Learned edge ")) return text.replace(/: plausible, not proven causal$/, "");
+  if (text.startsWith("Neighbours of ")) {
+    const [head, rest = ""] = text.split(": ");
+    return `${head}: ${rest.split("; ").map((n) => n.split(" ")[0]).join(", ")}`;
+  }
+  return text;
+}
+
 /** The model's own words, or the deciding rule when the offline rules answered. */
 function reasoningText(d: DiagnosisRecord) {
   if (d.reasoning) return d.reasoning;
@@ -97,7 +109,7 @@ function DiagnosisCard({ inc, d }: { inc: Incident; d: DiagnosisRecord }) {
             const x = splitEvidence(e);
             return (
               <tr key={e}>
-                <td style={{ overflowWrap: "anywhere" }}>{x.text}</td>
+                <td style={{ overflowWrap: "anywhere" }} title={x.text}>{shortEvidence(x.text)}</td>
                 <td>{x.source && <Chip tone="vio">{x.source}</Chip>}</td>
               </tr>
             );
@@ -131,10 +143,21 @@ function FallbackCard({ d }: { d: DiagnosisRecord }) {
   );
 }
 
+/** The top three of what the graph shows; older records only have the knowledge base matches. */
+function similarTiles(d: DiagnosisRecord) {
+  const found = d.retrieved_context?.incidents ?? [];
+  if (found.length)
+    return [...found]
+      .sort((a, b) => b.similarity - a.similarity)
+      .slice(0, 3)
+      .map((i) => ({ id: i.id.startsWith("LAB-") ? i.id.slice(0, 7) : i.id, title: i.title, note: `similarity ${i.similarity.toFixed(2)} · ${i.origin === "lab" ? "real lab" : "written"}` }));
+  return (d.similar_incidents ?? []).map((m) => ({ id: m.kb_id, title: m.title, note: `${Math.round(m.match * 100)}% match · written` }));
+}
+
 function RetrievedCard({ inc, d }: { inc: Incident; d: DiagnosisRecord }) {
   const rag = d.retrieved_context;
   return (
-    <GlassCard data-testid="retrieved-context">
+    <GlassCard data-testid="retrieved-context" style={{ flex: 1 }}>
       <div className="row between">
         <span className="t">Retrieved context · GraphRAG</span>
         <span className="sub" style={{ textAlign: "right", maxWidth: 220 }}>Similar incidents, symptoms, actions and topology neighbours</span>
@@ -152,12 +175,12 @@ function RetrievedCard({ inc, d }: { inc: Incident; d: DiagnosisRecord }) {
       ) : (
         <div className="note" style={{ marginTop: 8 }}>No retrieved context is stored with this diagnosis.</div>
       )}
-      <div className="t2" style={{ marginTop: 10, fontSize: 13 }}>Similar past incidents (written knowledge base, synthetic)</div>
+      <div className="t2" style={{ marginTop: 10, fontSize: 13 }}>Most similar past incidents</div>
       <div className="row" style={{ marginTop: 6, gap: 8 }} data-testid="similar">
-        {(d.similar_incidents ?? []).map((s) => (
-          <div className="tile f1" key={s.kb_id} style={{ padding: 8, minWidth: 0 }} title={s.title}>
-            <div className="mono" style={{ fontSize: 12 }}>{s.kb_id}</div>
-            <div className="sub">{Math.round(s.match * 100)}% match</div>
+        {similarTiles(d).map((x) => (
+          <div className="tile f1" key={x.id} style={{ padding: 8, minWidth: 0 }} title={x.title}>
+            <div className="mono" style={{ fontSize: 12 }}>{x.id}</div>
+            <div className="sub">{x.note}</div>
           </div>
         ))}
       </div>
@@ -170,7 +193,7 @@ const USED_TONE: Record<string, string> = { yes: "ok", weak: "warn", no: "sub" }
 function EvidenceCard({ d }: { d: DiagnosisRecord }) {
   const items = d.evidence_items ?? [];
   return (
-    <DenseCard data-testid="evidence-table">
+    <DenseCard data-testid="evidence-table" style={{ flex: 1 }}>
       <div className="t">Evidence given to the reasoner</div>
       {items.length ? (
         <table className="tbl" style={{ marginTop: 4 }}>
@@ -179,7 +202,7 @@ function EvidenceCard({ d }: { d: DiagnosisRecord }) {
             {items.map((x) => (
               <tr key={x.id} data-evidence={x.id} data-kind={x.kind}>
                 <td className="mono">{x.id}</td>
-                <td style={{ fontSize: 12, overflowWrap: "anywhere" }}>{x.text}</td>
+                <td style={{ fontSize: 12, overflowWrap: "anywhere" }} title={x.text}>{shortEvidence(x.text)}</td>
                 <td className={USED_TONE[x.used ?? "no"]}>{x.used === "yes" ? "Yes" : x.used === "weak" ? "Weak" : "No"}</td>
               </tr>
             ))}
@@ -189,7 +212,7 @@ function EvidenceCard({ d }: { d: DiagnosisRecord }) {
         <div className="note" style={{ marginTop: 6 }}>No numbered evidence is stored with this diagnosis.</div>
       )}
       <div className="note" style={{ marginTop: 8 }}>
-        All telemetry and incident text is passed as delimited data. A model can only pick an action from the catalogue and can never execute anything. The safety gate below decides.{d.provider === "llm" ? "" : " The offline rules read the metrics, topology and knowledge base, not the learned edges."}
+        {items.some((x) => x.kind === "causal") && "Learned edges are plausible, not proven causal. "}All telemetry and incident text is passed as delimited data. A model can only pick an action from the catalogue and can never execute anything. The safety gate below decides.{d.provider === "llm" ? "" : " The offline rules read the metrics, topology and knowledge base, not the learned edges."}
       </div>
     </DenseCard>
   );
@@ -293,7 +316,7 @@ export default function Diagnosis() {
   return (
     <div className="col" data-testid="diagnosis-page" data-decision={g.decision}>
       {link === "disconnected" && <div role="status" className="chip amber" style={{ alignSelf: "flex-start" }}>Reconnecting...</div>}
-      <div className="row" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
+      <div className="row" style={{ alignItems: "stretch", flexWrap: "wrap" }}>
         <div className="col" style={{ flex: "1 1 330px", minWidth: 0 }}>
           <DiagnosisCard inc={inc} d={d} />
           <FallbackCard d={d} />
@@ -306,7 +329,7 @@ export default function Diagnosis() {
         </div>
       </div>
 
-        <DenseCard style={escalated ? { borderColor: "rgba(252,211,77,.4)" } : undefined} data-testid="safety-gate">
+      <DenseCard style={escalated ? { borderColor: "rgba(252,211,77,.4)" } : undefined} data-testid="safety-gate">
           <div className="row between center">
             <span className="t">Safety gate</span>
             {escalated ? <Chip tone="amber">Escalated to human review</Chip> : <Chip tone="teal">Permitted for simulation</Chip>}
