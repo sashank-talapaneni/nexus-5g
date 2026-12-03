@@ -219,6 +219,12 @@ def save_reject(
     session.commit()
 
 
+def reject_counts(session: Session) -> dict[str, int]:
+    """Stored rejected frames per source."""
+    stmt = select(IngestionRejectRow.source, func.count()).group_by(IngestionRejectRow.source)
+    return {source: int(n) for source, n in session.execute(stmt)}
+
+
 def list_rejects(session: Session, limit: int = 100) -> list[IngestionRejectRow]:
     return list(
         session.scalars(

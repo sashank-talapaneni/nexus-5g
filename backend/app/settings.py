@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     ollama_model: str = "llama3.1"
     prometheus_url: str = "http://localhost:9090"
     session_path: Path = REPO_ROOT / "fixtures" / "open5gs_session.jsonl"  # recorded session (T20)
+    lab_agent_url: str = "http://localhost:9200"  # scripts/lab/agent.py inside WSL
+    lab_data_dir: Path = REPO_ROOT / "data" / "lab"
+    lab_model_dir: Path = REPO_ROOT / "backend" / "models" / "gru_lab"  # used on lab sources
 
     database_url: str = f"sqlite:///{(REPO_ROOT / 'backend' / 'nexus.sqlite').as_posix()}"
     config_dir: Path = REPO_ROOT / "config"

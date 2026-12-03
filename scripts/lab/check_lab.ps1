@@ -1,26 +1,36 @@
-# Checks the Open5GS lab from Windows: WSL, Prometheus, registration and PDU session metrics.
-# Usage (repo root): powershell -File scripts\lab\check_lab.ps1 [-PrometheusUrl http://localhost:9090]
-param([string]$PrometheusUrl = "http://localhost:9090")
+# Checks the lab from Windows: WSL, Prometheus, the lab agent, registration, PDU sessions, traffic.
+# Usage (repo root): powershell -ExecutionPolicy Bypass -File scripts\lab\check_lab.ps1
+param([string]$PrometheusUrl = "http://localhost:9090", [string]$AgentUrl = "http://localhost:9200")
+$env:WSL_UTF8 = "1"
+$script:failed = 0
 
+function Report([bool]$ok, [string]$text) {
+    if ($ok) { Write-Host "[ OK ] $text" -ForegroundColor Green }
+    else { Write-Host "[FAIL] $text" -ForegroundColor Red; $script:failed++ }
+}
 function Query([string]$q) {
     try {
         $r = Invoke-RestMethod -Uri "$PrometheusUrl/api/v1/query" -Method Get -Body @{ query = $q } -TimeoutSec 4
         if ($r.status -eq "success" -and $r.data.result.Count -gt 0) { return [double]$r.data.result[0].value[1] }
-        return $null
-    } catch { return "ERR: $($_.Exception.Message)" }
-}
-function Report([string]$name, $value, [string]$hint) {
-    if ($value -is [string]) { Write-Host ("[FAIL] {0}: {1}" -f $name, $value) -ForegroundColor Red; return }
-    if ($null -eq $value) { Write-Host ("[WARN] {0}: no data. {1}" -f $name, $hint) -ForegroundColor Yellow; return }
-    Write-Host ("[ OK ] {0} = {1}" -f $name, $value) -ForegroundColor Green
+    } catch { }
+    return $null
 }
 
 $wsl = (wsl -l -v 2>$null | Out-String) -replace "`0", ""
-if ($wsl -match "Ubuntu") { Write-Host "[ OK ] WSL Ubuntu present" -ForegroundColor Green } else { Write-Host "[FAIL] WSL Ubuntu not found (LAB_SETUP step 1)" -ForegroundColor Red }
-
-Report "Prometheus up" (Query "up") "Is Prometheus running? (step 9)"
-Report "Registered UEs (AMF)" (Query "fivegs_amffunction_rm_registeredsubnbr") "UE not registered (steps 5-7)"
-Report "PDU sessions (SMF)" (Query "fivegs_smffunction_sm_sessionnbr") "No PDU session (step 7)"
-Report "UPF sessions" (Query "fivegs_upffunction_upf_sessionnbr") "UPF metrics not scraped (step 4)"
-Report "ogstun Mbps" (Query 'sum(rate(node_network_receive_bytes_total{device="ogstun"}[30s])) * 8 / 1e6') "No traffic, or node_exporter cannot see ogstun (steps 8-9)"
-Report "Probe latency ms" (Query 'probe_duration_seconds{job="nexus-probe"} * 1000') "Optional probe not configured (step 9)"
+Report ($wsl -match "Ubuntu\s+Running") "WSL Ubuntu running"
+$up = Query "count(up == 1)"
+Report ($null -ne $up) "Prometheus answers at $PrometheusUrl ($up targets up)"
+try {
+    $s = Invoke-RestMethod -Uri "$AgentUrl/status" -TimeoutSec 15
+    foreach ($svc in $s.services) { Report $svc.up "service $($svc.name)" }
+    foreach ($n in $s.slices) {
+        Report ($n.registered -and $n.pdu_session) ("slice {0} {1}: registered={2} pdu_session={3} {4} {5} {6} Mbps" -f `
+                $n.slice, $n.name, $n.registered, $n.pdu_session, $n.tunnel, $n.ue_address, $n.traffic_mbps)
+    }
+} catch {
+    Report $false "lab agent at $AgentUrl is not answering (run scripts\lab\up.ps1)"
+}
+$kpis = Query "count(nexus_node_probe_rtt_ms)"
+Report ($kpis -eq 12) "latency probes answering for $kpis of 12 nodes"
+if ($script:failed -gt 0) { Write-Host "$($script:failed) check(s) failed." -ForegroundColor Red; exit 1 }
+Write-Host "Lab checks passed."

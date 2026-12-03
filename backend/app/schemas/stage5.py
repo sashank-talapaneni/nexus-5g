@@ -173,7 +173,15 @@ class MetricAvailabilityRow(ApiModel):
     counts: dict[str, int] = Field(default_factory=dict)
 
 
+class NodeMetricQuality(ApiModel):
+    node_id: NodeIdStr
+    metric: str
+    quality: MetricQuality
+    method: str  # how the value was obtained, in words
+
+
 class MetricAvailability(ApiModel):
+    nodes: list[NodeMetricQuality] = Field(default_factory=list)  # latest tick, every node and KPI
     source_label: str
     timestamp: UtcDatetime | None = None
     rows: list[MetricAvailabilityRow]

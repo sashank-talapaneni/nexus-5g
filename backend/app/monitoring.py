@@ -10,12 +10,14 @@ from typing import TYPE_CHECKING
 import psutil
 
 from . import storage
+from .ingest.open5gs import METRIC_MAP
 from .schemas.common import utcnow
 from .schemas.enums import DataSource, MetricQuality
 from .schemas.stage5 import (
     LiveMonitoring,
     MetricAvailability,
     MetricAvailabilityRow,
+    NodeMetricQuality,
 )
 from .sim.baseline import METRIC_NAMES
 
@@ -38,6 +40,14 @@ UNIT = {
     "throughput_mbps": "Mbps",
     "prb_utilization": "fraction",
 }
+LAB_DERIVATION = {
+    "cpu": "cgroup CPU time over the node's quota (routers: substituted)",
+    "memory": "cgroup memory over the node's limit (routers: substituted)",
+    "latency_ms": "UDP echo round trip over the node's data links",
+    "packet_loss": "dropped over offered packets at the node's egress queues",
+    "throughput_mbps": "interface byte counters of the node",
+    "prb_utilization": "link utilisation (gNB: simulated radio; other nodes: substituted)",
+}
 DERIVATION = {
     DataSource.SIMULATION: {
         "cpu": "Simulated resource model",
@@ -47,14 +57,7 @@ DERIVATION = {
         "throughput_mbps": "Simulated traffic model",
         "prb_utilization": "Simulated radio model (gNB only)",
     },
-    DataSource.OPEN5GS_LIVE: {
-        "cpu": "Host CPU from node_exporter (stands in for the function)",
-        "memory": "Host memory from node_exporter (stands in for the function)",
-        "latency_ms": "Blackbox probe through the tunnel (upf_1 only)",
-        "packet_loss": "ogstun / uesimtun0 drops over packets",
-        "throughput_mbps": "ogstun / uesimtun0 bytes per second",
-        "prb_utilization": "Unavailable: UERANSIM simulates the radio",
-    },
+    DataSource.OPEN5GS_LIVE: LAB_DERIVATION,
     DataSource.UPLOAD: dict.fromkeys(METRIC_NAMES, "Column in the uploaded file"),
 }
 DERIVATION[DataSource.OPEN5GS_RECORDED] = DERIVATION[DataSource.OPEN5GS_LIVE]
@@ -132,7 +135,22 @@ def metric_availability(rt: "Runtime", source_label: str) -> MetricAvailability:
                 counts={k: v for k, v in counts.items() if v},
             )
         )
+    nodes = []
+    lab = rt.source in (DataSource.OPEN5GS_LIVE, DataSource.OPEN5GS_RECORDED)
+    order = [n.id for n in rt.topology.nodes]
+    for fr in sorted(ticks, key=lambda f: order.index(f.node_id) if f.node_id in order else 99):
+        for m in METRIC_NAMES:
+            src = METRIC_MAP.get(fr.node_id, {}).get(m) if lab else None
+            quality = getattr(fr.metrics, m).quality
+            if src is not None:
+                method = src.note if quality != MetricQuality.UNAVAILABLE else "No value this tick"
+            else:
+                method = table.get(m, DEFAULT_DERIVATION)
+            nodes.append(
+                NodeMetricQuality(node_id=fr.node_id, metric=m, quality=quality, method=method)
+            )
     return MetricAvailability(
+        nodes=nodes,
         source_label=source_label,
         timestamp=ticks[0].timestamp if ticks else None,
         rows=rows,

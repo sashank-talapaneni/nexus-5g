@@ -1,9 +1,11 @@
 """Wires the simulator, storage, ingestion, collector and WebSocket hub together."""
 
 import asyncio
+import json
 import logging
 import threading
 import time
+from collections import deque
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -25,6 +27,9 @@ from .diagnosis.providers import OfflineProvider
 from .diagnosis.safety import SafetyGate
 from .ingest import IngestionService, SimulationAdapter, SourceAdapter
 from .ingest.open5gs import PrometheusAdapter, PrometheusClient, RecordedSessionAdapter
+from .lab.client import LabAgent, ground_truth_from
+from .lab.control import LabControl
+from .lab.plan import describe
 from .ml.calibration import CalibrationState
 from .ml.scorer import GruScorer, ModelStatus, build_scorer, load_model_status
 from .ml.service import IntelligenceService
@@ -37,6 +42,7 @@ from .schemas.api import (
 )
 from .schemas.common import utcnow
 from .schemas.enums import DataSource, IncidentStatus, SourceHealth
+from .schemas.lab import FaultPlan, RealVsInjected, SourceHealthRow
 from .schemas.simulation import GroundTruth, InjectRequest
 from .schemas.source import SourceStatus
 from .settings import REPO_ROOT, Settings
@@ -93,11 +99,23 @@ class Runtime:
             PropertyGraph(s).load(self.topology)
             decision_n, event_n = storage.max_audit_numbers(s)
         if settings.scorer == "heuristic":
-            self.model_status = ModelStatus(
+            self.sim_model_status = ModelStatus(
                 None, CalibrationState(None), "Heuristic selected by configuration (SCORER)"
             )
         else:
-            self.model_status = load_model_status(settings.model_dir)
+            self.sim_model_status = load_model_status(settings.model_dir)
+        # a model fine-tuned on the lab train split, used for the lab sources when it exists
+        self.lab_model_status: ModelStatus | None = None
+        if settings.scorer != "heuristic" and (settings.lab_model_dir / "model.pt").is_file():
+            status = load_model_status(settings.lab_model_dir)
+            self.lab_model_status = status if status.loaded else None
+        self.lab_agent = LabAgent(settings.lab_agent_url)
+        self.lab_control = LabControl()
+        self.lab_truths: list[GroundTruth] = []  # real faults injected from this app
+        self.lab_alert_at: dict[str, datetime] = {}  # scenario id -> first alert (wall clock)
+        self.lab_audit_at: dict[str, datetime] = {}
+        self.lab_incident: dict[str, str] = {}
+        self.tick_times: deque[float] = deque(maxlen=600)  # monotonic time of accepted ticks
         self.catalogue = ActionCatalogue(load_effects(settings.config_dir), self.graph)
         self.offline = OfflineProvider(self.catalogue)
         self.llm = LlmManager(settings, self.offline)
@@ -125,6 +143,11 @@ class Runtime:
         self.speed = settings.collector_speed if source != DataSource.OPEN5GS_LIVE else 1.0
         self.latest_timestamp = None
         self.last_tick_wall = None
+        lab_source = source in (DataSource.OPEN5GS_LIVE, DataSource.OPEN5GS_RECORDED)
+        self.model_status = (
+            self.lab_model_status if lab_source and self.lab_model_status else self.sim_model_status
+        )
+        self.tick_times.clear()
         with self.session_factory() as s:
             stored_latest = storage.latest_timestamp(s, source.value)
             alert_n, incident_n = storage.max_numbers(s)
@@ -236,6 +259,7 @@ class Runtime:
         for inc in self.engine.incidents.live():
             if self.orchestrator.due(inc, result.timestamp):
                 outcomes.append(self._orchestrate(inc))
+                self._note_lab_audit(inc.id)
                 result.incident_events.append(IncidentEvent("updated", inc))
         return outcomes
 
@@ -279,6 +303,7 @@ class Runtime:
     def _detect_sync(self, frames: list) -> TickResult:
         with self.lock:
             result = self.engine.process_tick(frames)
+            self._note_lab_alert(result)
             self.persist_detection(result)
             self.diagnose_due(result)  # persists its own audit records; adds "updated" events
         return result
@@ -290,6 +315,8 @@ class Runtime:
         return self.simulator
 
     def inject_sync(self, req: InjectRequest) -> GroundTruth:
+        if self.source == DataSource.OPEN5GS_LIVE:
+            return self._inject_lab(req)
         sim = self.require_simulation()
         with self.lock:
             gt = sim.inject(
@@ -304,6 +331,8 @@ class Runtime:
         return gt
 
     def clear_sync(self) -> list[GroundTruth]:
+        if self.source == DataSource.OPEN5GS_LIVE:
+            return self._clear_lab()
         sim = self.require_simulation()
         with self.lock:
             cleared = sim.clear()
@@ -313,10 +342,133 @@ class Runtime:
         return cleared
 
     def active_faults(self) -> list[GroundTruth]:
+        if self.source == DataSource.OPEN5GS_LIVE:
+            now = utcnow()
+            return [t for t in self.lab_truths if t.cleared_at is None and t.ends_at > now]
         if self.simulator is None:
             return []
         with self.lock:
             return self.simulator.active_faults()
+
+    # ---- real lab faults (the lab agent runs them; the app only records the ground truth) ------
+    def _inject_lab(self, req: InjectRequest) -> GroundTruth:
+        if req.downstream_gain != 1.0:
+            raise ValueError("downstream_gain exists only in the simulator")
+        injected_at = utcnow()
+        record = self.lab_agent.inject(req)  # validated again inside the lab
+        gt = ground_truth_from(
+            record, self.topology, injected_at=injected_at, interval_s=self.interval_s
+        )
+        with self.session_factory() as s:
+            gt = storage.save_ground_truth(s, gt)
+        self.lab_truths.append(gt)
+        return gt
+
+    def _clear_lab(self) -> list[GroundTruth]:
+        running = self.active_faults()
+        self.lab_agent.clear()
+        now = utcnow()
+        for gt in running:
+            gt.cleared_at = now
+            with self.session_factory() as s:
+                storage.mark_ground_truth_cleared(s, gt)
+        return running
+
+    def _note_lab_alert(self, result: TickResult) -> None:
+        if self.source != DataSource.OPEN5GS_LIVE or not self.lab_truths:
+            return
+        gt = self.lab_truths[-1]
+        if gt.scenario_id in self.lab_alert_at:
+            return
+        affected = {a.node_id for a in gt.affected_nodes}
+        for ev in result.alert_events:
+            if ev.kind == "raised" and ev.alert.node_id in affected:
+                self.lab_alert_at[gt.scenario_id] = utcnow()
+        if gt.scenario_id in self.lab_alert_at:
+            live = self.engine.incidents.live()
+            if live:
+                self.lab_incident[gt.scenario_id] = live[-1].id
+
+    def _note_lab_audit(self, incident_id: str) -> None:
+        if self.source != DataSource.OPEN5GS_LIVE or not self.lab_truths:
+            return
+        key = self.lab_truths[-1].scenario_id
+        if self.lab_incident.get(key) == incident_id:
+            self.lab_audit_at.setdefault(key, utcnow())
+
+    def fault_plan(self, req: InjectRequest) -> FaultPlan:
+        if self.source == DataSource.OPEN5GS_LIVE:
+            return FaultPlan(
+                source=self.source,
+                acting_on="Open5GS live lab",
+                real=True,
+                description=describe(req.fault_type.value, req.node_id, req.severity),
+            )
+        if self.source == DataSource.SIMULATION:
+            return FaultPlan(
+                source=self.source,
+                acting_on="Simulation",
+                real=False,
+                description=f"Simulated {req.fault_type.value} generator on {req.node_id}, "
+                f"severity {req.severity:g}, for {req.duration_s:g} s",
+            )
+        return FaultPlan(
+            source=self.source,
+            acting_on=self.source_label,
+            real=False,
+            description="Nothing: a recorded session is replayed as it was captured.",
+        )
+
+    def real_vs_injected(self) -> RealVsInjected:
+        base = {"source": self.source, "source_label": self.source_label}
+        if self.source != DataSource.OPEN5GS_LIVE or not self.lab_truths:
+            return RealVsInjected(available=False, **base)
+        gt = self.lab_truths[-1]
+        inc_id = self.lab_incident.get(gt.scenario_id)
+        ranked = rank = None
+        with self.lock:
+            inc = self.engine.incidents.incidents.get(inc_id) if inc_id else None
+            if inc and inc.localisation:
+                ranked = inc.localisation.top
+                rank = next(
+                    (c.rank for c in inc.localisation.ranked if c.node_id == gt.node_id), None
+                )
+        alert_at = self.lab_alert_at.get(gt.scenario_id)
+        audit_at = self.lab_audit_at.get(gt.scenario_id)
+        return RealVsInjected(
+            available=True,
+            ground_truth=gt,
+            active=gt in self.active_faults(),
+            incident_id=inc_id,
+            ranked_source=ranked,
+            injected_rank=rank,
+            fault_to_alert_s=round((alert_at - gt.injected_at).total_seconds(), 1)
+            if alert_at
+            else None,
+            alert_to_audit_s=round((audit_at - alert_at).total_seconds(), 1)
+            if alert_at and audit_at
+            else None,
+            **base,
+        )
+
+    def source_health(self) -> list[SourceHealthRow]:
+        """Ticks accepted in the last minute (active source) and stored rejects per source."""
+        cutoff = time.monotonic() - 60
+        recent = sum(1 for t in self.tick_times if t >= cutoff)
+        with self.session_factory() as s:
+            rejected = storage.reject_counts(s)
+        rows = [DataSource.OPEN5GS_LIVE, DataSource.SIMULATION, DataSource.UPLOAD]
+        if self.source == DataSource.OPEN5GS_RECORDED:
+            rows.insert(0, DataSource.OPEN5GS_RECORDED)
+        return [
+            SourceHealthRow(
+                source=src,
+                label=SOURCE_LABELS[src],
+                frames_per_min=recent if src == self.source else 0,
+                rejected=rejected.get(src.value, 0),
+            )
+            for src in rows
+        ]
 
     # ---- async helpers ----------------------------------------------------------------------
     async def inject(self, req: InjectRequest) -> GroundTruth:
@@ -391,8 +543,8 @@ class Runtime:
                 label=label,
                 health=SourceHealth.DOWN if active else SourceHealth.NOT_CONFIGURED,
                 active=active,
-                detail=f"{info.error}. Create one with scripts/make_placeholder_session.py or "
-                "scripts/capture_open5gs.py (docs/LAB_SETUP.md).",
+                detail=f"{info.error}. Create one with scripts/lab/capture.ps1 -Fixture "
+                "(docs/LAB_SETUP.md).",
                 offer_fallback=active,
             )
         kind = (
@@ -402,6 +554,9 @@ class Runtime:
         )
         detail = f"{kind}. {info.samples} samples at {info.interval_s:g} s, replayed in a loop. "
         detail += "Recorded, never live."
+        sessions = self._lab_sessions()
+        if sessions and not info.placeholder:
+            detail = f"{sessions} labelled lab sessions in data/lab. {detail}"
         return SourceStatus(
             source=DataSource.OPEN5GS_RECORDED,
             label=label,
@@ -462,8 +617,10 @@ class Runtime:
         def fmt(v: float | None) -> str:
             return "n/a" if v is None else f"{v:g}"
 
+        age = max(0, round((utcnow() - h.last_success_at).total_seconds()))
         detail = (
-            f"Prometheus reachable. Registered UEs {fmt(ctx.get('amf_registered_ues'))}, "
+            f"Prometheus {url.split('//')[-1]} · {fmt(ctx.get('targets_up'))} targets up · last "
+            f"scrape {age} s ago. Registered UEs {fmt(ctx.get('amf_registered_ues'))}, "
             f"PDU sessions {fmt(ctx.get('smf_pdu_sessions'))}, UPF sessions "
             f"{fmt(ctx.get('upf_sessions'))}. {h.metrics_available} canonical values this tick."
         )
@@ -478,6 +635,15 @@ class Runtime:
             last_frame_at=self.latest_timestamp,
             detail=detail,
         )
+
+    def _lab_sessions(self) -> int:
+        """Recorded labelled sessions that exist on disk (data/lab/manifest.json)."""
+        root = self.settings.lab_data_dir
+        try:
+            manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+            return sum((root / s["file"]).is_file() for s in manifest["sessions"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return 0
 
     def sources_status(self) -> list[SourceStatus]:
         out = []

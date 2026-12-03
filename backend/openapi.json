@@ -1371,6 +1371,35 @@
         "title": "Explanation",
         "type": "object"
       },
+      "FaultPlan": {
+        "additionalProperties": false,
+        "description": "What the injection panel says before anything is injected.",
+        "properties": {
+          "acting_on": {
+            "title": "Acting On",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "real": {
+            "title": "Real",
+            "type": "boolean"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          }
+        },
+        "required": [
+          "source",
+          "acting_on",
+          "real",
+          "description"
+        ],
+        "title": "FaultPlan",
+        "type": "object"
+      },
       "FaultType": {
         "enum": [
           "congestion",
@@ -2164,6 +2193,224 @@
         "title": "InjectResponse",
         "type": "object"
       },
+      "LabJob": {
+        "additionalProperties": false,
+        "description": "One run of an allow-listed lab script.",
+        "properties": {
+          "action": {
+            "enum": [
+              "start",
+              "stop",
+              "check"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Code"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "output": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Output",
+            "type": "array"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "running",
+          "started_at"
+        ],
+        "title": "LabJob",
+        "type": "object"
+      },
+      "LabService": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "up": {
+            "title": "Up",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "up"
+        ],
+        "title": "LabService",
+        "type": "object"
+      },
+      "LabSlice": {
+        "additionalProperties": false,
+        "properties": {
+          "gnb_up": {
+            "title": "Gnb Up",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pdu_session": {
+            "title": "Pdu Session",
+            "type": "boolean"
+          },
+          "registered": {
+            "title": "Registered",
+            "type": "boolean"
+          },
+          "slice": {
+            "title": "Slice",
+            "type": "integer"
+          },
+          "snssai": {
+            "title": "Snssai",
+            "type": "string"
+          },
+          "traffic_mbps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Traffic Mbps"
+          },
+          "tunnel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tunnel"
+          },
+          "ue_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ue Address"
+          }
+        },
+        "required": [
+          "slice",
+          "name",
+          "snssai",
+          "gnb_up",
+          "registered",
+          "pdu_session"
+        ],
+        "title": "LabSlice",
+        "type": "object"
+      },
+      "LabStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabJob"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/LabService"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "slices": {
+            "items": {
+              "$ref": "#/components/schemas/LabSlice"
+            },
+            "title": "Slices",
+            "type": "array"
+          },
+          "up": {
+            "title": "Up",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "up",
+          "generated_at"
+        ],
+        "title": "LabStatus",
+        "type": "object"
+      },
       "LiveMonitoring": {
         "additionalProperties": false,
         "properties": {
@@ -2480,6 +2727,13 @@
           "ingestion_rejected": {
             "title": "Ingestion Rejected",
             "type": "integer"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeMetricQuality"
+            },
+            "title": "Nodes",
+            "type": "array"
           },
           "reject_reasons": {
             "additionalProperties": {
@@ -3190,6 +3444,34 @@
         "title": "NodeIncidentRef",
         "type": "object"
       },
+      "NodeMetricQuality": {
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/MetricQuality"
+          }
+        },
+        "required": [
+          "node_id",
+          "metric",
+          "quality",
+          "method"
+        ],
+        "title": "NodeMetricQuality",
+        "type": "object"
+      },
       "NodeType": {
         "enum": [
           "gnb",
@@ -3639,6 +3921,100 @@
         "title": "RankedCandidate",
         "type": "object"
       },
+      "RealVsInjected": {
+        "additionalProperties": false,
+        "description": "Only for the live lab with a recorded ground truth; every value is measured or null.",
+        "properties": {
+          "active": {
+            "default": false,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "alert_to_audit_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert To Audit S"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "fault_to_alert_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fault To Alert S"
+          },
+          "ground_truth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GroundTruth"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          },
+          "injected_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Injected Rank"
+          },
+          "ranked_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ranked Source"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "source_label": {
+            "title": "Source Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "source",
+          "source_label"
+        ],
+        "title": "RealVsInjected",
+        "type": "object"
+      },
       "ResultFile": {
         "additionalProperties": false,
         "description": "A stored result file served as is (ablations.json, performance.json, coverage.json).",
@@ -3970,6 +4346,34 @@
         ],
         "title": "SourceHealth",
         "type": "string"
+      },
+      "SourceHealthRow": {
+        "additionalProperties": false,
+        "properties": {
+          "frames_per_min": {
+            "title": "Frames Per Min",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          }
+        },
+        "required": [
+          "source",
+          "label",
+          "frames_per_min",
+          "rejected"
+        ],
+        "title": "SourceHealthRow",
+        "type": "object"
       },
       "SourceStatus": {
         "additionalProperties": false,
@@ -4981,6 +5385,48 @@
         ]
       }
     },
+    "/api/faults/plan": {
+      "post": {
+        "description": "What injecting this would run on the active source. Changes nothing.",
+        "operationId": "fault_plan_api_faults_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InjectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaultPlan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fault Plan",
+        "tags": [
+          "lab"
+        ]
+      }
+    },
     "/api/forecast/{node_id}": {
       "get": {
         "description": "Trend forecast from real timestamps with SLA checks. An estimate, not a fault prediction.",
@@ -5276,6 +5722,97 @@
         ]
       }
     },
+    "/api/lab/real-vs-injected": {
+      "get": {
+        "operationId": "real_vs_injected_api_lab_real_vs_injected_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RealVsInjected"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Real Vs Injected",
+        "tags": [
+          "lab"
+        ]
+      }
+    },
+    "/api/lab/status": {
+      "get": {
+        "description": "Services, registration and PDU sessions read from the lab, plus the last script run.",
+        "operationId": "lab_status_api_lab_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Lab Status",
+        "tags": [
+          "lab"
+        ]
+      }
+    },
+    "/api/lab/{action}": {
+      "post": {
+        "description": "Run one of the three fixed lab scripts (start, stop, check).",
+        "operationId": "lab_action_api_lab__action__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "enum": [
+                "start",
+                "stop",
+                "check"
+              ],
+              "title": "Action",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lab Action",
+        "tags": [
+          "lab"
+        ]
+      }
+    },
     "/api/llm": {
       "get": {
         "operationId": "get_llm_api_llm_get",
@@ -5533,6 +6070,7 @@
     },
     "/api/sim/inject": {
       "post": {
+        "description": "Inject into the active source: the simulator, or a real fault in the running lab.",
         "operationId": "sim_inject_api_sim_inject_post",
         "requestBody": {
           "content": {
@@ -5618,6 +6156,31 @@
         "summary": "Sim Step",
         "tags": [
           "simulation"
+        ]
+      }
+    },
+    "/api/sources/health": {
+      "get": {
+        "operationId": "sources_health_api_sources_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceHealthRow"
+                  },
+                  "title": "Response Sources Health Api Sources Health Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sources Health",
+        "tags": [
+          "sources"
         ]
       }
     },

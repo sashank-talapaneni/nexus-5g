@@ -5,14 +5,15 @@ Every canonical metric is mapped from a named PromQL query with a per-metric qua
 `substituted` (a host-wide value standing in for a per-function one) or `unavailable` (null).
 Nothing is invented: a missing or out-of-range answer becomes null with quality `unavailable`.
 
-The lab covers two of the twelve topology nodes (`gnb_1` and `upf_1`); the others have no data
-source in a single-host lab and are simply not emitted. UERANSIM simulates the radio, so gNB metrics
-are never physical radio measurements (see docs/OPEN5GS_METRICS.md).
+The lab (scripts/lab) gives every one of the twelve topology nodes a real counterpart: a network
+namespace with its own links and cgroup. UERANSIM simulates the radio, so gNB values are never
+physical radio measurements (see docs/OPEN5GS_METRICS.md).
 
 The live adapter and the recorded replay share `map_responses`, so a replayed session goes through
 exactly the code that live Prometheus answers go through.
 """
 
+import gzip
 import json
 import logging
 import math
@@ -30,40 +31,35 @@ from ..sim.baseline import METRIC_NAMES
 
 log = logging.getLogger("nexus.open5gs")
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 DEFAULT_INTERVAL_S = 5.0
-RATE = "[30s]"
+RATE = "[10s]"
+NODES = tuple(f"{kind}_{n}" for n in (1, 2, 3) for kind in ("gnb", "router", "upf", "app"))
+SLICE_OF = {"1": "eMBB", "2": "URLLC", "3": "mMTC"}
 
+_DROPS = f"rate(nexus_node_egress_drops_total{RATE})"
+_PACKETS = f"rate(nexus_node_egress_packets_total{RATE})"
 
-def _tun(device: str, kind: str) -> str:
-    return f'sum(rate(node_network_{kind}_total{{device="{device}"}}{RATE}))'
-
-
-def _mbps(device: str) -> str:
-    return f"({_tun(device, 'receive_bytes')} + {_tun(device, 'transmit_bytes')}) * 8 / 1e6"
-
-
-def _loss(device: str) -> str:
-    drops = f"({_tun(device, 'receive_drop')} + {_tun(device, 'transmit_drop')})"
-    pkts = f"({_tun(device, 'receive_packets')} + {_tun(device, 'transmit_packets')})"
-    return f"{drops} / clamp_min({pkts}, 1)"
-
-
-# query id -> PromQL. The ids are what a recorded session stores next to each response.
+# query id -> PromQL. The ids are what a recorded session stores next to each response. Every KPI
+# query returns one series per node (label `node`); the lab agent (scripts/lab/agent.py) exports
+# the raw counters and gauges they are computed from.
 QUERIES: dict[str, str] = {
-    "host_cpu": f'1 - avg(rate(node_cpu_seconds_total{{mode="idle"}}{RATE}))',
-    "host_mem": "1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
-    "ogstun_mbps": _mbps("ogstun"),
-    "ogstun_loss": _loss("ogstun"),
-    "uesimtun_mbps": _mbps("uesimtun0"),
-    "uesimtun_loss": _loss("uesimtun0"),
-    "probe_latency_ms": 'probe_duration_seconds{job="nexus-probe"} * 1000',
-    # context only (not canonical metrics): proves registration and PDU session in the status card
-    "amf_registered_ues": "fivegs_amffunction_rm_registeredsubnbr",
-    "smf_pdu_sessions": "fivegs_smffunction_sm_sessionnbr",
-    "upf_sessions": "fivegs_upffunction_upf_sessionnbr",
+    "cpu": f"clamp_max(rate(nexus_node_cpu_seconds_total{RATE}) / nexus_node_cpu_quota_cores, 1)",
+    "memory": "nexus_node_memory_bytes / nexus_node_memory_limit_bytes",
+    "latency_ms": "nexus_node_probe_rtt_ms",
+    "packet_loss": f"{_DROPS} / clamp_min({_PACKETS} + {_DROPS}, 1)",
+    "throughput_mbps": f"rate(nexus_node_data_bytes_total{RATE}) * 8 / 1e6",
+    "prb_utilization": (
+        f"clamp_max(max by (node) (rate(nexus_link_tx_bytes_total{RATE}) * 8 "
+        "/ nexus_link_rate_bits), 1)"
+    ),
+    # context only (not canonical metrics): proves registration and PDU sessions in the status card
+    "amf_registered_ues": "sum(fivegs_amffunction_rm_registeredsubnbr)",
+    "smf_pdu_sessions": "sum(fivegs_smffunction_sm_sessionnbr)",
+    "upf_sessions": "sum(fivegs_upffunction_upf_sessionnbr)",
+    "targets_up": "count(up == 1)",
 }
-CONTEXT_QUERIES = ("amf_registered_ues", "smf_pdu_sessions", "upf_sessions")
+CONTEXT_QUERIES = ("amf_registered_ues", "smf_pdu_sessions", "upf_sessions", "targets_up")
 
 
 @dataclass(frozen=True)
@@ -73,30 +69,43 @@ class Source:
     note: str
 
 
-def _s(query_id: str, quality: MetricQuality, note: str) -> Source:
-    return Source(query_id, quality, note)
-
-
 M, D, S = MetricQuality.MEASURED, MetricQuality.DERIVED, MetricQuality.SUBSTITUTED
-_HOST = "Host-wide value (node_exporter) standing in for a per-function value"
-
-# node -> canonical metric -> source. A metric not listed is unavailable for that node.
-METRIC_MAP: dict[str, dict[str, Source]] = {
-    "upf_1": {
-        "cpu": _s("host_cpu", S, _HOST),
-        "memory": _s("host_mem", S, _HOST),
-        "packet_loss": _s("ogstun_loss", D, "ogstun drops over packets, from interface counters"),
-        "latency_ms": _s("probe_latency_ms", M, "blackbox ICMP probe sent through the tunnel"),
-        "throughput_mbps": _s("ogstun_mbps", D, "ogstun rx+tx bytes per second, in Mbps"),
-    },
-    "gnb_1": {
-        "cpu": _s("host_cpu", S, _HOST),
-        "memory": _s("host_mem", S, _HOST),
-        "packet_loss": _s("uesimtun_loss", D, "UE tunnel drops over packets (simulated radio)"),
-        "throughput_mbps": _s("uesimtun_mbps", D, "uesimtun0 rx+tx bytes per second, in Mbps"),
-    },
+_LATENCY = Source("latency_ms", M, "UDP echo round trip over the node's data links")
+_LOSS = Source("packet_loss", D, "dropped over offered packets, node's egress queue counters")
+_MEMORY = Source("memory", D, "cgroup memory in use over the node's memory limit")
+_CPU = Source("cpu", D, "cgroup CPU time rate over the node's CPU quota")
+_THROUGHPUT = {
+    "gnb": "N3 interface (acc0) rx+tx bytes per second",
+    "router": "core-side interface (core0) rx+tx bytes per second",
+    "upf": "ogstun tunnel interface rx+tx bytes per second",
+    "app": "service interface (svc0) rx+tx bytes per second",
 }
-NODE_SLICE = {"upf_1": "eMBB", "gnb_1": "eMBB"}
+_UTILISATION = "busiest egress link: bytes per second over the link's current rate"
+
+
+def _node_map(kind: str) -> dict[str, Source]:
+    """canonical metric -> source for one node type. Nothing here is labelled better than it is."""
+    cpu, memory = _CPU, _MEMORY
+    if kind == "router":
+        cpu = Source("cpu", S, "CPU of the router node's processes; kernel forwarding not counted")
+        memory = Source("memory", S, "memory of the router node's processes, not of forwarding")
+    if kind == "gnb":
+        prb = Source("prb_utilization", D, f"simulated radio, not real PRBs: {_UTILISATION}")
+    else:
+        prb = Source("prb_utilization", S, f"no radio on this node; stands in: {_UTILISATION}")
+    return {
+        "cpu": cpu,
+        "memory": memory,
+        "latency_ms": _LATENCY,
+        "packet_loss": _LOSS,
+        "throughput_mbps": Source("throughput_mbps", D, _THROUGHPUT[kind]),
+        "prb_utilization": prb,
+    }
+
+
+# node -> canonical metric -> source, for every node of config/topology.json
+METRIC_MAP: dict[str, dict[str, Source]] = {n: _node_map(n.split("_")[0]) for n in NODES}
+NODE_SLICE = {n: SLICE_OF[n.split("_")[1]] for n in NODES}
 FRACTION = {"cpu", "memory", "packet_loss", "prb_utilization"}
 
 
@@ -118,6 +127,18 @@ def scalar(response: Any) -> float | None:
     except (KeyError, IndexError, TypeError, ValueError):
         return None
     return value if math.isfinite(value) else None
+
+
+def node_value(response: Any, node_id: str) -> float | None:
+    """The value of the series labelled `node="<node_id>"` in a vector response, or None."""
+    if not isinstance(response, dict) or response.get("status") != "success":
+        return None
+    data = response.get("data")
+    result = data.get("result") if isinstance(data, dict) else None
+    for series in result if isinstance(result, list) else []:
+        if isinstance(series, dict) and series.get("metric", {}).get("node") == node_id:
+            return scalar({"status": "success", "data": {"result": [series]}})
+    return None
 
 
 def _metric(name: str, value: float | None, quality: MetricQuality) -> dict[str, Any]:
@@ -143,7 +164,8 @@ def map_responses(
             if src is None:
                 metrics[name] = _metric(name, None, MetricQuality.UNAVAILABLE)
             else:
-                metrics[name] = _metric(name, scalar(responses.get(src.query_id)), src.quality)
+                value = node_value(responses.get(src.query_id), node_id)
+                metrics[name] = _metric(name, value, src.quality)
         if all(m["value"] is None for m in metrics.values()):
             continue  # nothing real for this node in this sample: emit no frame
         frames.append(
@@ -157,6 +179,28 @@ def map_responses(
             }
         )
     return frames
+
+
+def compact(responses: dict[str, Any]) -> dict[str, Any]:
+    """Responses with only the `node` label kept, so recorded sessions stay small."""
+    out = {}
+    for query_id, response in responses.items():
+        try:
+            result = [
+                {
+                    "metric": {k: v for k, v in r["metric"].items() if k == "node"},
+                    "value": r["value"],
+                }
+                for r in response["data"]["result"]
+            ]
+        except (KeyError, TypeError):
+            out[query_id] = response  # keep errors exactly as they were answered
+            continue
+        out[query_id] = {
+            "status": response.get("status"),
+            "data": {"resultType": "vector", "result": result},
+        }
+    return out
 
 
 def context_from(responses: dict[str, Any]) -> dict[str, float | None]:
@@ -263,10 +307,12 @@ def read_session(path: Path) -> tuple[SessionInfo, list[dict[str, Any]]]:
         return info, []
     samples: list[dict[str, Any]] = []
     try:
-        lines = [ln for ln in path.read_text(encoding="utf-8-sig").splitlines() if ln.strip()]
+        raw = path.read_bytes()
+        text = (gzip.decompress(raw) if path.suffix == ".gz" else raw).decode("utf-8-sig")
+        lines = [ln for ln in text.splitlines() if ln.strip()]
         header = json.loads(lines[0])
         if header.get("type") != "header" or header.get("format") != FORMAT_VERSION:
-            raise ValueError("first line is not a version 1 header")
+            raise ValueError(f"first line is not a version {FORMAT_VERSION} header")
         for ln in lines[1:]:
             row = json.loads(ln)
             if row.get("type") == "sample" and isinstance(row.get("responses"), dict):
@@ -337,9 +383,15 @@ def _header(*, placeholder: bool, interval_s: float, note: str, url: str | None)
     }
 
 
-def vector(value: float | None, ts: float) -> dict[str, Any]:
-    """A Prometheus instant-query response holding one value (empty result when None)."""
-    result = [] if value is None else [{"metric": {}, "value": [ts, repr(float(value))]}]
+def vector(value: float | dict[str, float] | None, ts: float) -> dict[str, Any]:
+    """A Prometheus instant-query response: one unlabelled value, or one series per node."""
+    if value is None:
+        items: list[tuple[dict[str, str], float]] = []
+    elif isinstance(value, dict):
+        items = [({"node": node}, v) for node, v in value.items()]
+    else:
+        items = [({}, value)]
+    result = [{"metric": m, "value": [ts, repr(float(v))]} for m, v in items]
     return {"status": "success", "data": {"resultType": "vector", "result": result}}
 
 
@@ -371,7 +423,7 @@ def capture_session(
             row = {
                 "type": "sample",
                 "t": t.isoformat().replace("+00:00", "Z"),
-                "responses": client.collect(),
+                "responses": compact(client.collect()),
             }
             fh.write(json.dumps(row) + "\n")
             fh.flush()
@@ -382,8 +434,8 @@ def capture_session(
 
 
 PLACEHOLDER_NOTE = (
-    "PLACEHOLDER: generated by scripts/make_placeholder_session.py in the real file format. "
-    "Not captured from Open5GS. Replace it with scripts/capture_open5gs.py output."
+    "PLACEHOLDER: generated for tests in the real file format. "
+    "Not captured from Open5GS. Replace it with scripts/lab/capture.ps1 -Fixture output."
 )
 
 
@@ -401,17 +453,21 @@ def write_placeholder_session(path: Path, *, samples: int = 120) -> int:
             wave = 0.5 + 0.5 * math.sin(i / 9.0)
             stress = max(0.0, (i - samples * 0.65) / (samples * 0.2))  # a rise near the end
             stress = min(stress, 1.0)
-            vals: dict[str, float | None] = {
-                "host_cpu": 0.22 + 0.06 * wave + 0.45 * stress,
-                "host_mem": 0.41 + 0.02 * wave + 0.10 * stress,
-                "ogstun_mbps": 18 + 6 * wave + 30 * stress,
-                "ogstun_loss": 0.002 + 0.001 * wave + 0.06 * stress,
-                "uesimtun_mbps": 17 + 6 * wave + 28 * stress,
-                "uesimtun_loss": 0.002 + 0.001 * wave + 0.05 * stress,
-                "probe_latency_ms": 11 + 2 * wave + 40 * stress,
-                "amf_registered_ues": 1,
-                "smf_pdu_sessions": 1,
-                "upf_sessions": 1,
+
+            def per_node(base: float, rise: float) -> dict[str, float]:
+                return {n: base + (rise if n == "upf_1" else 0.0) for n in NODES}  # noqa: B023
+
+            vals: dict[str, float | dict[str, float]] = {
+                "cpu": per_node(0.22 + 0.06 * wave, 0.45 * stress),
+                "memory": per_node(0.06, 0.05 * stress),
+                "latency_ms": per_node(4 + wave, 40 * stress),
+                "packet_loss": per_node(0.001, 0.06 * stress),
+                "throughput_mbps": per_node(38 + 4 * wave, -12 * stress),
+                "prb_utilization": per_node(0.30 + 0.03 * wave, 0.6 * stress),
+                "amf_registered_ues": 3,
+                "smf_pdu_sessions": 3,
+                "upf_sessions": 3,
+                "targets_up": 8,
             }
             ts = t0 + i * DEFAULT_INTERVAL_S
             row = {

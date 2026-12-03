@@ -45,6 +45,7 @@ class Collector:
         result = await asyncio.to_thread(self._poll_and_ingest)
         if result.accepted:
             self.rt.last_tick_wall = time.monotonic()
+            self.rt.tick_times.append(self.rt.last_tick_wall)
             await self.rt.publish(result.accepted)
             await self.rt.detect(result.accepted)
         return result

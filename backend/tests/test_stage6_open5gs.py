@@ -10,7 +10,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.ingest.open5gs import (
+    FORMAT_VERSION,
     METRIC_MAP,
+    NODES,
     QUERIES,
     PrometheusAdapter,
     PrometheusClient,
@@ -28,22 +30,28 @@ from app.schemas.enums import DataSource
 from app.settings import Settings
 
 T0 = datetime(2026, 3, 1, 12, 0, 0, tzinfo=UTC)
-GOOD = {
-    "host_cpu": 0.30,
-    "host_mem": 0.45,
-    "ogstun_mbps": 21.5,
-    "ogstun_loss": 0.004,
-    "uesimtun_mbps": 20.0,
-    "uesimtun_loss": 0.003,
-    "probe_latency_ms": 12.5,
-    "amf_registered_ues": 1,
-    "smf_pdu_sessions": 1,
-    "upf_sessions": 1,
+KPIS = {
+    "cpu": 0.30,
+    "memory": 0.06,
+    "latency_ms": 4.5,
+    "packet_loss": 0.004,
+    "throughput_mbps": 41.5,
+    "prb_utilization": 0.31,
 }
+CONTEXT = {"amf_registered_ues": 3, "smf_pdu_sessions": 3, "upf_sessions": 3, "targets_up": 8}
+GOOD = {**{k: {n: v for n in NODES} for k, v in KPIS.items()}, **CONTEXT}
 
 
-def responses(**over) -> dict:
+def responses(upf: dict | None = None, **over) -> dict:
+    """Prometheus answers for one sample; `upf` replaces single KPI values of upf_1 only."""
     vals = {**GOOD, **over}
+    for name, value in (upf or {}).items():
+        series = {**vals[name]}
+        if value is None:
+            del series["upf_1"]
+        else:
+            series["upf_1"] = value
+        vals[name] = series
     return {q: vector(v, 1.0) for q, v in vals.items()}
 
 
@@ -63,27 +71,27 @@ def test_scalar_reads_prometheus_shapes():
 
 def test_mapping_gives_canonical_units_and_quality_flags():
     frames = by_node(map_responses(T0, responses(), DataSource.OPEN5GS_LIVE))
-    assert set(frames) == {"upf_1", "gnb_1"}  # only nodes the lab covers
+    assert set(frames) == set(NODES) and len(frames) == 12  # every node of the topology
     upf = frames["upf_1"]["metrics"]
-    assert upf["throughput_mbps"] == {"value": 21.5, "quality": "derived"}  # from ogstun
+    assert upf["throughput_mbps"] == {"value": 41.5, "quality": "derived"}
     assert upf["packet_loss"] == {"value": 0.004, "quality": "derived"}
-    assert upf["latency_ms"] == {"value": 12.5, "quality": "measured"}
-    assert upf["cpu"] == {"value": 0.30, "quality": "substituted"}  # host stands in
-    assert upf["prb_utilization"] == {"value": None, "quality": "unavailable"}
-    gnb = frames["gnb_1"]["metrics"]
-    assert gnb["prb_utilization"]["quality"] == "unavailable"  # simulated radio: no PRB
-    assert gnb["latency_ms"]["quality"] == "unavailable"
+    assert upf["latency_ms"] == {"value": 4.5, "quality": "measured"}
+    assert upf["cpu"] == {"value": 0.30, "quality": "derived"}
+    assert upf["prb_utilization"]["quality"] == "substituted"  # not a radio node
+    assert frames["router_2"]["metrics"]["cpu"]["quality"] == "substituted"
+    assert frames["gnb_3"]["metrics"]["prb_utilization"]["quality"] == "derived"
+    assert frames["app_3"]["slice_id"] == "mMTC" and frames["app_3"]["node_type"] == "app"
     assert frames["upf_1"]["timestamp"] == "2026-03-01T12:00:00Z"
     assert frames["upf_1"]["source"] == "open5gs_live"
 
 
 def test_missing_and_out_of_range_values_are_null_not_invented():
-    r = responses(ogstun_mbps=None, host_cpu=1.7, ogstun_loss=-0.1)
+    r = responses(upf={"throughput_mbps": None, "cpu": 1.7, "packet_loss": -0.1})
     upf = by_node(map_responses(T0, r, DataSource.OPEN5GS_LIVE))["upf_1"]["metrics"]
     assert upf["throughput_mbps"] == {"value": None, "quality": "unavailable"}
     assert upf["cpu"] == {"value": None, "quality": "unavailable"}  # 170% is not a fraction
     assert upf["packet_loss"] == {"value": None, "quality": "unavailable"}
-    assert upf["memory"]["quality"] == "substituted"  # the rest is untouched
+    assert upf["memory"]["quality"] == "derived"  # the rest is untouched
 
 
 def test_node_with_no_data_emits_no_frame():
@@ -91,10 +99,14 @@ def test_node_with_no_data_emits_no_frame():
 
 
 def test_every_mapped_query_exists_and_every_gnb_claim_is_not_radio():
-    for mapping in METRIC_MAP.values():
-        for src in mapping.values():
-            assert src.query_id in QUERIES
-    assert "prb_utilization" not in METRIC_MAP["gnb_1"]
+    assert set(METRIC_MAP) == set(NODES)
+    for node, mapping in METRIC_MAP.items():
+        assert len(mapping) == 6
+        for metric, src in mapping.items():
+            assert src.query_id in QUERIES and src.note
+            # only the probe round trip is read as it is; nothing else claims to be measured
+            assert (src.quality.value == "measured") == (metric == "latency_ms"), (node, metric)
+    assert "not real PRBs" in METRIC_MAP["gnb_1"]["prb_utilization"].note
 
 
 def test_mapped_frames_pass_ingestion_validation(client: TestClient):
@@ -111,7 +123,7 @@ def test_mapped_frames_pass_ingestion_validation(client: TestClient):
 
 # ---- Prometheus client and live adapter -----------------------------------------------------
 def prom_transport(values: dict[str, float | None] | None, down: bool = False):
-    by_query = {QUERIES[k]: v for k, v in (values or {}).items()}
+    by_query = {QUERIES[k]: v for k, v in (values or {}).items() if k in QUERIES}
 
     def handler(request: httpx.Request) -> httpx.Response:
         if down:
@@ -136,8 +148,8 @@ def test_live_adapter_maps_answers_and_records_health():
     assert frames["upf_1"]["timestamp"] == "2026-03-01T12:00:05Z"  # floored to the interval
     assert frames["upf_1"]["source"] == "open5gs_live"
     assert adapter.health.consecutive_failures == 0
-    assert adapter.health.context["amf_registered_ues"] == 1
-    assert adapter.health.metrics_available == 5 + 4  # upf 5 canonical, gnb 4
+    assert adapter.health.context["amf_registered_ues"] == 3
+    assert adapter.health.metrics_available == 12 * 6
 
 
 def test_live_adapter_raises_and_counts_when_prometheus_is_down():
@@ -153,7 +165,7 @@ def test_live_adapter_raises_and_counts_when_prometheus_is_down():
 def write_session(path: Path, rows: list[dict], *, placeholder=False) -> None:
     header = {
         "type": "header",
-        "format": 1,
+        "format": FORMAT_VERSION,
         "placeholder": placeholder,
         "interval_s": 5.0,
         "note": "test",
@@ -166,7 +178,10 @@ def write_session(path: Path, rows: list[dict], *, placeholder=False) -> None:
 
 def test_recorded_replay_equals_expected_frames(tmp_path: Path):
     p = tmp_path / "s.jsonl"
-    rows = [responses(ogstun_mbps=10.0), responses(ogstun_mbps=30.0, probe_latency_ms=None)]
+    rows = [
+        responses(upf={"throughput_mbps": 10.0}),
+        responses(upf={"throughput_mbps": 30.0, "latency_ms": None}),
+    ]
     write_session(p, rows)
     ad = RecordedSessionAdapter(p, start=T0, interval_s=5.0)
     first, second, third = ad.poll(), ad.poll(), ad.poll()
@@ -189,10 +204,10 @@ def test_placeholder_session_is_marked_everywhere(tmp_path: Path):
     info, samples = read_session(p)
     assert info.placeholder and len(samples) == 10 and "PLACEHOLDER" in info.note
     assert RecordedSessionAdapter(p, start=T0).label.endswith("(placeholder)")
-    # the committed fixture exists and is marked as a placeholder until a real capture replaces it
+    # the committed fixture is a real capture now, and is labelled as recorded, never placeholder
     committed = read_session(Settings(_env_file=None).session_path)[0]
-    assert committed.exists and committed.samples > 0
-    assert committed.placeholder or "captured_at" in committed.note or committed.captured_at
+    assert committed.exists and committed.samples > 0 and committed.error is None
+    assert not committed.placeholder
 
 
 def test_bad_session_files_are_reported_not_crashed(tmp_path: Path):
@@ -259,7 +274,7 @@ def test_recorded_session_flows_through_the_app_with_honest_labels(tmp_path: Pat
     # the data-sources page reports what is available, with nothing invented
     avail = {r["metric"]: r for r in client.get("/api/metrics/availability").json()["rows"]}
     assert avail["throughput_mbps"]["quality"] == "derived"
-    assert avail["prb_utilization"]["quality"] == "unavailable"
+    assert avail["latency_ms"]["quality"] == "measured"
     obs = client.get("/api/observatory").json()
     assert obs["active_kind"] == "simulated"  # a placeholder is never "real Open5GS data"
 
@@ -307,7 +322,8 @@ def test_live_source_with_working_prometheus_reports_registration(tmp_path: Path
     tick(client, 1)
     row = source_row(client, "open5gs_live")
     assert row["health"] == "ok" and row["label"] == "Open5GS live"
-    assert "Registered UEs 1" in row["detail"] and "PDU sessions 1" in row["detail"]
+    assert "Registered UEs 3" in row["detail"] and "PDU sessions 3" in row["detail"]
+    assert "8 targets up" in row["detail"]
     assert client.get("/api/state").json()["source_label"] == "Open5GS live"
 
 

@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from . import monitoring, storage, uploads
 from .config_loader import Topology
 from .detect.alerts import risk_class
+from .lab.client import LabUnavailable
 from .observatory import build_observatory
 from .provenance import build_provenance
 from .runtime import Runtime
@@ -31,6 +32,14 @@ from .schemas.enums import DataSource, IncidentStatus, SafetyDecision
 from .schemas.explain import Explanation
 from .schemas.forecast import Forecast
 from .schemas.incident import Incident
+from .schemas.lab import (
+    FaultPlan,
+    LabAction,
+    LabJob,
+    LabStatus,
+    RealVsInjected,
+    SourceHealthRow,
+)
 from .schemas.model import MetricGraphResponse, ModelInfo
 from .schemas.simulation import (
     ClearResponse,
@@ -574,27 +583,95 @@ async def switch_source(request: Request, body: SwitchRequest) -> list[SourceSta
     return rt.sources_status()
 
 
-@router.post("/sim/inject", response_model=InjectResponse, tags=["simulation"])
-async def sim_inject(request: Request, body: InjectRequest) -> InjectResponse:
-    rt = rt_of(request)
-    if rt.simulator is None:
+def _require_injectable(rt: Runtime, what: str) -> None:
+    if rt.simulator is None and rt.source != DataSource.OPEN5GS_LIVE:
         raise HTTPException(
-            409, "Fault injection is only available when the data source is simulation."
+            409, f"{what} is only available on the simulation or the live lab source."
         )
+
+
+def _require_lab_header(request: Request) -> None:
+    """Anything that acts on the real lab needs a custom header, so a web page cannot (CSRF)."""
+    if not request.headers.get("x-nexus-lab"):
+        raise HTTPException(403, "Requests that act on the lab need the X-Nexus-Lab header.")
+
+
+@router.get("/lab/status", response_model=LabStatus, tags=["lab"])
+def lab_status(request: Request) -> LabStatus:
+    """Services, registration and PDU sessions read from the lab, plus the last script run."""
+    rt = rt_of(request)
+    job = rt.lab_control.job()
+    try:
+        body = rt.lab_agent.status()
+        return LabStatus(
+            up=True,
+            generated_at=utcnow(),
+            host=body.get("host"),
+            services=body["services"],
+            slices=body["slices"],
+            job=job,
+        )
+    except (LabUnavailable, KeyError, ValueError) as exc:
+        return LabStatus(up=False, generated_at=utcnow(), detail=str(exc), job=job)
+
+
+@router.post("/lab/{action}", response_model=LabJob, tags=["lab"])
+def lab_action(request: Request, action: LabAction) -> LabJob:
+    """Run one of the three fixed lab scripts (start, stop, check)."""
+    _require_lab_header(request)
+    try:
+        return rt_of(request).lab_control.start(action)
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@router.post("/faults/plan", response_model=FaultPlan, tags=["lab"])
+def fault_plan(request: Request, body: InjectRequest) -> FaultPlan:
+    """What injecting this would run on the active source. Changes nothing."""
+    rt = rt_of(request)
     if body.node_id not in {n.id for n in rt.topology.nodes}:
         raise HTTPException(422, f"Unknown node {body.node_id!r}; pick a node from /api/topology.")
-    gt = await rt.inject(body)
+    return rt.fault_plan(body)
+
+
+@router.get("/lab/real-vs-injected", response_model=RealVsInjected, tags=["lab"])
+def real_vs_injected(request: Request) -> RealVsInjected:
+    return rt_of(request).real_vs_injected()
+
+
+@router.get("/sources/health", response_model=list[SourceHealthRow], tags=["sources"])
+def sources_health(request: Request) -> list[SourceHealthRow]:
+    return rt_of(request).source_health()
+
+
+@router.post("/sim/inject", response_model=InjectResponse, tags=["simulation"])
+async def sim_inject(request: Request, body: InjectRequest) -> InjectResponse:
+    """Inject into the active source: the simulator, or a real fault in the running lab."""
+    rt = rt_of(request)
+    _require_injectable(rt, "Fault injection")
+    if body.node_id not in {n.id for n in rt.topology.nodes}:
+        raise HTTPException(422, f"Unknown node {body.node_id!r}; pick a node from /api/topology.")
+    if rt.source == DataSource.OPEN5GS_LIVE:
+        _require_lab_header(request)
+    try:
+        gt = await rt.inject(body)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except LabUnavailable as exc:
+        raise HTTPException(503, f"The lab did not accept the fault: {exc}") from exc
     return InjectResponse(ground_truth=gt)
 
 
 @router.post("/sim/clear", response_model=ClearResponse, tags=["simulation"])
 async def sim_clear(request: Request) -> ClearResponse:
     rt = rt_of(request)
-    if rt.simulator is None:
-        raise HTTPException(
-            409, "Clearing faults is only available when the data source is simulation."
-        )
-    return ClearResponse(cleared=await rt.clear())
+    _require_injectable(rt, "Clearing faults")
+    if rt.source == DataSource.OPEN5GS_LIVE:
+        _require_lab_header(request)
+    try:
+        return ClearResponse(cleared=await rt.clear())
+    except LabUnavailable as exc:
+        raise HTTPException(503, f"The lab did not clear its faults: {exc}") from exc
 
 
 @router.post("/sim/step", response_model=StepResponse, tags=["simulation"])

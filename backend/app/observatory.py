@@ -128,7 +128,10 @@ def build_observatory(
         )
         if s in valid
     }
-    shadow = next((s for s in SHADOW_ORDER if s != active and counts.get(s, 0) > 0), None)
+    order = SHADOW_ORDER
+    if KIND[active] == "real":  # the lab is compared against the simulation it stands beside
+        order = [DataSource.SIMULATION, *SHADOW_ORDER]
+    shadow = next((s for s in order if s != active and counts.get(s, 0) > 0), None)
     total = sum(counts.values())
     composition = [
         SourceComposition(

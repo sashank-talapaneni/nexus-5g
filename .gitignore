@@ -27,3 +27,4 @@ results/*.log
 .coverage
 scratch_*
 coverage_raw.json
+data/lab/capture.log
