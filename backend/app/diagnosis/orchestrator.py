@@ -16,13 +16,22 @@ from ..schemas.enums import AuditEventType, IncidentStatus, SafetyDecision
 from ..schemas.incident import Incident
 from ..schemas.safety import ActionSimulation, SafetyResult
 from .actions import ActionCatalogue
-from .context import build_context
+from .context import DiagnosisContext, build_context
+from .graphrag import GraphRetriever
 from .kb import KnowledgeBase
 from .providers import DiagnosisProvider, OfflineProvider, resolve_diagnosis
 from .safety import SafetyGate
 from .simulator import simulate_action
 
 TERMINAL = {IncidentStatus.RESOLVED, IncidentStatus.CLOSED}
+
+
+@dataclass
+class Prepared:
+    """Everything read from live state before the reasoner runs."""
+
+    ctx: DiagnosisContext
+    interval_widths: dict[str, float]
 
 
 @dataclass
@@ -49,9 +58,11 @@ class IncidentOrchestrator:
         start_decision: int = 1,
         start_event: int = 1,
         causal: CausalGraphResponse | None = None,
+        retriever: GraphRetriever | None = None,
     ) -> None:
         self.engine = engine
         self.causal = causal
+        self.retriever = retriever
         self.kb = kb
         self.provider = provider
         self.offline = offline
@@ -72,13 +83,33 @@ class IncidentOrchestrator:
 
     # ---- the pipeline -----------------------------------------------------------------------
     def run(self, inc: Incident) -> Outcome:
+        """Prepare, ask the reasoner and complete in one go (rules, tests and benchmarks)."""
+        prepared = self.prepare(inc)
+        return self.complete(inc, prepared, self.reason(prepared))
+
+    def prepare(self, inc: Incident) -> Prepared:
+        if inc.status in TERMINAL:
+            raise ValueError(f"{inc.id} is {inc.status.value}; it can no longer be diagnosed")
+        extra = {"retriever": self.retriever} if self.retriever else {}
+        ctx = build_context(inc, self.engine, self.kb, self.causal, **extra)
+        widths = {}
+        for node in [ctx.node_id, *(n.node_id for n in ctx.graph.neighbours)]:
+            pred = self.engine.latest.get(node)
+            if pred and pred.interval:
+                widths[node] = pred.interval.upper - pred.interval.lower
+        return Prepared(ctx, widths)
+
+    def reason(self, prepared: Prepared) -> Diagnosis:
+        """The only slow part: it reads nothing but the prepared context."""
+        return resolve_diagnosis(prepared.ctx, self.provider, self.offline)
+
+    def complete(self, inc: Incident, prepared: Prepared, diagnosis: Diagnosis) -> Outcome:
+        """Gate, simulate and audit. The safety gate decides, whoever diagnosed."""
         if inc.status in TERMINAL:
             raise ValueError(f"{inc.id} is {inc.status.value}; it can no longer be diagnosed")
         first = not inc.audit
-        ctx = build_context(inc, self.engine, self.kb, self.causal)
-        diagnosis = resolve_diagnosis(ctx, self.provider, self.offline)
-        pred = self.engine.latest.get(diagnosis.affected_node)
-        width = (pred.interval.upper - pred.interval.lower) if pred and pred.interval else None
+        ctx = prepared.ctx
+        width = prepared.interval_widths.get(diagnosis.affected_node)
         safety = self.gate.evaluate(
             diagnosis, node_id=diagnosis.affected_node, interval_width=width
         )

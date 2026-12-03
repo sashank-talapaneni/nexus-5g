@@ -1321,6 +1321,11 @@
             "title": "Affected Node",
             "type": "string"
           },
+          "cached": {
+            "default": false,
+            "title": "Cached",
+            "type": "boolean"
+          },
           "confidence": {
             "maximum": 1.0,
             "minimum": 0.0,
@@ -1331,6 +1336,25 @@
             "default": "confidence, not calibrated",
             "title": "Confidence Label",
             "type": "string"
+          },
+          "evidence_items": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "title": "Evidence Items",
+            "type": "array"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fallback Reason"
           },
           "fault_type": {
             "anyOf": [
@@ -1347,12 +1371,42 @@
             "title": "Incident Id",
             "type": "string"
           },
+          "latency_s": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Latency S"
+          },
           "provider": {
             "$ref": "#/components/schemas/DiagnosisProvider"
           },
           "provider_label": {
             "default": "Offline rules",
             "title": "Provider Label",
+            "type": "string"
+          },
+          "reasoner_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reasoner Model"
+          },
+          "reasoning": {
+            "default": "",
+            "title": "Reasoning",
             "type": "string"
           },
           "recommended_action": {
@@ -1362,12 +1416,35 @@
             "title": "Requires Human Review",
             "type": "boolean"
           },
+          "retrieved_context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RetrievedContext"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "risk_classification": {
             "$ref": "#/components/schemas/RiskClass"
           },
           "root_cause": {
             "title": "Root Cause",
             "type": "string"
+          },
+          "schema_valid": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Schema Valid"
           },
           "similar_incidents": {
             "items": {
@@ -1498,6 +1575,46 @@
           "timestamp"
         ],
         "title": "EventMessage",
+        "type": "object"
+      },
+      "EvidenceItem": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "metric",
+              "causal",
+              "incident",
+              "topology"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "used": {
+            "default": "no",
+            "enum": [
+              "yes",
+              "weak",
+              "no"
+            ],
+            "title": "Used",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text"
+        ],
+        "title": "EvidenceItem",
         "type": "object"
       },
       "Explanation": {
@@ -2492,6 +2609,93 @@
         "title": "InjectResponse",
         "type": "object"
       },
+      "KgEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "dst": {
+            "title": "Dst",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "src": {
+            "title": "Src",
+            "type": "string"
+          }
+        },
+        "required": [
+          "src",
+          "dst",
+          "kind"
+        ],
+        "title": "KgEdge",
+        "type": "object"
+      },
+      "KgNode": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "incident",
+              "fault",
+              "component",
+              "symptom",
+              "action",
+              "node"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "observed": {
+            "default": false,
+            "title": "Observed",
+            "type": "boolean"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Origin"
+          },
+          "similarity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Similarity"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label"
+        ],
+        "title": "KgNode",
+        "type": "object"
+      },
       "LabJob": {
         "additionalProperties": false,
         "description": "One run of an allow-listed lab script.",
@@ -2903,12 +3107,29 @@
         "additionalProperties": false,
         "properties": {
           "active_label": {
-            "enum": [
-              "LLM",
-              "Offline rules"
-            ],
             "title": "Active Label",
             "type": "string"
+          },
+          "automatic": {
+            "default": false,
+            "title": "Automatic",
+            "type": "boolean"
+          },
+          "available": {
+            "default": true,
+            "title": "Available",
+            "type": "boolean"
+          },
+          "budget_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget S"
           },
           "note": {
             "title": "Note",
@@ -4377,6 +4598,125 @@
           "available"
         ],
         "title": "ResultFile",
+        "type": "object"
+      },
+      "RetrievedContext": {
+        "additionalProperties": false,
+        "properties": {
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/KgEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "graph_incidents": {
+            "default": 0,
+            "title": "Graph Incidents",
+            "type": "integer"
+          },
+          "incidents": {
+            "items": {
+              "$ref": "#/components/schemas/RetrievedIncident"
+            },
+            "title": "Incidents",
+            "type": "array"
+          },
+          "neighbourhood": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Neighbourhood",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/KgNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "observed_symptoms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Observed Symptoms",
+            "type": "array"
+          }
+        },
+        "title": "RetrievedContext",
+        "type": "object"
+      },
+      "RetrievedIncident": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Action"
+          },
+          "corrective_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Corrective Action"
+          },
+          "fault_type": {
+            "title": "Fault Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "origin": {
+            "default": "knowledge base",
+            "title": "Origin",
+            "type": "string"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "boolean"
+          },
+          "shared_symptoms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Shared Symptoms",
+            "type": "array"
+          },
+          "similarity": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Similarity",
+            "type": "number"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "fault_type",
+          "similarity",
+          "seed"
+        ],
+        "title": "RetrievedIncident",
         "type": "object"
       },
       "RiskClass": {

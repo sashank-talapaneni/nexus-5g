@@ -7,17 +7,19 @@ the approved catalogue, and anything malformed is replaced by the offline diagno
 kept but fails validation, so the safety gate escalates it. Nothing a provider returns is ever executed.
 """
 
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 
 from pydantic import ConfigDict, Field, ValidationError
 
 from ..schemas.common import ApiModel
-from ..schemas.diagnosis import Diagnosis, MetricChange, SimilarIncident
+from ..schemas.diagnosis import Diagnosis, SimilarIncident
 from ..schemas.enums import ActionName, FaultType, NodeType, RiskClass
 from ..schemas.enums import DiagnosisProvider as ProviderKind
 from .actions import ActionCatalogue
 from .context import DiagnosisContext, phrase
+from .evidence import METRIC_LABEL, build_evidence, fmt_change, mark_used
 
 NODE_LABEL = {
     NodeType.GNB: "gNB",
@@ -33,15 +35,6 @@ FAULT_LABEL = {
     FaultType.LATENCY_SPIKE: "latency spike",
 }
 CONFIDENCE_NOTE = "confidence, not calibrated"
-METRIC_LABEL = {
-    "cpu": "CPU",
-    "memory": "Memory",
-    "latency_ms": "Latency",
-    "packet_loss": "Packet loss",
-    "throughput_mbps": "Throughput",
-    "prb_utilization": "PRB utilization",
-}
-
 # Offline fault rules, on the deviation (z) of the root node's metrics from its quiet baseline.
 # Checked in this order; the first rule that matches decides the fault category.
 Z_PRB, Z_MEMORY, Z_CPU, Z_LOSS, Z_LATENCY = 3.0, 3.0, 4.5, 6.0, 5.0
@@ -63,6 +56,10 @@ class ProviderOutput(ApiModel):
     confidence: float = Field(ge=0, le=1)
     fault_type: FaultType | None = None
     action_rationale: str = Field(default="", max_length=400)
+    # Fields a model adds (Stage 10); supporting_evidence is then filled from the cited ids
+    reasoning: str = Field(default="", max_length=800)
+    evidence_ids: list[str] | None = Field(default=None, max_length=24)
+    affected_node: str | None = Field(default=None, max_length=64)
 
 
 class DiagnosisProvider(Protocol):
@@ -134,15 +131,6 @@ def classify(ctx: DiagnosisContext) -> Classification:
     return Classification(FaultType.LATENCY_SPIKE, "no clear metric signature", 0.0, False)
 
 
-def _fmt_change(m: MetricChange) -> str:
-    if m.baseline is None or m.current is None:
-        return "not available"
-    unit = {"latency_ms": " ms", "throughput_mbps": " Mbps"}.get(m.metric)
-    if unit is None:
-        return f"{m.baseline * 100:.1f}% to {m.current * 100:.1f}%"
-    return f"{m.baseline:.1f} to {m.current:.1f}{unit}"
-
-
 class OfflineProvider:
     kind = ProviderKind.OFFLINE
     label = "Offline rules"
@@ -174,7 +162,7 @@ class OfflineProvider:
         )
         for m in strong[:4]:
             evidence.append(
-                f"{METRIC_LABEL[m.metric]} {_fmt_change(m)} ({phrase(m.metric, m.z or 0)}, z {m.z:+.1f})|Telemetry"
+                f"{METRIC_LABEL[m.metric]} {fmt_change(m.metric, m.baseline, m.current)} ({phrase(m.metric, m.z or 0)}, z {m.z:+.1f})|Telemetry"
             )
         evidence.append(f"Rule: {cls.rule}|Offline rules")
         evidence.extend(f"{e}|Localisation" for e in ctx.localisation_evidence[:2])
@@ -208,10 +196,22 @@ def _diagnosis(
     notes: list[str],
     passed: bool,
     force_review: bool,
+    affected_node: str | None = None,
+    **meta,
 ) -> Diagnosis:
+    items = mark_used(
+        build_evidence(ctx),
+        ctx,
+        out.supporting_evidence,
+        out.evidence_ids if kind == ProviderKind.LLM else None,
+        out.fault_type.value if out.fault_type else None,
+    )
     return Diagnosis(
+        evidence_items=items,
+        retrieved_context=ctx.rag,
+        reasoning=out.reasoning,
         incident_id=ctx.incident_id,
-        affected_node=ctx.node_id,
+        affected_node=affected_node or ctx.node_id,
         root_cause=out.root_cause,
         supporting_evidence=out.supporting_evidence,
         recommended_action=out.recommended_action,
@@ -229,6 +229,7 @@ def _diagnosis(
         fault_type=out.fault_type,
         abnormal_metrics=ctx.abnormal,
         action_rationale=out.action_rationale,
+        **meta,
     )
 
 
@@ -238,10 +239,14 @@ def resolve_diagnosis(
     """Run `provider`, validate its output, and fall back to the offline diagnosis if it is unusable."""
     problems: list[str] = []
     raw: Any = None
+    llm = provider.kind == ProviderKind.LLM
+    model = getattr(provider, "model", None)
+    started = time.perf_counter()
     try:
         raw = provider.diagnose(ctx)
     except Exception as exc:  # noqa: BLE001  any provider failure must degrade safely
         problems.append(f"provider raised {type(exc).__name__}")
+    latency = round(time.perf_counter() - started, 3) if llm else None
     out: ProviderOutput | None = None
     if not problems:
         try:
@@ -271,6 +276,18 @@ def resolve_diagnosis(
                 f"fail: Evidence consistent with telemetry (answer says {said}, the metrics "
                 f"show {cls.fault.value}: {cls.rule})"
             )
+        node, grounded = ctx.node_id, True
+        node_note = None
+        if llm and out.affected_node:
+            if out.affected_node in {ctx.node_id, *(n.node_id for n in ctx.graph.neighbours)}:
+                node = out.affected_node
+            else:
+                node_note = (
+                    "fail: Named a node that is not in the context; the suspect node is kept"
+                )
+                grounded = False
+        if out.evidence_ids is not None and not out.supporting_evidence:
+            grounded = False
         notes = [
             "pass: Required fields present and typed",
             "pass: Action belongs to the approved catalogue",
@@ -278,14 +295,27 @@ def resolve_diagnosis(
             evidence_note,
             f"pass: Diagnosis source labelled {provider.label}",
         ]
+        if out.evidence_ids is not None:
+            notes.append(
+                f"pass: Cites {len(out.supporting_evidence)} items of the evidence it was given"
+                if out.supporting_evidence
+                else "fail: Cites none of the evidence it was given"
+            )
+        if node_note:
+            notes.append(node_note)
         return _diagnosis(
             ctx,
             out,
             kind=provider.kind,
             label=provider.label,
             notes=notes,
-            passed=consistent,
-            force_review=not (cls.matched and consistent),
+            passed=consistent and grounded,
+            force_review=not (cls.matched and consistent and grounded),
+            affected_node=node,
+            reasoner_model=model,
+            schema_valid=True if llm else None,
+            latency_s=latency,
+            cached=bool(getattr(raw, "cached", False)),
         )
     fallback = ProviderOutput.model_validate(offline.diagnose(ctx))
     notes = [f"fail: {p}" for p in problems] + [
@@ -300,4 +330,9 @@ def resolve_diagnosis(
         notes=notes,
         passed=False,
         force_review=True,
+        # a reply that arrived but did not validate is a schema failure; no reply is not
+        schema_valid=(False if raw is not None else None) if llm else None,
+        reasoner_model=model if llm else None,
+        fallback_reason="; ".join(problems) if llm else None,
+        latency_s=latency,
     )

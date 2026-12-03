@@ -50,6 +50,7 @@ try {
     PORT: "8015",
     COLLECTOR_INTERVAL_S: "1",
     DATABASE_URL: `sqlite:///${join(tmp, "e2e.sqlite").replaceAll("\\", "/")}`,
+    LLM_PROVIDER: "offline",
     FRONTEND_ORIGINS: JSON.stringify([WEB]),
   });
   start("npx", ["vite", "--host", "127.0.0.1", "--port", "5187", "--strictPort", "--bypass-lock"], join(root, "frontend"), {

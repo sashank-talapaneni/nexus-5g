@@ -19,13 +19,15 @@ class Settings(BaseSettings):
     port: int = 8000
     data_source: Literal["simulation", "open5gs_live", "open5gs_recorded", "upload"] = "simulation"
     sim_seed: int = 42
-    llm_provider: Literal["offline", "anthropic", "openai", "ollama"] = "offline"
+    # auto = a local Ollama model when it is reachable, otherwise the offline rules (T85)
+    llm_provider: Literal["auto", "offline", "anthropic", "openai", "ollama"] = "auto"
     anthropic_api_key: str = Field(default="", repr=False)
     openai_api_key: str = Field(default="", repr=False)
-    ollama_url: str = ""
+    ollama_url: str = "http://127.0.0.1:11434"
     anthropic_model: str = "claude-haiku-5-5"
     openai_model: str = "gpt-4o-mini"
-    ollama_model: str = "llama3.1"
+    ollama_model: str = "qwen2.5:3b"
+    llm_budget_s: float = Field(default=60.0, gt=0)  # per diagnosis, one retry included
     prometheus_url: str = "http://localhost:9090"
     session_path: Path = REPO_ROOT / "fixtures" / "open5gs_session.jsonl"  # recorded session (T20)
     lab_agent_url: str = "http://localhost:9200"  # scripts/lab/agent.py inside WSL

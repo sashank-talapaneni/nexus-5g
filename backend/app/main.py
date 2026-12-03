@@ -57,7 +57,7 @@ def create_app(settings: Settings | None = None, *, runtime: bool = True) -> Fas
             status="ok",
             version=app.version,
             data_source=settings.data_source,
-            llm_provider=settings.llm_provider,
+            llm_provider=app.state.runtime.llm.selected if runtime else settings.llm_provider,
         )
 
     app.include_router(router)

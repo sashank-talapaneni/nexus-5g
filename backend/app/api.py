@@ -474,7 +474,7 @@ async def get_metric_availability(request: Request) -> MetricAvailability:
 
 @router.get("/llm", response_model=LlmSetting, tags=["sources"])
 def get_llm(request: Request) -> LlmSetting:
-    return rt_of(request).llm.setting()
+    return rt_of(request).llm_setting()
 
 
 @router.post("/llm/select", response_model=LlmSetting, tags=["sources"])

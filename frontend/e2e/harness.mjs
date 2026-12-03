@@ -46,6 +46,7 @@ export function createHarness({ apiPort, webPort, speed = "10", extraEnv = {} })
       FRONTEND_ORIGINS: JSON.stringify([WEB]),
       LAB_AGENT_URL: "http://127.0.0.1:9",
       PROMETHEUS_URL: "http://127.0.0.1:9",
+      LLM_PROVIDER: "offline", // a run opts in to the local model through extraEnv
       ...extraEnv,
     });
     start("npx", ["vite", "--host", "127.0.0.1", "--port", String(webPort), "--strictPort", "--bypass-lock"], join(root, "frontend"), {

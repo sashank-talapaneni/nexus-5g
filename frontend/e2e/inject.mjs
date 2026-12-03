@@ -34,6 +34,7 @@ function stopAll() {
 const backendEnv = {
   PORT: "8011",
   DATABASE_URL: `sqlite:///${join(tmp, "e2e.sqlite").replaceAll("\\", "/")}`,
+  LLM_PROVIDER: "offline",
   COLLECTOR_SPEED: "10",
   FRONTEND_ORIGINS: JSON.stringify([WEB]),
 };

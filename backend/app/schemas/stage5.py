@@ -137,9 +137,12 @@ class LlmProviderOption(ApiModel):
 
 class LlmSetting(ApiModel):
     selected: Literal["offline", "anthropic", "openai", "ollama"]
-    active_label: Literal["LLM", "Offline rules"]
+    active_label: str  # "LLM: <provider>/<model>" or "Offline rules"
     options: list[LlmProviderOption]
     note: str
+    available: bool = True  # the selected provider can answer right now
+    automatic: bool = False  # chosen automatically (Ollama when it is reachable)
+    budget_s: float | None = None  # longest a diagnosis waits for a model
 
 
 class LlmSelect(ApiModel):

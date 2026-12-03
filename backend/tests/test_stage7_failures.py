@@ -106,6 +106,7 @@ def test_llm_unavailable_falls_back_to_offline_diagnosis_with_review(tmp_path: P
         warmed(c)
         inject_upf_congestion(c)
         step(c, 14)
+        rt.wait_for_diagnoses(30)
         d = incident(c)["diagnosis"]
         assert d["provider"] == "offline" and d["provider_label"] == "Offline rules"
         assert d["requires_human_review"] is True and d["validation_passed"] is False

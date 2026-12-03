@@ -100,7 +100,9 @@ def test_anthropic_openai_ollama_request_shapes(ctx):
         OllamaProvider("http://localhost:11434/", "m3", fake),
     ):
         d = resolve_diagnosis(ctx, prov, OFFLINE)
-        assert d.provider == DiagnosisProvider.LLM and d.provider_label == "LLM"
+        assert d.provider == DiagnosisProvider.LLM
+        assert d.provider_label == f"LLM: {prov.name}/{prov.model}"
+        assert d.reasoner_model == prov.model and d.schema_valid is True
         assert d.validation_passed and d.recommended_action == ActionName.SCALE_CAPACITY
     assert "https://api.anthropic.com/v1/messages" in seen
     assert "https://api.openai.com/v1/chat/completions" in seen
@@ -173,7 +175,8 @@ def test_env_requesting_an_unconfigured_provider_stays_offline():
 def test_key_enables_provider_and_label_changes():
     mgr = LlmManager(Settings(_env_file=None, anthropic_api_key="sk-x"), OFFLINE)
     mgr.select("anthropic")
-    assert mgr.setting().active_label == "LLM" and mgr.provider().kind == DiagnosisProvider.LLM
+    assert mgr.setting().active_label.startswith("LLM: anthropic/")
+    assert mgr.provider().kind == DiagnosisProvider.LLM
     assert "sk-x" not in mgr.setting().model_dump_json()
     mgr.select("offline")
     assert mgr.setting().active_label == "Offline rules"
@@ -199,8 +202,10 @@ def test_incident_diagnosed_by_a_selected_hosted_provider_is_labelled_llm(tmp_pa
         warmed(c)
         inject_upf_congestion(c)
         step(c, 8)
+        rt.wait_for_diagnoses(30)
         inc = c.get("/api/incidents/INC-001").json()
-        assert inc["diagnosis"]["provider"] == "llm" and inc["diagnosis"]["provider_label"] == "LLM"
+        assert inc["diagnosis"]["provider"] == "llm"
+        assert inc["diagnosis"]["provider_label"].startswith("LLM: anthropic/")
         assert inc["safety_result"]["action"] == "scale_capacity"
         c.post("/api/llm/select", json={"provider": "offline"})
 

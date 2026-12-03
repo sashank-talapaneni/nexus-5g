@@ -51,6 +51,7 @@ try {
   start("uv", ["run", "python", "-m", "app.main"], join(root, "backend"), {
     PORT: "8012",
     DATABASE_URL: `sqlite:///${join(tmp, "e2e.sqlite").replaceAll("\\", "/")}`,
+    LLM_PROVIDER: "offline",
     COLLECTOR_SPEED: "10",
     FRONTEND_ORIGINS: JSON.stringify([WEB]),
   });

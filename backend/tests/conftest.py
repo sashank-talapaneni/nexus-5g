@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import pytest
@@ -5,6 +6,10 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.settings import Settings
+
+# tests never depend on a local model being installed or running
+os.environ["LLM_PROVIDER"] = "offline"
+os.environ["OLLAMA_URL"] = ""
 
 
 @pytest.fixture

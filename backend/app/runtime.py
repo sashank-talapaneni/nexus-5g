@@ -6,6 +6,7 @@ import logging
 import threading
 import time
 from collections import deque
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -20,9 +21,16 @@ from .db import make_engine
 from .detect.alerts import IncidentEvent
 from .detect.engine import DetectionEngine, TickResult
 from .diagnosis.actions import ActionCatalogue
-from .diagnosis.kb import KnowledgeBase
+from .diagnosis.graphrag import (
+    GraphRetriever,
+    build_graph,
+    load_lab_incidents,
+    read_graph,
+    save_graph,
+)
+from .diagnosis.kb import KnowledgeBase, load_kb
 from .diagnosis.llm import LlmManager
-from .diagnosis.orchestrator import IncidentOrchestrator, Outcome
+from .diagnosis.orchestrator import IncidentOrchestrator, Outcome, Prepared
 from .diagnosis.providers import OfflineProvider
 from .diagnosis.safety import SafetyGate
 from .ingest import IngestionService, SimulationAdapter, SourceAdapter
@@ -41,7 +49,7 @@ from .schemas.api import (
     PredictionsMessage,
 )
 from .schemas.common import utcnow
-from .schemas.enums import DataSource, IncidentStatus, SourceHealth
+from .schemas.enums import DataSource, DiagnosisProvider, IncidentStatus, SourceHealth
 from .schemas.lab import FaultPlan, RealVsInjected, SourceHealthRow
 from .schemas.simulation import GroundTruth, InjectRequest
 from .schemas.source import SourceStatus
@@ -104,6 +112,16 @@ class Runtime:
         with self.session_factory() as s:
             storage.save_topology(s, self.topology, utcnow())
             PropertyGraph(s).load(self.topology)
+            # the incident knowledge graph (T84): rebuilt from config, stored, then read back
+            save_graph(
+                s,
+                build_graph(
+                    load_kb(settings.config_dir / "incidents.json"),
+                    load_lab_incidents(settings.config_dir / "lab_incidents.json"),
+                    self.topology,
+                ),
+            )
+            self.retriever = GraphRetriever(read_graph(s))
             decision_n, event_n = storage.max_audit_numbers(s)
         if settings.scorer == "heuristic":
             self.sim_model_status = ModelStatus(
@@ -140,7 +158,13 @@ class Runtime:
             start_decision=decision_n + 1,
             start_event=event_n + 1,
             causal=self.intelligence.causal,
+            retriever=self.retriever,
         )
+        # a model answers on its own thread so detection never waits for it (T86)
+        self.reasoner_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="reasoner")
+        self.pending: set[Future] = set()
+        self.loop: asyncio.AbstractEventLoop | None = None
+        self._warm_up()
         from .collector import Collector  # noqa: PLC0415  (avoids an import cycle)
 
         self.collector = Collector(self)
@@ -273,10 +297,51 @@ class Runtime:
         outcomes = []
         for inc in self.engine.incidents.live():
             if self.orchestrator.due(inc, result.timestamp):
-                outcomes.append(self._orchestrate(inc))
-                self._note_lab_audit(inc.id)
+                if self.orchestrator.provider.kind == DiagnosisProvider.LLM:
+                    self._diagnose_later(inc)
+                else:
+                    outcomes.append(self._orchestrate(inc))
+                    self._note_lab_audit(inc.id)
                 result.incident_events.append(IncidentEvent("updated", inc))
         return outcomes
+
+    def _diagnose_later(self, inc) -> None:
+        """Read the context now, ask the model off the lock, gate and audit when it answers."""
+        prepared = self.orchestrator.prepare(inc)
+        inc.status = IncidentStatus.DIAGNOSING
+        future = self.reasoner_pool.submit(self._reason_and_complete, inc, prepared, self.engine)
+        self.pending.add(future)
+        future.add_done_callback(self.pending.discard)
+
+    def _reason_and_complete(self, inc, prepared: Prepared, engine) -> None:
+        try:
+            diagnosis = self.orchestrator.reason(prepared)
+            with self.lock:
+                if engine is not self.engine or engine.incidents.incidents.get(inc.id) is not inc:
+                    return  # the data source changed while the model was thinking
+                if inc.status != IncidentStatus.DIAGNOSING:
+                    log.info("%s ended before its diagnosis arrived; discarded", inc.id)
+                    return
+                self._complete(inc, prepared, diagnosis)
+                self._note_lab_audit(inc.id)
+                with self.session_factory() as s:
+                    storage.save_incident(s, inc)
+            if self.loop is not None and self.loop.is_running():
+                asyncio.run_coroutine_threadsafe(
+                    self.hub.broadcast(IncidentMessage(event="updated", incident=inc)), self.loop
+                )
+        except Exception:  # noqa: BLE001
+            log.exception("diagnosis of %s failed", inc.id)
+
+    def wait_for_diagnoses(self, timeout: float | None = None) -> None:
+        """Block until every diagnosis in flight is recorded (tests and scripts)."""
+        wait(list(self.pending), timeout=timeout)
+
+    def _complete(self, inc, prepared: Prepared, diagnosis) -> Outcome:
+        outcome = self.orchestrator.complete(inc, prepared, diagnosis)
+        with self.session_factory() as s:
+            storage.save_audit(s, inc, outcome.decision, outcome.events)
+        return outcome
 
     def _orchestrate(self, inc) -> Outcome:
         outcome = self.orchestrator.run(inc)
@@ -288,7 +353,12 @@ class Runtime:
         """Run the pipeline again for a live incident (operator request). Appends a new decision."""
         with self.lock:
             inc = self.engine.incidents.incidents.get(incident_id)
-            return None if inc is None else self._orchestrate(inc)
+            if inc is None:
+                return None
+            prepared = self.orchestrator.prepare(inc)
+        diagnosis = self.orchestrator.reason(prepared)  # may be slow: the lock is not held
+        with self.lock:
+            return self._complete(inc, prepared, diagnosis)
 
     def persist_detection(self, result: TickResult) -> None:
         with self.session_factory() as s:
@@ -299,6 +369,7 @@ class Runtime:
 
     async def detect(self, frames: list) -> TickResult:
         """Score a tick, persist alerts and incidents, and broadcast what changed."""
+        self.loop = asyncio.get_running_loop()
         result = await asyncio.to_thread(self._detect_sync, frames)
         await self.hub.broadcast(
             PredictionsMessage(
@@ -511,6 +582,20 @@ class Runtime:
         with self.lock:
             self.llm.select(name)
             self.orchestrator.provider = self.llm.provider()
+        self._warm_up()
+
+    def llm_setting(self):
+        """The reasoner setting; in automatic mode Ollama is picked up once it is reachable."""
+        if self.llm.refresh():
+            with self.lock:
+                self.orchestrator.provider = self.llm.provider()
+            self._warm_up()
+        return self.llm.setting()
+
+    def _warm_up(self) -> None:
+        if self.llm.selected == "ollama" and self.llm._post is None:
+            provider = self.llm.provider()
+            threading.Thread(target=provider.warm_up, name="ollama-warm-up", daemon=True).start()
 
     def _upload_status(self) -> SourceStatus:
         from .uploads import list_uploads  # noqa: PLC0415
@@ -720,6 +805,7 @@ class Runtime:
         return out
 
     def close(self) -> None:
+        self.reasoner_pool.shutdown(wait=False, cancel_futures=True)
         self.db_engine.dispose()
 
 

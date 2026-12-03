@@ -170,3 +170,23 @@ class UploadRow(Base):
     first_timestamp: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     last_timestamp: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     document: Mapped[dict] = mapped_column(JSON)
+
+
+class KgNodeRow(Base):
+    """Incident knowledge graph node (GraphRAG, T84). Rebuilt from versioned config at start."""
+
+    __tablename__ = "kg_nodes"
+
+    id: Mapped[str] = mapped_column(String(96), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    label: Mapped[str] = mapped_column(String(200))
+    attrs: Mapped[dict] = mapped_column(JSON)
+
+
+class KgEdgeRow(Base):
+    __tablename__ = "kg_edges"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    src: Mapped[str] = mapped_column(ForeignKey("kg_nodes.id"), index=True)
+    dst: Mapped[str] = mapped_column(ForeignKey("kg_nodes.id"))
+    kind: Mapped[str] = mapped_column(String(24))

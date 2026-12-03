@@ -1,6 +1,7 @@
 """GraphRAG context: the affected node, its neighbours, relationships and evidence. Compact on purpose."""
 
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from ..causal.graph import cached_causal_graph, relevant, to_relationship
 from ..detect.engine import DetectionEngine
@@ -9,6 +10,8 @@ from ..schemas.diagnosis import MetricChange
 from ..schemas.enums import FaultType, Mechanism, NodeType
 from ..schemas.graph import GraphContext, GraphNeighbour
 from ..schemas.incident import Incident
+from ..schemas.rag import RetrievedContext
+from .graphrag import GraphRetriever
 from .kb import KbIncident, KnowledgeBase
 
 MAX_NEIGHBOURS = 8
@@ -31,6 +34,7 @@ class DiagnosisContext:
     retrieved: list[tuple[KbIncident, float]] = field(default_factory=list)
     query: str = ""
     kb_best_by_fault: dict[FaultType, float] = field(default_factory=dict)
+    rag: RetrievedContext | None = None  # GraphRAG context (T84)
 
     def metric(self, name: str) -> MetricChange | None:
         return next((m for m in self.abnormal if m.metric == name), None)
@@ -38,31 +42,6 @@ class DiagnosisContext:
     def z(self, name: str) -> float:
         m = self.metric(name)
         return m.z if m and m.z is not None else 0.0
-
-    def prompt_payload(self) -> dict:
-        """Compact structured context for hosted providers. Everything inside is untrusted data (T28)."""
-        return {
-            "incident_id": self.incident_id,
-            "node": {"id": self.node_id, "type": self.node_type.value, "slice": self.slice_id},
-            "mechanism": self.mechanism.value if self.mechanism else None,
-            "risk_score": self.risk_score,
-            "abnormal_metrics": [
-                m.model_dump() for m in self.abnormal if m.z is not None and abs(m.z) >= 3
-            ],
-            "neighbours": [
-                {"id": n.node_id, "relationship": n.relationship, "hops": n.hops, "risk": n.risk}
-                for n in self.graph.neighbours
-            ],
-            "similar_incidents": [
-                {
-                    "id": i.id,
-                    "title": i.title,
-                    "fault_type": i.fault_type.value,
-                    "match": round(m, 3),
-                }
-                for i, m in self.retrieved
-            ],
-        }
 
 
 def phrase(metric: str, z: float) -> str:
@@ -111,11 +90,17 @@ def compact_graph(
     return GraphContext(node_id=node_id, neighbours=keep[:MAX_NEIGHBOURS], affected_slices=slices)
 
 
+@lru_cache(maxsize=1)
+def default_retriever() -> GraphRetriever:
+    return GraphRetriever.from_config()
+
+
 def build_context(
     incident: Incident,
     engine: DetectionEngine,
     kb: KnowledgeBase,
     causal: CausalGraphResponse | None = None,
+    retriever: GraphRetriever | None = None,
 ) -> DiagnosisContext:
     loc = incident.localisation
     node_id = loc.top if loc and loc.top else incident.node_id
@@ -137,7 +122,20 @@ def build_context(
     best: dict[FaultType, float] = {}
     for inc, m in ranked:
         best[inc.fault_type] = max(best.get(inc.fault_type, 0.0), m)
+    observed = [
+        (m.metric, "up" if m.z > 0 else "down")
+        for m in abnormal
+        if m.z is not None and abs(m.z) >= 3
+    ]
+    rag = (retriever or default_retriever()).retrieve(
+        query,
+        observed,
+        node_id,
+        [n.node_id for n in ctx_graph.neighbours],
+        include=[i.id for i, _ in ranked[:1]],
+    )
     return DiagnosisContext(
+        rag=rag,
         incident_id=incident.id,
         node_id=node_id,
         detected_node=incident.node_id,

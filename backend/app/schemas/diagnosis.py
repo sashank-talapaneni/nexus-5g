@@ -2,6 +2,7 @@ from pydantic import Field
 
 from .common import ApiModel, IncidentIdStr, NodeIdStr
 from .enums import ActionName, DiagnosisProvider, FaultType, RiskClass
+from .rag import EvidenceItem, RetrievedContext
 
 
 class SimilarIncident(ApiModel):
@@ -42,3 +43,12 @@ class Diagnosis(ApiModel):
     fault_type: FaultType | None = None
     abnormal_metrics: list[MetricChange] = Field(default_factory=list)
     action_rationale: str = ""
+    # Additive Stage 10 fields (T84, T85): what the reasoner was given and how it answered
+    evidence_items: list[EvidenceItem] = Field(default_factory=list)
+    retrieved_context: RetrievedContext | None = None
+    reasoner_model: str | None = None  # model that produced this answer; None for offline rules
+    reasoning: str = ""  # the model's own short explanation, shown as such
+    schema_valid: bool | None = None  # a model's reply matched the schema; None = no model called
+    fallback_reason: str | None = None  # why the offline rules answered instead of the model
+    latency_s: float | None = Field(default=None, ge=0)
+    cached: bool = False

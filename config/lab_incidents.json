@@ -1,0 +1,615 @@
+{
+  "version": 1,
+  "note": "Real lab faults with ground truth (train, validation and calibration splits only; test sessions are held out). Built by scripts/build_lab_incidents.py.",
+  "incidents": [
+    {
+      "id": "LAB-001-congestion-router_1",
+      "title": "Lab congestion on router_1",
+      "fault_type": "congestion",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "latency very high",
+        "prb utilization high",
+        "throughput normal",
+        "cpu normal",
+        "memory normal"
+      ],
+      "node_id": "router_1",
+      "session": "LAB-001-congestion-router_1",
+      "split": "train",
+      "severity": 0.78,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-002-packet_loss-router_1",
+      "title": "Lab packet loss on router_1",
+      "fault_type": "packet_loss",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "prb utilization normal",
+        "throughput slightly low",
+        "cpu normal",
+        "latency normal",
+        "memory normal"
+      ],
+      "node_id": "router_1",
+      "session": "LAB-002-packet_loss-router_1",
+      "split": "val",
+      "severity": 0.57,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-004-cpu_overload-upf_3",
+      "title": "Lab CPU overload on upf_3",
+      "fault_type": "cpu_overload",
+      "component_types": [
+        "upf"
+      ],
+      "symptoms": [
+        "cpu very high",
+        "prb utilization normal",
+        "memory normal",
+        "throughput normal",
+        "latency normal",
+        "packet loss normal"
+      ],
+      "node_id": "upf_3",
+      "session": "LAB-004-cpu_overload-upf_3",
+      "split": "train",
+      "severity": 0.79,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-005-vnf_degradation-gnb_3",
+      "title": "Lab VNF degradation on gnb_3",
+      "fault_type": "vnf_degradation",
+      "component_types": [
+        "gnb"
+      ],
+      "symptoms": [
+        "latency very high",
+        "prb utilization normal",
+        "cpu normal",
+        "memory normal",
+        "throughput normal",
+        "packet loss normal"
+      ],
+      "node_id": "gnb_3",
+      "session": "LAB-005-vnf_degradation-gnb_3",
+      "split": "calibration",
+      "severity": 0.82,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-007-packet_loss-app_1",
+      "title": "Lab packet loss on app_1",
+      "fault_type": "packet_loss",
+      "component_types": [
+        "app"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "prb utilization normal",
+        "throughput slightly low",
+        "cpu normal",
+        "latency normal",
+        "memory normal"
+      ],
+      "node_id": "app_1",
+      "session": "LAB-007-packet_loss-app_1",
+      "split": "calibration",
+      "severity": 0.65,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-008-latency_spike-gnb_2",
+      "title": "Lab latency spike on gnb_2",
+      "fault_type": "latency_spike",
+      "component_types": [
+        "gnb"
+      ],
+      "symptoms": [
+        "latency very high",
+        "cpu normal",
+        "prb utilization normal",
+        "throughput normal",
+        "memory normal",
+        "packet loss normal"
+      ],
+      "node_id": "gnb_2",
+      "session": "LAB-008-latency_spike-gnb_2",
+      "split": "val",
+      "severity": 0.94,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-009-latency_spike-app_3",
+      "title": "Lab latency spike on app_3",
+      "fault_type": "latency_spike",
+      "component_types": [
+        "app"
+      ],
+      "symptoms": [
+        "latency very high",
+        "prb utilization normal",
+        "cpu normal",
+        "throughput normal",
+        "memory normal",
+        "packet loss normal"
+      ],
+      "node_id": "app_3",
+      "session": "LAB-009-latency_spike-app_3",
+      "split": "train",
+      "severity": 0.76,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-010-latency_spike-app_1",
+      "title": "Lab latency spike on app_1",
+      "fault_type": "latency_spike",
+      "component_types": [
+        "app"
+      ],
+      "symptoms": [
+        "latency very high",
+        "prb utilization normal",
+        "throughput normal",
+        "cpu normal",
+        "memory normal",
+        "packet loss normal"
+      ],
+      "node_id": "app_1",
+      "session": "LAB-010-latency_spike-app_1",
+      "split": "calibration",
+      "severity": 0.95,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-011-cpu_overload-router_2",
+      "title": "Lab CPU overload on router_2",
+      "fault_type": "cpu_overload",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "cpu very high",
+        "memory high",
+        "latency normal",
+        "prb utilization normal",
+        "throughput normal",
+        "packet loss normal"
+      ],
+      "node_id": "router_2",
+      "session": "LAB-011-cpu_overload-router_2",
+      "split": "train",
+      "severity": 0.99,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-013-congestion-gnb_1",
+      "title": "Lab congestion on gnb_1",
+      "fault_type": "congestion",
+      "component_types": [
+        "gnb"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "latency very high",
+        "prb utilization high",
+        "cpu high",
+        "throughput normal",
+        "memory normal"
+      ],
+      "node_id": "gnb_1",
+      "session": "LAB-013-congestion-gnb_1",
+      "split": "calibration",
+      "severity": 0.76,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-017-congestion-upf_2",
+      "title": "Lab congestion on upf_2",
+      "fault_type": "congestion",
+      "component_types": [
+        "upf"
+      ],
+      "symptoms": [
+        "latency very high",
+        "prb utilization high",
+        "packet loss up",
+        "cpu very high",
+        "throughput normal",
+        "memory normal"
+      ],
+      "node_id": "upf_2",
+      "session": "LAB-017-congestion-upf_2",
+      "split": "calibration",
+      "severity": 0.7,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-018-packet_loss-gnb_1",
+      "title": "Lab packet loss on gnb_1",
+      "fault_type": "packet_loss",
+      "component_types": [
+        "gnb"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "prb utilization normal",
+        "throughput slightly low",
+        "cpu normal",
+        "memory normal",
+        "latency normal"
+      ],
+      "node_id": "gnb_1",
+      "session": "LAB-018-packet_loss-gnb_1",
+      "split": "train",
+      "severity": 0.6,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-019-latency_spike-upf_3",
+      "title": "Lab latency spike on upf_3",
+      "fault_type": "latency_spike",
+      "component_types": [
+        "upf"
+      ],
+      "symptoms": [
+        "latency very high",
+        "prb utilization normal",
+        "throughput normal",
+        "cpu normal",
+        "memory normal",
+        "packet loss normal"
+      ],
+      "node_id": "upf_3",
+      "session": "LAB-019-latency_spike-upf_3",
+      "split": "calibration",
+      "severity": 0.72,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-022-latency_spike-app_2",
+      "title": "Lab latency spike on app_2",
+      "fault_type": "latency_spike",
+      "component_types": [
+        "app"
+      ],
+      "symptoms": [
+        "latency very high",
+        "cpu normal",
+        "prb utilization normal",
+        "throughput normal",
+        "memory normal",
+        "packet loss normal"
+      ],
+      "node_id": "app_2",
+      "session": "LAB-022-latency_spike-app_2",
+      "split": "train",
+      "severity": 0.84,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-024-cpu_overload-gnb_1",
+      "title": "Lab CPU overload on gnb_1",
+      "fault_type": "cpu_overload",
+      "component_types": [
+        "gnb"
+      ],
+      "symptoms": [
+        "cpu high",
+        "latency high",
+        "prb utilization normal",
+        "memory slightly up",
+        "throughput normal",
+        "packet loss normal"
+      ],
+      "node_id": "gnb_1",
+      "session": "LAB-024-cpu_overload-gnb_1",
+      "split": "calibration",
+      "severity": 0.89,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-026-packet_loss-upf_1",
+      "title": "Lab packet loss on upf_1",
+      "fault_type": "packet_loss",
+      "component_types": [
+        "upf"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "prb utilization normal",
+        "throughput slightly low",
+        "cpu normal",
+        "latency normal",
+        "memory normal"
+      ],
+      "node_id": "upf_1",
+      "session": "LAB-026-packet_loss-upf_1",
+      "split": "train",
+      "severity": 0.79,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-027-vnf_degradation-router_3",
+      "title": "Lab VNF degradation on router_3",
+      "fault_type": "vnf_degradation",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "prb utilization high",
+        "latency high",
+        "cpu normal",
+        "throughput normal",
+        "memory normal",
+        "packet loss normal"
+      ],
+      "node_id": "router_3",
+      "session": "LAB-027-vnf_degradation-router_3",
+      "split": "val",
+      "severity": 0.92,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-028-cpu_overload-router_3",
+      "title": "Lab CPU overload on router_3",
+      "fault_type": "cpu_overload",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "cpu very high",
+        "memory high",
+        "prb utilization normal",
+        "latency normal",
+        "throughput normal",
+        "packet loss normal"
+      ],
+      "node_id": "router_3",
+      "session": "LAB-028-cpu_overload-router_3",
+      "split": "train",
+      "severity": 0.91,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-029-congestion-app_3",
+      "title": "Lab congestion on app_3",
+      "fault_type": "congestion",
+      "component_types": [
+        "app"
+      ],
+      "symptoms": [
+        "latency very high",
+        "packet loss very high",
+        "prb utilization high",
+        "cpu very high",
+        "throughput normal",
+        "memory normal"
+      ],
+      "node_id": "app_3",
+      "session": "LAB-029-congestion-app_3",
+      "split": "val",
+      "severity": 0.68,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-030-cpu_overload-router_1",
+      "title": "Lab CPU overload on router_1",
+      "fault_type": "cpu_overload",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "cpu very high",
+        "memory high",
+        "throughput normal",
+        "prb utilization normal",
+        "latency normal",
+        "packet loss normal"
+      ],
+      "node_id": "router_1",
+      "session": "LAB-030-cpu_overload-router_1",
+      "split": "val",
+      "severity": 0.75,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-031-cpu_overload-upf_1",
+      "title": "Lab CPU overload on upf_1",
+      "fault_type": "cpu_overload",
+      "component_types": [
+        "upf"
+      ],
+      "symptoms": [
+        "cpu very high",
+        "latency high",
+        "memory normal",
+        "throughput normal",
+        "prb utilization normal",
+        "packet loss normal"
+      ],
+      "node_id": "upf_1",
+      "session": "LAB-031-cpu_overload-upf_1",
+      "split": "calibration",
+      "severity": 0.85,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-032-vnf_degradation-upf_1",
+      "title": "Lab VNF degradation on upf_1",
+      "fault_type": "vnf_degradation",
+      "component_types": [
+        "upf"
+      ],
+      "symptoms": [
+        "latency high",
+        "packet loss up",
+        "cpu normal",
+        "prb utilization normal",
+        "throughput normal",
+        "memory normal"
+      ],
+      "node_id": "upf_1",
+      "session": "LAB-032-vnf_degradation-upf_1",
+      "split": "train",
+      "severity": 0.72,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-034-packet_loss-router_3",
+      "title": "Lab packet loss on router_3",
+      "fault_type": "packet_loss",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "prb utilization normal",
+        "cpu normal",
+        "throughput normal",
+        "latency normal",
+        "memory normal"
+      ],
+      "node_id": "router_3",
+      "session": "LAB-034-packet_loss-router_3",
+      "split": "train",
+      "severity": 0.65,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-035-congestion-router_3",
+      "title": "Lab congestion on router_3",
+      "fault_type": "congestion",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "latency very high",
+        "prb utilization high",
+        "packet loss up",
+        "throughput normal",
+        "cpu normal",
+        "memory normal"
+      ],
+      "node_id": "router_3",
+      "session": "LAB-035-congestion-router_3",
+      "split": "train",
+      "severity": 0.6,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-038-packet_loss-router_2",
+      "title": "Lab packet loss on router_2",
+      "fault_type": "packet_loss",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "prb utilization normal",
+        "latency normal",
+        "throughput normal",
+        "cpu normal",
+        "memory normal"
+      ],
+      "node_id": "router_2",
+      "session": "LAB-038-packet_loss-router_2",
+      "split": "calibration",
+      "severity": 0.8,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-039-vnf_degradation-app_2",
+      "title": "Lab VNF degradation on app_2",
+      "fault_type": "vnf_degradation",
+      "component_types": [
+        "app"
+      ],
+      "symptoms": [
+        "latency very high",
+        "cpu normal",
+        "prb utilization normal",
+        "throughput normal",
+        "memory normal",
+        "packet loss normal"
+      ],
+      "node_id": "app_2",
+      "session": "LAB-039-vnf_degradation-app_2",
+      "split": "train",
+      "severity": 0.53,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-040-latency_spike-router_3",
+      "title": "Lab latency spike on router_3",
+      "fault_type": "latency_spike",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "latency very high",
+        "prb utilization normal",
+        "throughput normal",
+        "cpu normal",
+        "memory normal",
+        "packet loss normal"
+      ],
+      "node_id": "router_3",
+      "session": "LAB-040-latency_spike-router_3",
+      "split": "train",
+      "severity": 0.57,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-044-congestion-app_1",
+      "title": "Lab congestion on app_1",
+      "fault_type": "congestion",
+      "component_types": [
+        "app"
+      ],
+      "symptoms": [
+        "packet loss very high",
+        "latency very high",
+        "prb utilization high",
+        "cpu high",
+        "throughput normal",
+        "memory slightly up"
+      ],
+      "node_id": "app_1",
+      "session": "LAB-044-congestion-app_1",
+      "split": "train",
+      "severity": 0.84,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    },
+    {
+      "id": "LAB-045-vnf_degradation-router_2",
+      "title": "Lab VNF degradation on router_2",
+      "fault_type": "vnf_degradation",
+      "component_types": [
+        "router"
+      ],
+      "symptoms": [
+        "latency very high",
+        "packet loss very high",
+        "prb utilization high",
+        "cpu normal",
+        "throughput normal",
+        "memory normal"
+      ],
+      "node_id": "router_2",
+      "session": "LAB-045-vnf_degradation-router_2",
+      "split": "calibration",
+      "severity": 0.54,
+      "description": "Real fault injected into the Open5GS lab; ground truth known."
+    }
+  ]
+}
