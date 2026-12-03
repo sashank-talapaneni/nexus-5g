@@ -240,6 +240,7 @@ def make_forecast(
         available=True,
         method=METHOD,
         points=points,
+        current={m: round(f.level, 6) for m, f in fits.items()},
         breaches=breaches,
         history_points=len(ts),
         history_span_s=round(abs(t_s[0]), 1),

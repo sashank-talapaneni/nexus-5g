@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api } from "../api/client";
 import type { Explanation, Forecast, MetricGraphResponse, ModelInfo } from "../api/types";
 import { DataState, type DataStatus } from "../components/DataState";
+import { LatencyForecastChart, MetricChain } from "../components/IntelCharts";
 import { useIncidentId } from "../components/Layout";
 import { CalibrationChip, Chip, DenseCard, Tabs, intervalText } from "../components/ui";
 import { useIncident } from "../live/useIncident";
@@ -137,6 +138,7 @@ function Causal({ e, graph }: { e: Explanation; graph?: MetricGraphResponse }) {
       <div className="row between"><span className="t">Causal evidence</span><Chip tone="gray">Correlation plus direction priors</Chip></div>
       <div className="sub" style={{ marginTop: 4 }}>Abnormal metrics at {e.node_id} and the plausible relationships among them.</div>
       <DataState status={edges.length ? "ready" : "empty"} emptyText="No relationship in the metric graph links this incident's abnormal metrics." minHeight={160}>
+        <MetricChain edges={edges} labels={LABEL} />
         <table className="tbl" style={{ marginTop: 8 }}>
           <thead><tr><th>From</th><th>To</th><th>Strength</th><th>Slices agreeing</th><th>Status</th></tr></thead>
           <tbody>
@@ -165,13 +167,14 @@ function ForecastCard({ f }: { f: Forecast }) {
     <DenseCard style={{ minHeight: 420 }} data-testid="forecast">
       <div className="row between"><span className="t">Forecast for {f.node_id}</span><Chip tone="amber">{f.label}</Chip></div>
       <DataState status={f.available ? "ready" : "empty"} emptyText={f.unavailable_reason ?? "Forecast unavailable."} minHeight={160}>
+        <LatencyForecastChart f={f} />
         <table className="tbl" style={{ marginTop: 8 }}>
           <thead><tr><th>Metric</th><th>Now (fit)</th><th>+1 min</th><th>+3 min</th><th>+5 min</th></tr></thead>
           <tbody>
             {["latency_ms", "packet_loss", "prb_utilization", "cpu"].map((m) => {
               const row = (f.points ?? []).filter((p) => p.metric === m).sort((a, b) => a.horizon_s - b.horizon_s);
               if (!row.length) return null;
-              const now = (f.breaches ?? []).find((b) => b.metric === m)?.current_value;
+              const now = f.current?.[m];
               return (
                 <tr key={m}>
                   <td>{LABEL[m]}</td>

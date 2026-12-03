@@ -37,3 +37,4 @@ class Forecast(ApiModel):
     sla_slice: str | None = None
     preventive_action: ActionName | None = None  # a catalogue action, a suggestion only
     preventive_note: str | None = None
+    current: dict[str, float] = Field(default_factory=dict)  # fitted value now, per metric

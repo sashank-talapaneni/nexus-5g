@@ -1488,6 +1488,13 @@
             "title": "Breaches",
             "type": "array"
           },
+          "current": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Current",
+            "type": "object"
+          },
           "generated_at": {
             "format": "date-time",
             "title": "Generated At",

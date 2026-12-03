@@ -375,3 +375,10 @@ def test_missing_metric_values_are_skipped_not_filled():
         generated_at=ts[-1],
     )
     assert f.available and "latency_ms" not in {p.metric for p in f.points}
+
+
+def test_forecast_reports_the_fitted_value_now_for_metrics_without_an_sla_limit():
+    ts, v = _series(5.0, 24, 0.0)
+    f = _forecast(ts, v)
+    assert f.current["cpu"] == pytest.approx(10.0)
+    assert "cpu" not in {b.metric for b in f.breaches}

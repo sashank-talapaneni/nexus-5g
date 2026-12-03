@@ -130,6 +130,7 @@ const forecast: Forecast = {
   sla_slice: "eMBB",
   preventive_action: "low_latency_route",
   preventive_note: "latency_ms is projected to reach its SLA limit.",
+  current: { latency_ms: 31, cpu: 0.42 },
 };
 
 function setup(opts: { pred?: Prediction; model?: ModelInfo; expl?: Partial<Explanation>; fc?: Forecast } = {}) {
@@ -188,6 +189,7 @@ describe("Intelligence page on real data", () => {
     expect(within(card).getByText("plausible relationship")).toBeInTheDocument();
     expect(within(card).getByText("3 of 3")).toBeInTheDocument();
     expect(within(card).getByText(/not proof of causation/)).toBeInTheDocument();
+    expect(within(card).getByTestId("metric-chain")).toHaveAccessibleName("Metric chain: PRB utilization to Latency, strength 0.40");
   });
 
   it("forecast tab shows the Estimate label, SLA time to breach and a catalogue action", async () => {
@@ -198,6 +200,15 @@ describe("Intelligence page on real data", () => {
     expect(within(card).getByTestId("sla")).toHaveTextContent("~190 s");
     expect(within(card).getByTestId("preventive")).toHaveTextContent("low_latency_route");
     expect(within(card).getByTestId("preventive")).toHaveTextContent("simulated only");
+    expect(within(card).getByTestId("projection-line")).toHaveAttribute("stroke-dasharray");
+    expect(within(card).getByTestId("sla-line")).toBeInTheDocument();
+  });
+
+  it("forecast table shows the fitted value now for a metric without an SLA limit", async () => {
+    setup({ fc: { ...forecast, points: [...(forecast.points ?? []), { horizon_s: 60, metric: "cpu", projected_value: 0.5, projected_risk: null }] } });
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "Forecast" }));
+    const card = await screen.findByTestId("forecast");
+    expect(within(card).getByRole("row", { name: /^CPU 42\.0% 50\.0%/ })).toBeInTheDocument();
   });
 
   it("forecast unavailable (irregular intervals) says why", async () => {

@@ -1282,6 +1282,10 @@ export interface components {
             available: boolean;
             /** Breaches */
             breaches?: components["schemas"]["SlaBreach"][];
+            /** Current */
+            current?: {
+                [key: string]: number;
+            };
             /**
              * Generated At
              * Format: date-time
