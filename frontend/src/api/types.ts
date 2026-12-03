@@ -57,6 +57,12 @@ export type BenchmarkTarget = S["BenchmarkTarget"];
 export type ResultFile = S["ResultFile"];
 export type MetricAvailability = S["MetricAvailability"];
 export type SlaBreach = S["SlaBreach"];
+export type LabStatus = S["LabStatus"];
+export type LabAction = LabJob["action"];
+export type LabJob = S["LabJob"];
+export type FaultPlan = S["FaultPlan"];
+export type RealVsInjected = S["RealVsInjected"];
+export type SourceHealthRow = S["SourceHealthRow"];
 export type StreamMessage =
   | HelloMessage
   | FramesMessage

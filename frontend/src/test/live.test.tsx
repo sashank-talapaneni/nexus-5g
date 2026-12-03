@@ -99,7 +99,7 @@ describe("dashboard on live data", () => {
   it("inject sends the chosen fault, shows the running fault, and clear removes it", async () => {
     const calls: { url: string; body: unknown }[] = [];
     installNetwork((url, init) => {
-      if (init?.method === "POST") {
+      if (init?.method === "POST" && url.includes("/api/sim/")) {
         calls.push({ url, body: init.body ? JSON.parse(String(init.body)) : null });
         return url.endsWith("/clear") ? { cleared: 1 } : { ground_truth: groundTruth("router_2") };
       }
@@ -148,7 +148,7 @@ describe("dashboard on live data", () => {
     await screen.findByText("12 of 12 nodes reporting");
     expect(screen.getByLabelText("Data source")).toHaveTextContent("Open5GS recorded session");
     expect(screen.getByRole("button", { name: "Inject fault" })).toBeDisabled();
-    expect(screen.getByText(/Injection is off/)).toBeInTheDocument();
+    expect(screen.getByTestId("acting-on")).toHaveTextContent("Injection is off");
   });
 });
 

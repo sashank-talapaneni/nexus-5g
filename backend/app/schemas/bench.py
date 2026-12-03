@@ -17,6 +17,8 @@ class BenchmarkTarget(ApiModel):
     status: Literal["pass", "fail", "not_measured"]
     evidence: str
     note: str = ""
+    lab_value: str | None = None  # the same pass mark on the held-out lab sessions (Stage 9)
+    lab_status: Literal["pass", "fail", "not_measured"] = "not_measured"
 
 
 class BenchmarkReport(ApiModel):
@@ -31,6 +33,7 @@ class BenchmarkReport(ApiModel):
     diagnosis: dict[str, Any] = Field(default_factory=dict)
     forecast: dict[str, Any] = Field(default_factory=dict)
     calibration: dict[str, Any] = Field(default_factory=dict)
+    lab: dict[str, Any] | None = None  # results/lab_eval.json, kept apart from simulation
 
 
 class ResultFile(ApiModel):

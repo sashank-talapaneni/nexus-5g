@@ -292,9 +292,51 @@ export const availabilityOf = () => ({
     quality: QUALITIES[i],
     counts: { [QUALITIES[i]]: 12 },
   })),
+  nodes: ["cpu", "memory", "latency_ms", "packet_loss", "throughput_mbps", "prb_utilization"].map((metric, i) => ({
+    node_id: "upf_1",
+    metric,
+    quality: QUALITIES[i],
+    method: "Simulated model",
+  })),
   ingestion_accepted: 1440,
   ingestion_rejected: 2,
   reject_reasons: {},
+});
+
+export const labStatusOf = (up = true) =>
+  up
+    ? {
+        up: true,
+        generated_at: tsAt(9),
+        host: "WSL2 Ubuntu",
+        detail: null,
+        services: [{ name: "MongoDB", up: true }, { name: "Open5GS AMF", up: true }, { name: "Prometheus", up: true }],
+        slices: [1, 2, 3].map((n) => ({
+          slice: n,
+          name: ["eMBB", "URLLC", "mMTC"][n - 1],
+          snssai: `${n} / 00000${n}`,
+          gnb_up: true,
+          registered: true,
+          pdu_session: true,
+          tunnel: "uesimtun0",
+          ue_address: `10.4${4 + n}.0.2`,
+          traffic_mbps: [40.2, 10.4, 3.4][n - 1],
+        })),
+        job: null,
+      }
+    : { up: false, generated_at: tsAt(9), host: null, detail: "lab agent not answering (ConnectError)", services: [], slices: [], job: null };
+
+export const sourceHealthOf = () => [
+  { source: "open5gs_live", label: "Open5GS live", frames_per_min: 0, rejected: 0 },
+  { source: "simulation", label: "Simulation data", frames_per_min: 12, rejected: 2 },
+  { source: "upload", label: "Uploaded data", frames_per_min: 0, rejected: 0 },
+];
+
+export const faultPlanOf = () => ({
+  source: "simulation",
+  acting_on: "Simulation",
+  real: false,
+  description: "Simulated congestion generator on upf_1",
 });
 
 export const sourcesOf = () => [
@@ -465,6 +507,10 @@ export function routes(r: Routes = {}) {
   return (url: string) => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     if (path.startsWith("/api/sources/status")) return sourcesOf();
+    if (path.startsWith("/api/sources/health")) return sourceHealthOf();
+    if (path.startsWith("/api/lab/status")) return labStatusOf();
+    if (path.startsWith("/api/lab/real-vs-injected")) return { available: false, source: "simulation", source_label: "Simulation data" };
+    if (path.startsWith("/api/faults/plan")) return faultPlanOf();
     if (path.startsWith("/api/monitoring")) return monitoringOf();
     if (path.startsWith("/api/benchmarks")) return benchmarksOf();
     if (path.startsWith("/api/ablations")) return ablationsOf();

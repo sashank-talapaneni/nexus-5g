@@ -59,7 +59,7 @@ describe("Open5GS source cards", () => {
     renderAt("/sources");
     const btn = await screen.findByTestId("use-open5gs_recorded");
     expect(btn).toBeTruthy();
-    expect(screen.queryByText("Open5GS recorded (placeholder)")).toBeTruthy();
+    expect(screen.queryByText("Open5GS recorded session (placeholder)")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/recorded[^.]*\blive telemetry\b/i);
   });
 });

@@ -646,6 +646,17 @@
             ],
             "title": "Generated At"
           },
+          "lab": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab"
+          },
           "localisation": {
             "title": "Localisation",
             "type": "object"
@@ -684,6 +695,27 @@
           "evidence": {
             "title": "Evidence",
             "type": "string"
+          },
+          "lab_status": {
+            "default": "not_measured",
+            "enum": [
+              "pass",
+              "fail",
+              "not_measured"
+            ],
+            "title": "Lab Status",
+            "type": "string"
+          },
+          "lab_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab Value"
           },
           "metric": {
             "title": "Metric",

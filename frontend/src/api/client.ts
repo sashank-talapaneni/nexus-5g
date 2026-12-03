@@ -7,7 +7,13 @@ import type {
   AuditDecision,
   AuditEvent,
   AuditExport,
+  FaultPlan,
   GroundTruth,
+  LabAction,
+  LabJob,
+  LabStatus,
+  RealVsInjected,
+  SourceHealthRow,
   Incident,
   BenchmarkReport,
   ResultFile,
@@ -30,6 +36,9 @@ import type {
 /** Typed API client. Shapes come from the generated OpenAPI types (T3). */
 export const API_URL: string = import.meta.env?.VITE_API_URL ?? "http://127.0.0.1:8000";
 export const WS_URL = API_URL.replace(/^http/, "ws") + "/ws";
+
+/** Required by the backend on every request that acts on the real lab (blocks cross-site forms). */
+const LAB_HEADER = { "X-Nexus-Lab": "1" };
 
 export class ApiError extends Error {
   constructor(
@@ -113,7 +122,7 @@ export const api = {
   switchSource: (source: SourceStatus["source"], fallback = false) =>
     request<SourceStatus[]>("/api/sources/switch", { method: "POST", body: JSON.stringify({ source, fallback }) }),
   inject: (body: Omit<InjectRequest, "downstream_gain"> & { downstream_gain?: number }) =>
-    request<{ ground_truth: GroundTruth }>("/api/sim/inject", { method: "POST", body: JSON.stringify(body) }),
+    request<{ ground_truth: GroundTruth }>("/api/sim/inject", { method: "POST", headers: LAB_HEADER, body: JSON.stringify(body) }),
   model: () => request<ModelInfo>("/api/model"),
   metricGraph: () => request<MetricGraphResponse>("/api/metric-graph"),
   explanation: (id: string) => request<Explanation>(`/api/incidents/${encodeURIComponent(id)}/explanation`),
@@ -129,5 +138,11 @@ export const api = {
   llm: () => request<LlmSetting>("/api/llm"),
   selectLlm: (provider: LlmSetting["selected"]) =>
     request<LlmSetting>("/api/llm/select", { method: "POST", body: JSON.stringify({ provider }) }),
-  clear: () => request<{ cleared: number }>("/api/sim/clear", { method: "POST" }),
+  clear: () => request<{ cleared: number }>("/api/sim/clear", { method: "POST", headers: LAB_HEADER }),
+  faultPlan: (body: Omit<InjectRequest, "downstream_gain">) =>
+    request<FaultPlan>("/api/faults/plan", { method: "POST", body: JSON.stringify(body) }),
+  labStatus: () => request<LabStatus>("/api/lab/status"),
+  labAction: (action: LabAction) => request<LabJob>(`/api/lab/${action}`, { method: "POST", headers: LAB_HEADER }),
+  realVsInjected: () => request<RealVsInjected>("/api/lab/real-vs-injected"),
+  sourceHealth: () => request<SourceHealthRow[]>("/api/sources/health"),
 };

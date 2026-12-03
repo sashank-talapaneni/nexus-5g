@@ -32,7 +32,49 @@ const show = (metric: string, v: number | null | undefined) => {
 };
 const pct = (v: number | null | undefined, digits = 1) => (v == null ? "Not measured" : `${(v * 100).toFixed(digits)}%`);
 
+interface Cov {
+  coverage?: number | null;
+  measured_coverage?: number | null;
+  mean_width?: number | null;
+  test_windows?: number | null;
+  windows?: number;
+}
+
+/** Coverage and width per evaluation set, from the stored result files (never the live stream). */
+function CoverageBySet() {
+  const q = useQuery({ queryKey: ["benchmarks"], queryFn: api.benchmarks });
+  const sim = (q.data?.calibration ?? {}) as Cov;
+  const lab = q.data?.lab as { live_method: string; live_model: string; methods: Record<string, { window?: { coverage?: Cov | null } }> } | null | undefined;
+  const labCov = lab?.methods[lab.live_method]?.window?.coverage;
+  const rows: { name: string; cov?: number | null; width?: number | null; n?: number | null; missing: string }[] = [
+    { name: "Simulation (easy)", cov: sim.measured_coverage, width: sim.mean_width, n: sim.test_windows, missing: "Not measured" },
+    { name: "Simulation (hard)", missing: "Not run" },
+    { name: "Lab data", cov: labCov?.coverage, width: labCov?.mean_width, n: labCov?.windows, missing: "Not measured" },
+  ];
+  return (
+    <div style={{ marginTop: 14 }} data-testid="coverage-by-set">
+      <div className="t" style={{ fontSize: 13 }}>Coverage and interval width by evaluation set · 90% target</div>
+      <DataState status={q.data ? "ready" : q.isError ? "error" : "loading"} onRetry={() => void q.refetch()} minHeight={80}>
+        <table className="tbl">
+          <thead><tr><th>Set</th><th>Measured coverage</th><th>Mean interval width</th><th>Test windows</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.name} data-set={r.name}>
+                <td>{r.name}{r.name === "Lab data" && lab ? ` · ${lab.live_model}` : ""}</td>
+                <td className="mono">{r.cov == null ? r.missing : pct(r.cov)}</td>
+                <td className="mono">{r.width == null ? r.missing : r.width.toFixed(4)}</td>
+                <td className="mono">{r.n == null ? r.missing : r.n.toLocaleString("en-US")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </DataState>
+    </div>
+  );
+}
+
 function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
+  const labModel = !!model?.model_id?.startsWith("gru_lab");
   const cal = model?.calibration;
   const iv = e.interval;
   const score = e.risk ?? 0;
@@ -72,9 +114,12 @@ function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
           <tr><td>Mean interval width</td><td className="mono">{cal?.mean_interval_width == null ? "Not measured" : cal.mean_interval_width.toFixed(4)}</td></tr>
         </tbody>
       </table>
+      <CoverageBySet />
       {cal?.status === "stale" && <div className="note warn" style={{ marginTop: 6 }}>Calibration is stale: {cal.note}</div>}
       <div className="note" style={{ marginTop: 6 }}>
-        Split conformal interval for the window label (fault or not), measured on simulator data. It is narrow because the model is very sharp on this easy simulator. Not a guarantee.
+        Split conformal interval for the window label (fault or not), {labModel
+          ? "calibrated on real lab sessions (a small sample). Not a guarantee."
+          : "measured on simulator data. It is narrow because the model is very sharp on this easy simulator. Not a guarantee."}
       </div>
     </DenseCard>
   );

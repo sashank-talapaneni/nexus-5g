@@ -53,7 +53,31 @@ export function StatusChip({ status }: { status: string }) {
   return <Chip tone="gray">Not measured</Chip>;
 }
 
-const NOT_RUN = "Not run: no hard simulation set or real lab capture exists yet.";
+const NOT_RUN = "Not run: no hard simulation set exists yet.";
+const NO_LAB = "Not measured on lab data.";
+
+interface LabMethod {
+  diagnosis: { n: number; cause_correct: number; action_valid: number; schema_valid: number };
+}
+export interface LabEval {
+  generated_at: string;
+  sessions_recorded: number;
+  test_sessions: number;
+  test_faults: number;
+  live_model: string;
+  live_method: string;
+  methods: Record<string, LabMethod>;
+}
+
+/** Simulation and lab verdicts in one chip, in words, so neither hides the other. */
+export function CombinedStatus({ sim, lab }: { sim: string; lab?: string }) {
+  if (!lab || lab === "not_measured") return <StatusChip status={sim} />;
+  if (sim === "pass" && lab === "pass") return <Chip tone="teal">Pass</Chip>;
+  if (sim === "fail" && lab === "fail") return <Chip tone="rose">Missed</Chip>;
+  if (sim === "pass") return <Chip tone="rose">Missed on lab data</Chip>;
+  if (sim === "fail") return <Chip tone="amber">Pass on lab data only</Chip>;
+  return <StatusChip status={lab} />;
+}
 
 export function Offline() {
   const q = useQuery({ queryKey: ["benchmarks"], queryFn: api.benchmarks });
@@ -61,6 +85,8 @@ export function Offline() {
   const perf = useQuery({ queryKey: ["performance"], queryFn: api.performance });
   const r = q.data;
   const targets = r?.targets ?? [];
+  const lab = (r?.lab ?? null) as unknown as LabEval | null;
+  const labDiag = lab?.methods[lab.live_method]?.diagnosis;
   const safety = (r?.safety ?? {}) as unknown as Partial<SafetyBench>;
   const diag = (r?.diagnosis ?? {}) as unknown as Partial<DiagBench>;
   const fc = (r?.forecast ?? {}) as unknown as Forecast;
@@ -122,20 +148,27 @@ export function Offline() {
                     <td className="mono">{t.target}</td>
                     <td className="mono">{t.value}</td>
                     <td className="sub" title={NOT_RUN} style={{ whiteSpace: "nowrap" }}>not run</td>
-                    <td className="sub" title={NOT_RUN} style={{ whiteSpace: "nowrap" }}>not run</td>
-                    <td><StatusChip status={t.status} /></td>
+                    {t.lab_value ? (
+                      <td className="mono" data-testid="lab-value">{t.lab_value}</td>
+                    ) : (
+                      <td className="sub" title={NO_LAB}>n/a</td>
+                    )}
+                    <td><CombinedStatus sim={t.status} lab={t.lab_status} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <div className="note" style={{ marginTop: 6 }}>
-              Generated {r.generated_at}. Simulation (easy) is the seeded simulator on held-out seeds. A hard set and lab
-              data have not been measured yet and are marked "not run", never filled in.
+              Generated {r.generated_at}. Simulation (easy) is the seeded simulator on held-out seeds. A hard set has not
+              been measured yet and is marked "not run", never filled in.{" "}
+              {lab
+                ? `Lab data: ${lab.test_sessions} held-out real sessions (${lab.test_faults} with a fault) of ${lab.sessions_recorded} recorded, scored by the ${lab.live_model}; a small sample.`
+                : "No lab evaluation has been run, so that column is empty."}
             </div>
           </DenseCard>
 
           <DenseCard style={{ marginTop: 12 }} data-testid="diagnosis-benchmark">
-            <span className="t">Diagnosis benchmark · {diag.n} simulated incidents, held out</span>
+            <span className="t">Diagnosis benchmark · {diag.n} simulated{labDiag ? ` and ${labDiag.n} lab` : ""} incidents, held out</span>
             <table className="tbl" style={{ marginTop: 6 }}>
               <thead>
                 <tr><th>Reasoner</th><th>Correct cause</th><th>Valid action</th><th>Schema valid</th><th>Fallback</th><th>Latency</th></tr>
@@ -151,6 +184,16 @@ export function Offline() {
                     <td className="mono">{i === 0 && diagMs != null ? `${(diagMs / 1000).toFixed(2)} s` : "n/a"}</td>
                   </tr>
                 ))}
+                {labDiag && (
+                  <tr data-testid="lab-diagnosis">
+                    <td>Offline rules, lab incidents</td>
+                    <td className="mono">{(labDiag.cause_correct / labDiag.n).toFixed(2)}</td>
+                    <td className="mono">{pct(labDiag.action_valid / labDiag.n)}</td>
+                    <td className="mono">{pct(labDiag.schema_valid / labDiag.n)}</td>
+                    <td className="mono">n/a</td>
+                    <td className="mono">n/a</td>
+                  </tr>
+                )}
                 <tr>
                   <td>LLM (hosted)</td>
                   <td className="sub" colSpan={5}>Not run: no API key or local model was available. It is benchmarked separately when one exists.</td>
@@ -222,11 +265,12 @@ export function Offline() {
               <span className="t">Where each number comes from</span>
               <p className="note" style={{ marginTop: 8 }}>
                 Every value on this page is read from the stored result files, never typed in. Targets that are missed stay
-                marked as missed. Lab results would always be shown beside simulation results and never merged with them.
+                marked as missed. Lab results are shown beside simulation results and never merged with them.
               </p>
               <ul className="note" style={{ margin: "6px 0 0", paddingLeft: 16 }}>
                 <li><span className="mono">results/benchmarks.json</span> (run_benchmarks.py)</li>
                 <li><span className="mono">results/model_eval.json</span>, <span className="mono">forecast_eval.json</span></li>
+                <li><span className="mono">results/lab_eval.json</span> (eval_lab.py, real lab sessions)</li>
                 <li><span className="mono">results/ablations.json</span>, <span className="mono">performance.json</span>, <span className="mono">coverage.json</span></li>
               </ul>
             </DenseCard>

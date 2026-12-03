@@ -7,7 +7,7 @@ import { DataState, type DataStatus } from "../components/DataState";
 import type { Overlay } from "../components/IsoTwin";
 import { Twin, useTwinView } from "../components/twin/Twin";
 import { useIncidentId, useSelectedNode } from "../components/Layout";
-import { CalibrationChip, Chip, DenseCard, GlassCard, MetricTile, Tabs, riskTone } from "../components/ui";
+import { CalibrationChip, Chip, DenseCard, GlassCard, MetricTile, QualityChip, Tabs, riskTone } from "../components/ui";
 import { STATUS_LABEL, hms, statusOf, topOf } from "../live/derive";
 import { latestTick, newestLiveIncident, useLive } from "../live/store";
 import { liveNodes, SLICE_NAME, TYPE_LABEL } from "../mocks/nodes";
@@ -16,10 +16,6 @@ const pct = (v: number | null | undefined) => (v == null ? "n/a" : String(Math.r
 const num = (v: number | null | undefined, digits = 1) => (v == null ? "n/a" : v.toFixed(digits));
 
 type Metrics = NonNullable<NodeDetail["metrics"]>;
-
-function qualityUnit(unit: string, m: { value?: number | null; quality: string }) {
-  return m.value == null ? "unavailable" : m.quality === "measured" ? unit : `${unit} · ${m.quality}`;
-}
 
 function Detail({ detail, status, onRetry }: { detail: NodeDetail | undefined; status: DataStatus; onRetry: () => void }) {
   const incidents = useLive((s) => s.incidents);
@@ -56,12 +52,12 @@ function Detail({ detail, status, onRetry }: { detail: NodeDetail | undefined; s
             </div>
             {m ? (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 14 }}>
-                <MetricTile label="CPU" value={pct(m.cpu.value)} unit={qualityUnit("%", m.cpu)} tone={tone(m.cpu.value, 0.8, 0.6)} />
-                <MetricTile label="Memory" value={pct(m.memory.value)} unit={qualityUnit("%", m.memory)} />
-                <MetricTile label="Latency" value={num(m.latency_ms.value)} unit={qualityUnit("ms", m.latency_ms)} />
-                <MetricTile label="Packet loss" value={num(m.packet_loss.value == null ? null : m.packet_loss.value * 100, 2)} unit={qualityUnit("%", m.packet_loss)} tone={tone(m.packet_loss.value, 0.05, 0.02)} />
-                <MetricTile label="Throughput" value={num(m.throughput_mbps.value, 0)} unit={qualityUnit("Mbps", m.throughput_mbps)} />
-                <MetricTile label="PRB use" value={pct(m.prb_utilization.value)} unit={qualityUnit("%", m.prb_utilization)} />
+                <MetricTile label="CPU" value={pct(m.cpu.value)} unit={m.cpu.value == null ? undefined : "%"} badge={<QualityChip quality={m.cpu.quality} />} tone={tone(m.cpu.value, 0.8, 0.6)} />
+                <MetricTile label="Memory" value={pct(m.memory.value)} unit={m.memory.value == null ? undefined : "%"} badge={<QualityChip quality={m.memory.quality} />} />
+                <MetricTile label="Latency" value={num(m.latency_ms.value)} unit={m.latency_ms.value == null ? undefined : "ms"} badge={<QualityChip quality={m.latency_ms.quality} />} />
+                <MetricTile label="Packet loss" value={num(m.packet_loss.value == null ? null : m.packet_loss.value * 100, 2)} unit={m.packet_loss.value == null ? undefined : "%"} badge={<QualityChip quality={m.packet_loss.quality} />} tone={tone(m.packet_loss.value, 0.05, 0.02)} />
+                <MetricTile label="Throughput" value={num(m.throughput_mbps.value, 0)} unit={m.throughput_mbps.value == null ? undefined : "Mbps"} badge={<QualityChip quality={m.throughput_mbps.quality} />} />
+                <MetricTile label="PRB use" value={pct(m.prb_utilization.value)} unit={m.prb_utilization.value == null ? undefined : "%"} badge={<QualityChip quality={m.prb_utilization.quality} />} />
               </div>
             ) : (
               <div className="note" style={{ marginTop: 14 }}>No telemetry received from this node yet.</div>

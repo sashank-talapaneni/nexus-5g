@@ -65,11 +65,13 @@ export function MetricTile({
   value,
   unit,
   tone,
+  badge,
 }: {
   label: string;
   value: string;
   unit?: string;
   tone?: "bad" | "warn" | "ok";
+  badge?: ReactNode;
 }) {
   return (
     <div className="tile">
@@ -78,8 +80,15 @@ export function MetricTile({
         {value}
         {unit && <span className="sub"> {unit}</span>}
       </div>
+      {badge}
     </div>
   );
+}
+
+/** How a KPI value was obtained. Nothing derived or substituted is shown as measured. */
+export const QUALITY_TONE = { measured: "teal", derived: "amber", substituted: "vio", unavailable: "gray" } as const;
+export function QualityChip({ quality }: { quality: keyof typeof QUALITY_TONE }) {
+  return <span data-quality={quality}><Chip tone={QUALITY_TONE[quality]}>{quality}</Chip></span>;
 }
 
 export function CardHeader({

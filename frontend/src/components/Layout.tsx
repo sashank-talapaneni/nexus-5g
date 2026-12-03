@@ -96,6 +96,7 @@ export function Header() {
   const active = Array.isArray(sources.data) ? sources.data.find((x) => x.active) : undefined;
   const amber = fallback || !!active?.fallback_active || !!active?.placeholder || (!!active && active.source !== "simulation" && active.health !== "ok");
   const pillLabel = active?.label ?? sourceLabel;
+  const connectedLive = !amber && active?.source === "open5gs_live";
   const { incidentId } = useIncidentId();
   const reduce = useUi((s) => s.reduceMotion);
   const setReduce = useUi((s) => s.setReduceMotion);
@@ -132,7 +133,7 @@ export function Header() {
       <span className="sub" data-testid="link-status" role="status">
         {link === "live" ? "Live" : link === "connecting" ? "Connecting..." : "Reconnecting..."}
       </span>
-      <span className={`src-pill ${amber ? "amber" : "sim"}`} style={{ marginLeft: 0 }} aria-label="Data source">
+      <span className={`src-pill ${amber ? "amber" : connectedLive ? "live" : "sim"}`} style={{ marginLeft: 0 }} aria-label="Data source">
         {pillLabel}
       </span>
     </header>

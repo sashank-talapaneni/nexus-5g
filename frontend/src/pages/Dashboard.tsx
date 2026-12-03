@@ -1,6 +1,6 @@
 import { IncidentProgress } from "../components/IncidentProgress";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CartesianGrid,
   Line as RLine,
@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { api } from "../api/client";
-import type { FaultType } from "../api/types";
+import type { FaultType, RealVsInjected } from "../api/types";
 import { Twin, useTwinView } from "../components/twin/Twin";
 import { liveNodes } from "../mocks/nodes";
 import { DataState, type DataStatus } from "../components/DataState";
@@ -59,19 +59,45 @@ function retryLoad() {
   window.location.reload();
 }
 
-function FaultInjection() {
+const DURATIONS = [30, 60, 90, 120, 300, 600, 900];
+
+/** Keeps the real-versus-injected record fresh; only the live lab has one. */
+function useRealVsInjected(): RealVsInjected | undefined {
   const source = useLive((s) => s.source);
+  const live = source === "open5gs_live";
+  const q = useQuery({ queryKey: ["real-vs-injected"], queryFn: api.realVsInjected, refetchInterval: 3000, enabled: live });
+  return live && q.data?.available && q.data.ground_truth ? q.data : undefined;
+}
+
+function FaultInjection() {
+  const qc = useQueryClient();
+  const source = useLive((s) => s.source);
+  const sourceLabel = useLive((s) => s.sourceLabel);
   const seed = useLive((s) => s.seed);
+  const simulation = source === "simulation";
+  const live = source === "open5gs_live";
+  const enabled = simulation || live;
   const [kind, setKind] = useState<FaultType>("congestion");
   const [node, setNode] = useState("upf_1");
   const [sev, setSev] = useState(0.7);
-  const [duration, setDuration] = useState(300);
+  const [chosen, setDuration] = useState<number | null>(null);
+  const duration = chosen ?? (live ? 60 : 300);
+  const [saved, setSaved] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const simulation = source === "simulation";
+  const body = { fault_type: kind, node_id: node, severity: sev, duration_s: duration };
+  const plan = useQuery({
+    queryKey: ["fault-plan", source, kind, node, sev, duration],
+    queryFn: () => api.faultPlan(body),
+    retry: false,
+  });
 
   const inject = useMutation({
-    mutationFn: () => api.inject({ fault_type: kind, node_id: node, severity: sev, duration_s: duration }),
-    onSuccess: () => setMessage({ ok: true, text: `Injected ${FAULT_LABELS[kind].toLowerCase()} on ${node}.` }),
+    mutationFn: () => api.inject(body),
+    onSuccess: (r) => {
+      setSaved(r?.ground_truth?.scenario_id ?? null);
+      setMessage({ ok: true, text: `Injected ${FAULT_LABELS[kind].toLowerCase()} on ${node}.` });
+      void qc.invalidateQueries({ queryKey: ["real-vs-injected"] });
+    },
     onError: (e: Error) => setMessage({ ok: false, text: e.message }),
   });
   const clear = useMutation({
@@ -79,17 +105,23 @@ function FaultInjection() {
     onSuccess: (r) => setMessage({ ok: true, text: `Cleared ${r.cleared} fault${r.cleared === 1 ? "" : "s"}.` }),
     onError: (e: Error) => setMessage({ ok: false, text: e.message }),
   });
+  const actingOn = live ? "Open5GS live lab" : simulation ? "Simulation" : sourceLabel;
 
   return (
-    <GlassCard className="f1" style={{ flex: 1.5, padding: "14px 18px" }}>
+    <GlassCard className="f1 inject-card" style={{ flex: 2.2, padding: "14px 18px" }} data-testid="fault-injection">
       <div className="row between center">
-        <span className="t">Fault injection</span>
-        <Chip tone="amber">Simulation only</Chip>
+        <span className="t">{live ? "Fault injection · real lab" : "Fault injection"}</span>
+        {live ? <Chip tone="rose">Real faults, lab only</Chip> : <Chip tone="amber">Simulation only</Chip>}
       </div>
-      <div className="row" style={{ marginTop: 10 }}>
-        <div style={{ flex: 1.5, minWidth: 0 }}>
+      <div className="sub" style={{ marginTop: 6 }} data-testid="acting-on">
+        Acting on: <b className={live ? "ok" : "t2"}>{actingOn}</b>.
+        {live && " With the Simulation source selected this panel injects simulated faults instead."}
+        {!enabled && " Injection is off for this source."}
+      </div>
+      <div className="row" style={{ marginTop: 8, gap: 10 }}>
+        <div style={{ flex: 1.4, minWidth: 0 }}>
           <label className="lab" htmlFor="ft">Fault type</label>
-          <select id="ft" className="field" style={{ fontSize: 12 }} value={kind} disabled={!simulation} onChange={(e) => setKind(e.target.value as FaultType)}>
+          <select id="ft" className="field" style={{ fontSize: 12 }} value={kind} disabled={!enabled} onChange={(e) => setKind(e.target.value as FaultType)}>
             {(Object.keys(FAULT_LABELS) as FaultType[]).map((k) => (
               <option key={k} value={k}>{FAULT_LABELS[k]}</option>
             ))}
@@ -97,34 +129,77 @@ function FaultInjection() {
         </div>
         <div className="f1">
           <label className="lab" htmlFor="fn">Node</label>
-          <select id="fn" className="field mono" value={node} disabled={!simulation} onChange={(e) => setNode(e.target.value)}>
+          <select id="fn" className="field mono" value={node} disabled={!enabled} onChange={(e) => setNode(e.target.value)}>
             {NODE_IDS.map((n) => (
               <option key={n}>{n}</option>
             ))}
           </select>
         </div>
         <div className="f1">
-          <label className="lab" htmlFor="fs">Severity <span className="mono">{sev.toFixed(1)}</span></label>
-          <input id="fs" type="range" min={0.1} max={1} step={0.1} value={sev} disabled={!simulation} onChange={(e) => setSev(+e.target.value)} style={{ width: "100%", accentColor: "#8b5cf6", marginTop: 8 }} />
+          <label className="lab" htmlFor="fd">Duration</label>
+          <select id="fd" className="field mono" value={duration} disabled={!enabled} onChange={(e) => setDuration(+e.target.value)}>
+            {DURATIONS.map((d) => (
+              <option key={d} value={d}>{d} s</option>
+            ))}
+          </select>
         </div>
-        <div style={{ width: 84 }}>
-          <label className="lab" htmlFor="fd">Seconds</label>
-          <input id="fd" className="field mono" type="number" min={10} max={3600} step={10} value={duration} disabled={!simulation} onChange={(e) => setDuration(+e.target.value)} />
+        <div className="f1">
+          <label className="lab" htmlFor="fs">Severity <span className="mono">{sev.toFixed(1)}</span></label>
+          <input id="fs" type="range" min={0.1} max={1} step={0.1} value={sev} disabled={!enabled} onChange={(e) => setSev(+e.target.value)} style={{ width: "100%", accentColor: "#8b5cf6", marginTop: 8 }} />
         </div>
       </div>
-      <div className="row center" style={{ marginTop: 12 }}>
-        <button className="btn" disabled={!simulation || inject.isPending} onClick={() => inject.mutate()}>Inject fault</button>
-        <button className="btn2" disabled={!simulation || clear.isPending} onClick={() => clear.mutate()}>Clear faults</button>
-        <span className="sub" style={{ marginLeft: "auto" }}>
-          {simulation ? `Seed ${seed ?? "n/a"} · reproducible` : "Injection is off: data source is not simulation"}
+      <div className="tile" style={{ marginTop: 8, padding: "8px 11px" }} data-testid="fault-plan">
+        <div className="sub">{live ? "What will run in the lab" : "What will run"}</div>
+        <div className="mono" style={{ fontSize: 11.5, marginTop: 2 }}>
+          {plan.data?.description ?? (plan.isError ? "The plan could not be loaded. Check that the backend is running." : "Loading…")}
+        </div>
+      </div>
+      <div className="row center" style={{ marginTop: 10, gap: 8, flexWrap: "wrap" }}>
+        <button className="btn" disabled={!enabled || inject.isPending} onClick={() => inject.mutate()}>{live ? "Inject real fault" : "Inject fault"}</button>
+        <button className="btn2" disabled={!enabled || clear.isPending} onClick={() => clear.mutate()}>Clear faults</button>
+        <span className="sub" style={{ marginLeft: "auto" }} data-testid="ground-truth-id">
+          {saved ? `Ground truth saved as ${saved}` : simulation ? `Seed ${seed ?? "n/a"} · reproducible` : live ? "No fault injected yet" : "Injection is off: recorded data is replayed as captured"}
         </span>
       </div>
+      {inject.isPending && live && <div role="status" className="sub" style={{ marginTop: 6 }}>Starting the fault in the lab…</div>}
       {message && (
         <div role={message.ok ? "status" : "alert"} className={message.ok ? "sub" : "bad"} style={{ marginTop: 8 }}>
           {message.text}
         </div>
       )}
+      {live && (
+        <div className="note" style={{ marginTop: 8 }}>
+          The fault clears on its own after the chosen duration, or at once with Clear faults. The system never acts on the lab; remediation stays simulated.
+        </div>
+      )}
     </GlassCard>
+  );
+}
+
+const seconds = (v: number | null | undefined) => (v == null ? "not yet" : `${v.toFixed(v < 10 ? 1 : 0)} s`);
+
+function RealVersusInjected({ data }: { data: RealVsInjected }) {
+  const gt = data.ground_truth!;
+  const rows: [string, string][] = [
+    ["Injected node", gt.node_id],
+    ["Ranked source", data.ranked_source ? `${data.ranked_source}${data.injected_rank ? ` (injected is rank ${data.injected_rank})` : ""}` : "not ranked yet"],
+    ["Fault to alert", seconds(data.fault_to_alert_s)],
+    ["Alert to audit", seconds(data.alert_to_audit_s)],
+  ];
+  return (
+    <DenseCard className="rvi" data-testid="real-vs-injected">
+      <span className="t">Real versus injected</span>
+      <div className="sub">{FAULT_LABELS[gt.fault_type]} · {gt.scenario_id} · {data.active ? "running" : "over"}</div>
+      <table className="tbl" style={{ marginTop: 6 }}>
+        <thead><tr><th>Item</th><th>Value</th></tr></thead>
+        <tbody>
+          {rows.map(([k, v]) => (
+            <tr key={k}><td>{k}</td><td className="mono">{v}</td></tr>
+          ))}
+          <tr><td>Source</td><td><Chip tone="teal">{data.source_label}</Chip></td></tr>
+        </tbody>
+      </table>
+    </DenseCard>
   );
 }
 
@@ -132,12 +207,13 @@ function AlertsTable() {
   const alerts = useLive((s) => s.alerts);
   const loaded = useLive((s) => s.loaded);
   const engine = useLive((s) => s.engine);
+  const source = useLive((s) => s.source);
   const status: DataStatus = !loaded ? "loading" : alerts.length === 0 ? "empty" : "ready";
   return (
     <DenseCard style={{ flex: 1.1 }}>
       <div className="row between center">
         <span className="t">Recent alerts</span>
-        <span className="sub">Mechanism: {engine?.mechanism ?? "n/a"} · simulated time</span>
+        <span className="sub">Mechanism: {engine?.mechanism ?? "n/a"} · {source === "simulation" ? "simulated time" : source === "open5gs_live" ? "UTC" : "replay time, UTC"}</span>
       </div>
       <DataState
         status={status}
@@ -196,6 +272,7 @@ function AlertsTable() {
 function TelemetryChart() {
   const ticks = useLive((s) => s.ticks);
   const label = useLive((s) => s.sourceLabel);
+  const source = useLive((s) => s.source);
   const faults = useLive((s) => s.activeFaults);
   const status = useDataStatus();
   const [node, setNode] = useState("upf_1");
@@ -210,7 +287,7 @@ function TelemetryChart() {
       <div className="row between center">
         <span className="t">Live telemetry · <span className="mono">{node}</span></span>
         <span className="sub">
-          Source: {label} · {view.label} in {view.unit} · 5 s interval · last {minutes || "<1"} min
+          Source: {label}{source === "open5gs_live" ? " · Prometheus" : ""} · {view.label} in {view.unit} · 5 s interval · last {minutes || "<1"} min
         </span>
       </div>
       <div className="row center" style={{ marginTop: 8, gap: 8 }}>
@@ -280,6 +357,7 @@ export default function Dashboard() {
   const twinNodes = liveNodes(predictions).filter((n) => sliceIds.has(n.id));
   const twin = useTwinView("3d");
   const { node: selectedNode, select: selectNode } = useSelectedNode(topNode ?? "upf_1");
+  const versus = useRealVsInjected();
   const riskColour =
     heroScore == null ? "#b6b1d9" : heroScore >= 0.6 ? "#fb7185" : heroScore >= 0.35 ? "#fcd34d" : "#f1efff";
 
@@ -295,6 +373,7 @@ export default function Dashboard() {
             ) : (
               <Chip tone="teal">No active incident</Chip>
             )}
+            {versus && <Chip tone="teal">Real lab fault</Chip>}
             {faults.length > 0 && (
               <Chip tone="amber">{`Injected fault running on ${faults.map((f) => f.node_id).join(", ")}`}</Chip>
             )}
@@ -416,9 +495,10 @@ export default function Dashboard() {
         <FaultInjection />
       </div>
 
-      <div className="row" style={{ minHeight: 330 }}>
+      <div className={`row bottom-row${versus ? " three" : ""}`} style={{ minHeight: 330 }}>
         <AlertsTable />
         <TelemetryChart />
+        {versus && <RealVersusInjected data={versus} />}
       </div>
     </>
   );

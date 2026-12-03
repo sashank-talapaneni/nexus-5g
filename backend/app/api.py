@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
@@ -11,6 +12,7 @@ from . import monitoring, storage, uploads
 from .config_loader import Topology
 from .detect.alerts import risk_class
 from .lab.client import LabUnavailable
+from .lab.report import with_lab
 from .observatory import build_observatory
 from .provenance import build_provenance
 from .runtime import Runtime
@@ -61,6 +63,7 @@ from .schemas.stage5 import (
 )
 from .topology.graph import PropertyGraph
 
+log = logging.getLogger("nexus.api")
 router = APIRouter(prefix="/api")
 BOOTSTRAP_TICKS = 60
 MAX_LIMIT = 5000
@@ -395,12 +398,22 @@ async def get_benchmarks(request: Request) -> BenchmarkReport:
         )
     try:
         raw = json.loads(await asyncio.to_thread(path.read_text, encoding="utf-8"))
-        return BenchmarkReport(
+        report = BenchmarkReport(
             available=True,
             **{k: raw[k] for k in BenchmarkReport.model_fields if k in raw and k != "available"},
         )
     except (OSError, ValueError, KeyError):
         return BenchmarkReport(available=False, note="results/benchmarks.json could not be read.")
+    lab_raw, _ = await asyncio.to_thread(
+        _read_result, rt_of(request), "lab_eval.json", "scripts/eval_lab.py"
+    )
+    if lab_raw is not None:
+        try:
+            report.targets = with_lab(report.targets, lab_raw)
+            report.lab = lab_raw
+        except (KeyError, TypeError, ZeroDivisionError):
+            log.warning("results/lab_eval.json is not in the expected shape; not shown")
+    return report
 
 
 def _read_result(rt: Runtime, name: str, hint: str) -> tuple[dict | None, str]:

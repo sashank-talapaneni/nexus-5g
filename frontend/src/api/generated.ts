@@ -112,6 +112,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/faults/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fault Plan
+         * @description What injecting this would run on the active source. Changes nothing.
+         */
+        post: operations["fault_plan_api_faults_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/forecast/{node_id}": {
         parameters: {
             query?: never;
@@ -236,6 +256,63 @@ export interface paths {
         get: operations["get_provenance_api_incidents__incident_id__provenance_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/real-vs-injected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Real Vs Injected */
+        get: operations["real_vs_injected_api_lab_real_vs_injected_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lab Status
+         * @description Services, registration and PDU sessions read from the lab, plus the last script run.
+         */
+        get: operations["lab_status_api_lab_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lab Action
+         * @description Run one of the three fixed lab scripts (start, stop, check).
+         */
+        post: operations["lab_action_api_lab__action__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -433,7 +510,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sim Inject */
+        /**
+         * Sim Inject
+         * @description Inject into the active source: the simulator, or a real fault in the running lab.
+         */
         post: operations["sim_inject_api_sim_inject_post"];
         delete?: never;
         options?: never;
@@ -455,6 +535,23 @@ export interface paths {
          * @description Advance the simulation now instead of waiting for the collector (demos and tests).
          */
         post: operations["sim_step_api_sim_step_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sources Health */
+        get: operations["sources_health_api_sources_health_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -881,6 +978,8 @@ export interface components {
             forecast?: Record<string, never>;
             /** Generated At */
             generated_at?: string | null;
+            /** Lab */
+            lab?: Record<string, never> | null;
             /** Localisation */
             localisation?: Record<string, never>;
             /**
@@ -902,6 +1001,14 @@ export interface components {
             area: string;
             /** Evidence */
             evidence: string;
+            /**
+             * Lab Status
+             * @default not_measured
+             * @enum {string}
+             */
+            lab_status: "pass" | "fail" | "not_measured";
+            /** Lab Value */
+            lab_value?: string | null;
             /** Metric */
             metric: string;
             /**
@@ -1137,6 +1244,19 @@ export interface components {
             /** Risk */
             risk?: number | null;
             risk_class?: components["schemas"]["RiskClass"] | null;
+            source: components["schemas"]["DataSource"];
+        };
+        /**
+         * FaultPlan
+         * @description What the injection panel says before anything is injected.
+         */
+        FaultPlan: {
+            /** Acting On */
+            acting_on: string;
+            /** Description */
+            description: string;
+            /** Real */
+            real: boolean;
             source: components["schemas"]["DataSource"];
         };
         /**
@@ -1453,6 +1573,77 @@ export interface components {
         InjectResponse: {
             ground_truth: components["schemas"]["GroundTruth"];
         };
+        /**
+         * LabJob
+         * @description One run of an allow-listed lab script.
+         */
+        LabJob: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "start" | "stop" | "check";
+            /** Exit Code */
+            exit_code?: number | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Output */
+            output?: string[];
+            /** Running */
+            running: boolean;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
+        /** LabService */
+        LabService: {
+            /** Name */
+            name: string;
+            /** Up */
+            up: boolean;
+        };
+        /** LabSlice */
+        LabSlice: {
+            /** Gnb Up */
+            gnb_up: boolean;
+            /** Name */
+            name: string;
+            /** Pdu Session */
+            pdu_session: boolean;
+            /** Registered */
+            registered: boolean;
+            /** Slice */
+            slice: number;
+            /** Snssai */
+            snssai: string;
+            /** Traffic Mbps */
+            traffic_mbps?: number | null;
+            /** Tunnel */
+            tunnel?: string | null;
+            /** Ue Address */
+            ue_address?: string | null;
+        };
+        /** LabStatus */
+        LabStatus: {
+            /** Detail */
+            detail?: string | null;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Host */
+            host?: string | null;
+            job?: components["schemas"]["LabJob"] | null;
+            /** Services */
+            services?: components["schemas"]["LabService"][];
+            /** Slices */
+            slices?: components["schemas"]["LabSlice"][];
+            /** Up */
+            up: boolean;
+        };
         /** LiveMonitoring */
         LiveMonitoring: {
             /** Fault To Alert Latency S */
@@ -1577,6 +1768,8 @@ export interface components {
             ingestion_accepted: number;
             /** Ingestion Rejected */
             ingestion_rejected: number;
+            /** Nodes */
+            nodes?: components["schemas"]["NodeMetricQuality"][];
             /** Reject Reasons */
             reject_reasons?: {
                 [key: string]: number;
@@ -1813,6 +2006,16 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** NodeMetricQuality */
+        NodeMetricQuality: {
+            /** Method */
+            method: string;
+            /** Metric */
+            metric: string;
+            /** Node Id */
+            node_id: string;
+            quality: components["schemas"]["MetricQuality"];
+        };
         /**
          * NodeType
          * @enum {string}
@@ -1977,6 +2180,33 @@ export interface components {
             score: number;
         };
         /**
+         * RealVsInjected
+         * @description Only for the live lab with a recorded ground truth; every value is measured or null.
+         */
+        RealVsInjected: {
+            /**
+             * Active
+             * @default false
+             */
+            active: boolean;
+            /** Alert To Audit S */
+            alert_to_audit_s?: number | null;
+            /** Available */
+            available: boolean;
+            /** Fault To Alert S */
+            fault_to_alert_s?: number | null;
+            ground_truth?: components["schemas"]["GroundTruth"] | null;
+            /** Incident Id */
+            incident_id?: string | null;
+            /** Injected Rank */
+            injected_rank?: number | null;
+            /** Ranked Source */
+            ranked_source?: string | null;
+            source: components["schemas"]["DataSource"];
+            /** Source Label */
+            source_label: string;
+        };
+        /**
          * ResultFile
          * @description A stored result file served as is (ablations.json, performance.json, coverage.json).
          */
@@ -2105,6 +2335,16 @@ export interface components {
          * @enum {string}
          */
         SourceHealth: "ok" | "degraded" | "down" | "not_configured";
+        /** SourceHealthRow */
+        SourceHealthRow: {
+            /** Frames Per Min */
+            frames_per_min: number;
+            /** Label */
+            label: string;
+            /** Rejected */
+            rejected: number;
+            source: components["schemas"]["DataSource"];
+        };
         /** SourceStatus */
         SourceStatus: {
             /** Active */
@@ -2555,6 +2795,39 @@ export interface operations {
             };
         };
     };
+    fault_plan_api_faults_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InjectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaultPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_forecast_api_forecast__node_id__get: {
         parameters: {
             query?: never;
@@ -2749,6 +3022,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Provenance"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    real_vs_injected_api_lab_real_vs_injected_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RealVsInjected"];
+                };
+            };
+        };
+    };
+    lab_status_api_lab_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabStatus"];
+                };
+            };
+        };
+    };
+    lab_action_api_lab__action__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action: "start" | "stop" | "check";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabJob"];
                 };
             };
             /** @description Validation Error */
@@ -3048,6 +3392,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sources_health_api_sources_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceHealthRow"][];
                 };
             };
         };

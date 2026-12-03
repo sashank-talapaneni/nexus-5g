@@ -282,8 +282,8 @@ describe("Data sources page", () => {
     const cards = await screen.findByTestId("source-cards");
     const el = (s: string) => cards.querySelector(`[data-source="${s}"]`) as HTMLElement;
     await waitFor(() => expect(el("simulation")).toHaveAttribute("data-active", "true"));
-    expect(el("simulation")).toHaveTextContent("Active");
-    expect(el("open5gs_live")).toHaveTextContent("Not connected");
+    expect(el("simulation").closest(".source-card")).toHaveTextContent("Selected");
+    expect(el("open5gs_live")).toHaveTextContent("Not selected");
     expect(el("upload")).toHaveTextContent("No file uploaded yet");
   });
 
@@ -292,11 +292,12 @@ describe("Data sources page", () => {
     renderAt("/sources");
     const table = await screen.findByTestId("availability");
     expect(within(table).getAllByRole("row")).toHaveLength(7);
-    expect(table.querySelector('[data-metric="prb_utilization"]')).toHaveTextContent("Derived");
-    expect(table.querySelector('[data-metric="cpu"]')).toHaveTextContent("Measured");
+    expect(table.querySelector('[data-metric="prb_utilization"]')).toHaveTextContent("derived");
+    expect(table.querySelector('[data-metric="cpu"]')).toHaveTextContent("measured");
     const health = await screen.findByTestId("source-health");
-    expect(health).toHaveTextContent("1,440");
-    expect(health).toHaveTextContent("WebSocket clients");
+    await waitFor(() => expect(health).toHaveTextContent("Simulation data"));
+    expect(health).toHaveTextContent("Frames / min");
+    expect(health.querySelector('[data-row="simulation"]')).toHaveTextContent("12");
   });
 
   it("an invalid upload is rejected with the reasons and nothing is reported as stored", async () => {
@@ -387,9 +388,10 @@ describe("Data sources page", () => {
     sourcesNetwork();
     renderAt("/sources");
     const card = await screen.findByTestId("llm-card");
-    await waitFor(() => expect(within(card).getByRole("radio", { name: /Offline rules/ })).toBeChecked());
+    const select = await within(card).findByRole("combobox", { name: "Provider" });
+    expect(select).toHaveValue("offline");
     expect(within(card).getByText("Offline rules", { selector: ".chip" })).toBeInTheDocument();
-    for (const name of [/Anthropic/, /OpenAI/, /Ollama/]) expect(within(card).getByRole("radio", { name })).toBeDisabled();
+    for (const name of [/Anthropic/, /OpenAI/, /Ollama/]) expect(within(card).getByRole("option", { name })).toBeDisabled();
     expect(card).toHaveTextContent("Set ANTHROPIC_API_KEY in .env");
   });
 
@@ -411,7 +413,7 @@ describe("Data sources page", () => {
     const user = userEvent.setup();
     renderAt("/sources");
     const card = await screen.findByTestId("llm-card");
-    await user.click(await within(card).findByRole("radio", { name: /Anthropic/ }));
+    await user.selectOptions(await within(card).findByRole("combobox", { name: "Provider" }), "anthropic");
     await waitFor(() => expect(within(card).getByText("LLM", { selector: ".chip" })).toBeInTheDocument());
   });
 });

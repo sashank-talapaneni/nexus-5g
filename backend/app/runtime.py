@@ -108,7 +108,9 @@ class Runtime:
         self.lab_model_status: ModelStatus | None = None
         if settings.scorer != "heuristic" and (settings.lab_model_dir / "model.pt").is_file():
             status = load_model_status(settings.lab_model_dir)
-            self.lab_model_status = status if status.loaded else None
+            # "use_live" is set by scripts/train_lab.py from the val split, never from test
+            use = status.loaded is not None and status.loaded.metadata.get("use_live", True)
+            self.lab_model_status = status if use else None
         self.lab_agent = LabAgent(settings.lab_agent_url)
         self.lab_control = LabControl()
         self.lab_truths: list[GroundTruth] = []  # real faults injected from this app
