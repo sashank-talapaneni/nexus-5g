@@ -218,7 +218,7 @@ function AlertsTable() {
   const source = useLive((s) => s.source);
   const status: DataStatus = !loaded ? "loading" : alerts.length === 0 ? "empty" : "ready";
   return (
-    <DenseCard style={{ flex: 1.1 }}>
+    <DenseCard style={{ flex: 1.1 }} className="alerts-card">
       <div className="row between center">
         <span className="t">Recent alerts</span>
         <span className="sub">Mechanism: {engine?.mechanism ?? "n/a"} · {source === "simulation" ? "simulated time" : source === "open5gs_live" ? "UTC" : "replay time, UTC"}</span>
@@ -233,6 +233,7 @@ function AlertsTable() {
         onRetry={retryLoad}
         minHeight={120}
       >
+        <div style={{ overflowX: "auto" }}>
         <table className="tbl" style={{ marginTop: 4 }} data-testid="alerts-table">
           <thead>
             <tr>
@@ -272,6 +273,7 @@ function AlertsTable() {
             ))}
           </tbody>
         </table>
+        </div>
       </DataState>
     </DenseCard>
   );

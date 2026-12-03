@@ -20,7 +20,7 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 | CSV/JSON telemetry and topology ingestion validated | Done | `tests/test_stage5_uploads.py` (25+ cases), failure row 9 in `test_stage7_failures.py` |
 | SQLite storage and incident IDs consistent | Done | `test_ingest_storage.py`, `test_orchestrator.py::test_audit_survives_a_restart_and_is_append_only`, `e2e:follow` (INC-001 kept across pages) |
 | WebSocket updates and reconnection tested | Done | `test_api_stream.py::test_reconnect_recovers_missed_frames_over_http`, failure row 10, `e2e` backend-restart recovery |
-| Open5GS/UERANSIM laboratory pathway verified | **Not done** | Adapter, mapping, recorded replay and failure path are tested (`test_stage6_open5gs.py`, `e2e:open5gs`), but no live lab was ever run (WSL not installed) and the recorded session is a generated placeholder. User-only steps: `docs/LAB_SETUP.md` |
+| Open5GS/UERANSIM laboratory pathway verified | Done | Scripted lab (`scripts/lab/`), registration and PDU sessions per slice (`docs/evidence/lab_registration.txt`), real capture replayed (`fixtures/open5gs_session.jsonl`), Demo A on the live lab (`npm run e2e:lab`, `docs/evidence/lab_live_demo.json`, `stage9-live-*.png`), 45 labelled sessions (`data/lab/`), `test_stage9_*.py` |
 | Source provenance and metric units documented | Done | `docs/OPEN5GS_METRICS.md`, T5, T6, metric availability table on Data sources, `test_stage5_llm_provenance.py::test_metric_availability_*` |
 
 ## Intelligence
@@ -53,7 +53,7 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 | Six-section navigation working | Done | `app.test.tsx`, all e2e suites |
 | 2D topology and 3D twin functional | Done | `stage5.test.tsx`, `e2e:follow` (real 3D canvas rendered), screenshots `stage5-topology-3d.png`, `stage5-topology-2d.png` |
 | Diagnosis and remediation workflow visible | Done | `e2e:lifecycle`, `stage3-diagnosis-*.png` |
-| Signal provenance and observatory retained | Done | `test_stage5_observatory.py`, provenance tests, `stage5-provenance.png`. Observatory has only been exercised with simulation vs upload and recorded placeholder, never real lab data |
+| Signal provenance and observatory retained | Done | `test_stage5_observatory.py`, provenance tests, `stage5-provenance.png`. Observatory compares the real lab with simulation (`stage9-live-sources-fault.png`) |
 | Validation and audit views integrated | Done | `stage7.test.tsx`, `npm run e2e:validation` (18 pass marks rendered from the real backend), `docs/design/screenshots/stage7-validation-offline.png` |
 | Loading, empty and error states handled | Done | `DataState` tests in `app.test.tsx`, error test in `stage7.test.tsx`, per-page tests |
 
@@ -84,5 +84,6 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 
 Failed (reported, not tuned): GRU advantage (+0.012 vs 0.03), time-to-breach (55% vs 70%), injection-to-audit p95 on
 the 30 benchmark incidents (25 s vs 15 s, T66; Demo A alone measures 15 s).
-Not measured: hosted-LLM diagnosis quality (no key), hard simulation set and lab data (shown as "not run").
-Not done: live Open5GS lab and real capture (Stage 6 stays unticked).
+Not measured: hosted-LLM diagnosis quality (no key), hard simulation set (shown as "not run").
+Lab test split, model in use (EVALUATION_REPORT 17), also missed: GRU advantage over the heuristic, localisation
+Top-1 0.70, highest-risk baseline not beaten, diagnosis 6/10, injection to audit 30 s, fault-window coverage 0%.

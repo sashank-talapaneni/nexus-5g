@@ -1,0 +1,72 @@
+{
+  "built_from": "train split",
+  "windows": 154816,
+  "slices": [
+    "URLLC",
+    "eMBB",
+    "mMTC"
+  ],
+  "note": "plausible relationship (correlation within a directional prior), not causal proof",
+  "edges": [
+    {
+      "cause": "packet_loss",
+      "effect": "throughput_mbps",
+      "strength": 0.5506318647254176,
+      "votes": 3,
+      "slices": 3,
+      "per_slice": {
+        "URLLC": 0.565,
+        "eMBB": 0.564,
+        "mMTC": 0.523
+      }
+    },
+    {
+      "cause": "prb_utilization",
+      "effect": "cpu",
+      "strength": 0.48039829621723823,
+      "votes": 3,
+      "slices": 3,
+      "per_slice": {
+        "URLLC": 0.462,
+        "eMBB": 0.475,
+        "mMTC": 0.505
+      }
+    },
+    {
+      "cause": "latency_ms",
+      "effect": "throughput_mbps",
+      "strength": 0.4409898313017198,
+      "votes": 3,
+      "slices": 3,
+      "per_slice": {
+        "URLLC": 0.48,
+        "eMBB": 0.467,
+        "mMTC": 0.376
+      }
+    },
+    {
+      "cause": "memory",
+      "effect": "cpu",
+      "strength": 0.43568954203259863,
+      "votes": 3,
+      "slices": 3,
+      "per_slice": {
+        "URLLC": 0.401,
+        "eMBB": 0.429,
+        "mMTC": 0.477
+      }
+    },
+    {
+      "cause": "latency_ms",
+      "effect": "packet_loss",
+      "strength": 0.24512192129391633,
+      "votes": 2,
+      "slices": 3,
+      "per_slice": {
+        "URLLC": 0.192,
+        "eMBB": 0.247,
+        "mMTC": 0.243
+      }
+    }
+  ]
+}

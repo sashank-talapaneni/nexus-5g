@@ -16,7 +16,8 @@ const h = createHarness({
   apiPort: 8019,
   webPort: 5191,
   speed: "1", // live data is polled in real time
-  extraEnv: { DATA_SOURCE: "open5gs_live", LAB_AGENT_URL: AGENT, PROMETHEUS_URL: "http://127.0.0.1:9090" },
+  // start on the simulator so the observatory has a shadow to compare the real lab with
+  extraEnv: { DATA_SOURCE: "simulation", LAB_AGENT_URL: AGENT, PROMETHEUS_URL: "http://127.0.0.1:9090" },
 });
 mkdirSync(shots, { recursive: true });
 const clearFaults = () => fetch(`${AGENT}/faults/clear`, { method: "POST", headers: { "X-Nexus-Lab": "e2e" } }).catch(() => {});
@@ -33,6 +34,7 @@ try {
   page.on("pageerror", (e) => errors.push(String(e)));
   const pill = page.getByLabel("Data source");
   const shot = async (name) => {
+    await page.getByText("Live", { exact: true }).first().waitFor({ timeout: 40000 });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(800);
     await page.screenshot({ path: join(shots, `stage9-live-${name}.png`), fullPage: true });
@@ -48,7 +50,9 @@ try {
 
   // ---- the lab is really up, and Check lab (from the app) agrees ----
   await page.goto(`${h.WEB}/sources`, { waitUntil: "domcontentloaded" });
-  await page.locator('[data-testid="lab-status"][data-up="true"]').waitFor({ timeout: 60000 });
+  await page.locator('[data-testid="lab-status"][data-up="true"]').waitFor({ timeout: 120000 });
+  await page.waitForTimeout(45000); // simulator frames for the observatory
+  await page.getByTestId("use-open5gs_live").click();
   await pill.getByText(LIVE).waitFor({ timeout: 40000 });
   result.check_lab = await labJob("Check lab", 180000);
   await shot("sources-check");
@@ -96,6 +100,8 @@ try {
     action: incident.diagnosis.recommended_action,
   };
   await shot("dashboard-fault");
+  const spill = await page.getByTestId("alerts-table").evaluate((t) => t.getBoundingClientRect().right - t.closest(".dense").getBoundingClientRect().right);
+  assert.ok(spill <= 0, `the alerts table runs ${spill}px past its card`);
 
   // ---- follow it across the pages ----
   const visit = async (path, tab, name, wait) => {
@@ -111,9 +117,10 @@ try {
   await visit(`/diagnosis${q}`, null, "diagnosis", '[data-testid="safety-gate"]');
   result.decision = await page.getByTestId("diagnosis-page").getAttribute("data-decision");
   for (const [tab, name] of [["Uncertainty", "uncertainty"], ["Causal evidence", "causal"], ["Forecast", "forecast"], ["Provenance", "provenance"]]) {
-    await visit(`/intelligence${q}`, tab, `intelligence-${name}`);
+    const ready = { uncertainty: "coverage-by-set", causal: "causal" }[name];
+    await visit(`/intelligence${q}`, tab, `intelligence-${name}`, ready && `[data-testid="${ready}"]`);
   }
-  await visit(`/sources${q}`, null, "sources-fault", '[data-testid="observatory"]');
+  await visit(`/sources${q}`, null, "sources-fault", '[data-testid="lab-slices"]');
   await visit(`/audit${q}`, "Incident audit", "audit", '[data-testid="audit-table"]');
   result.real_vs_injected = await h.json("/api/lab/real-vs-injected");
 
@@ -133,7 +140,7 @@ try {
 
   const real = errors.filter((e) => !/favicon|WebSocket connection|Failed to load resource|ERR_CONNECTION|status of 4\d\d/.test(e));
   assert.deepEqual(real, [], "browser console errors");
-  writeFileSync(join(root, "docs", "evidence", "lab_live_demo.json"), JSON.stringify(result, null, 2) + "\n");
+  writeFileSync(join(root, "docs", "evidence", "lab_live_demo_latest.json"), JSON.stringify(result, null, 2) + "\n");
   console.log("PASS", JSON.stringify(result, null, 2));
   await browser.close();
 } catch (e) {

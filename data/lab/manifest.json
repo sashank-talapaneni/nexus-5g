@@ -1,0 +1,481 @@
+{
+ "plan_seed": 42,
+ "interval_s": 5.0,
+ "samples_per_session": {
+  "lead": 30,
+  "fault": 12,
+  "tail": 6
+ },
+ "sessions": [
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "congestion",
+    "node_id": "router_1",
+    "severity": 0.78,
+    "duration_s": 60.0
+   },
+   "id": "LAB-001-congestion-router_1",
+   "file": "LAB-001-congestion-router_1.jsonl.gz"
+  },
+  {
+   "split": "val",
+   "fault": {
+    "fault_type": "packet_loss",
+    "node_id": "router_1",
+    "severity": 0.57,
+    "duration_s": 60.0
+   },
+   "id": "LAB-002-packet_loss-router_1",
+   "file": "LAB-002-packet_loss-router_1.jsonl.gz"
+  },
+  {
+   "split": "test",
+   "fault": {
+    "fault_type": "cpu_overload",
+    "node_id": "upf_2",
+    "severity": 0.74,
+    "duration_s": 60.0
+   },
+   "id": "LAB-003-cpu_overload-upf_2",
+   "file": "LAB-003-cpu_overload-upf_2.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "cpu_overload",
+    "node_id": "upf_3",
+    "severity": 0.79,
+    "duration_s": 60.0
+   },
+   "id": "LAB-004-cpu_overload-upf_3",
+   "file": "LAB-004-cpu_overload-upf_3.jsonl.gz"
+  },
+  {
+   "split": "calibration",
+   "fault": {
+    "fault_type": "vnf_degradation",
+    "node_id": "gnb_3",
+    "severity": 0.82,
+    "duration_s": 60.0
+   },
+   "id": "LAB-005-vnf_degradation-gnb_3",
+   "file": "LAB-005-vnf_degradation-gnb_3.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": null,
+   "id": "LAB-006-normal-all",
+   "file": "LAB-006-normal-all.jsonl.gz"
+  },
+  {
+   "split": "calibration",
+   "fault": {
+    "fault_type": "packet_loss",
+    "node_id": "app_1",
+    "severity": 0.65,
+    "duration_s": 60.0
+   },
+   "id": "LAB-007-packet_loss-app_1",
+   "file": "LAB-007-packet_loss-app_1.jsonl.gz"
+  },
+  {
+   "split": "val",
+   "fault": {
+    "fault_type": "latency_spike",
+    "node_id": "gnb_2",
+    "severity": 0.94,
+    "duration_s": 60.0
+   },
+   "id": "LAB-008-latency_spike-gnb_2",
+   "file": "LAB-008-latency_spike-gnb_2.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "latency_spike",
+    "node_id": "app_3",
+    "severity": 0.76,
+    "duration_s": 60.0
+   },
+   "id": "LAB-009-latency_spike-app_3",
+   "file": "LAB-009-latency_spike-app_3.jsonl.gz"
+  },
+  {
+   "split": "calibration",
+   "fault": {
+    "fault_type": "latency_spike",
+    "node_id": "app_1",
+    "severity": 0.95,
+    "duration_s": 60.0
+   },
+   "id": "LAB-010-latency_spike-app_1",
+   "file": "LAB-010-latency_spike-app_1.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "cpu_overload",
+    "node_id": "router_2",
+    "severity": 0.99,
+    "duration_s": 60.0
+   },
+   "id": "LAB-011-cpu_overload-router_2",
+   "file": "LAB-011-cpu_overload-router_2.jsonl.gz"
+  },
+  {
+   "split": "val",
+   "fault": null,
+   "id": "LAB-012-normal-all",
+   "file": "LAB-012-normal-all.jsonl.gz"
+  },
+  {
+   "split": "calibration",
+   "fault": {
+    "fault_type": "congestion",
+    "node_id": "gnb_1",
+    "severity": 0.76,
+    "duration_s": 60.0
+   },
+   "id": "LAB-013-congestion-gnb_1",
+   "file": "LAB-013-congestion-gnb_1.jsonl.gz"
+  },
+  {
+   "split": "test",
+   "fault": {
+    "fault_type": "cpu_overload",
+    "node_id": "gnb_2",
+    "severity": 0.66,
+    "duration_s": 60.0
+   },
+   "id": "LAB-014-cpu_overload-gnb_2",
+   "file": "LAB-014-cpu_overload-gnb_2.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "vnf_degradation",
+    "node_id": "upf_3",
+    "severity": 1.0,
+    "duration_s": 60.0
+   },
+   "id": "LAB-015-vnf_degradation-upf_3",
+   "file": "LAB-015-vnf_degradation-upf_3.jsonl.gz"
+  },
+  {
+   "split": "test",
+   "fault": null,
+   "id": "LAB-016-normal-all",
+   "file": "LAB-016-normal-all.jsonl.gz"
+  },
+  {
+   "split": "calibration",
+   "fault": {
+    "fault_type": "congestion",
+    "node_id": "upf_2",
+    "severity": 0.7,
+    "duration_s": 60.0
+   },
+   "id": "LAB-017-congestion-upf_2",
+   "file": "LAB-017-congestion-upf_2.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "packet_loss",
+    "node_id": "gnb_1",
+    "severity": 0.6,
+    "duration_s": 60.0
+   },
+   "id": "LAB-018-packet_loss-gnb_1",
+   "file": "LAB-018-packet_loss-gnb_1.jsonl.gz"
+  },
+  {
+   "split": "calibration",
+   "fault": {
+    "fault_type": "latency_spike",
+    "node_id": "upf_3",
+    "severity": 0.72,
+    "duration_s": 60.0
+   },
+   "id": "LAB-019-latency_spike-upf_3",
+   "file": "LAB-019-latency_spike-upf_3.jsonl.gz"
+  },
+  {
+   "split": "test",
+   "fault": {
+    "fault_type": "congestion",
+    "node_id": "gnb_2",
+    "severity": 0.84,
+    "duration_s": 60.0
+   },
+   "id": "LAB-020-congestion-gnb_2",
+   "file": "LAB-020-congestion-gnb_2.jsonl.gz"
+  },
+  {
+   "split": "test",
+   "fault": {
+    "fault_type": "packet_loss",
+    "node_id": "gnb_3",
+    "severity": 0.81,
+    "duration_s": 60.0
+   },
+   "id": "LAB-021-packet_loss-gnb_3",
+   "file": "LAB-021-packet_loss-gnb_3.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "latency_spike",
+    "node_id": "app_2",
+    "severity": 0.84,
+    "duration_s": 60.0
+   },
+   "id": "LAB-022-latency_spike-app_2",
+   "file": "LAB-022-latency_spike-app_2.jsonl.gz"
+  },
+  {
+   "split": "test",
+   "fault": {
+    "fault_type": "vnf_degradation",
+    "node_id": "router_1",
+    "severity": 0.53,
+    "duration_s": 60.0
+   },
+   "id": "LAB-023-vnf_degradation-router_1",
+   "file": "LAB-023-vnf_degradation-router_1.jsonl.gz"
+  },
+  {
+   "split": "calibration",
+   "fault": {
+    "fault_type": "cpu_overload",
+    "node_id": "gnb_1",
+    "severity": 0.89,
+    "duration_s": 60.0
+   },
+   "id": "LAB-024-cpu_overload-gnb_1",
+   "file": "LAB-024-cpu_overload-gnb_1.jsonl.gz"
+  },
+  {
+   "split": "test",
+   "fault": {
+    "fault_type": "latency_spike",
+    "node_id": "gnb_3",
+    "severity": 0.49,
+    "duration_s": 60.0
+   },
+   "id": "LAB-025-latency_spike-gnb_3",
+   "file": "LAB-025-latency_spike-gnb_3.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "packet_loss",
+    "node_id": "upf_1",
+    "severity": 0.79,
+    "duration_s": 60.0
+   },
+   "id": "LAB-026-packet_loss-upf_1",
+   "file": "LAB-026-packet_loss-upf_1.jsonl.gz"
+  },
+  {
+   "split": "val",
+   "fault": {
+    "fault_type": "vnf_degradation",
+    "node_id": "router_3",
+    "severity": 0.92,
+    "duration_s": 60.0
+   },
+   "id": "LAB-027-vnf_degradation-router_3",
+   "file": "LAB-027-vnf_degradation-router_3.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "cpu_overload",
+    "node_id": "router_3",
+    "severity": 0.91,
+    "duration_s": 60.0
+   },
+   "id": "LAB-028-cpu_overload-router_3",
+   "file": "LAB-028-cpu_overload-router_3.jsonl.gz"
+  },
+  {
+   "split": "val",
+   "fault": {
+    "fault_type": "congestion",
+    "node_id": "app_3",
+    "severity": 0.68,
+    "duration_s": 60.0
+   },
+   "id": "LAB-029-congestion-app_3",
+   "file": "LAB-029-congestion-app_3.jsonl.gz"
+  },
+  {
+   "split": "val",
+   "fault": {
+    "fault_type": "cpu_overload",
+    "node_id": "router_1",
+    "severity": 0.75,
+    "duration_s": 60.0
+   },
+   "id": "LAB-030-cpu_overload-router_1",
+   "file": "LAB-030-cpu_overload-router_1.jsonl.gz"
+  },
+  {
+   "split": "calibration",
+   "fault": {
+    "fault_type": "cpu_overload",
+    "node_id": "upf_1",
+    "severity": 0.85,
+    "duration_s": 60.0
+   },
+   "id": "LAB-031-cpu_overload-upf_1",
+   "file": "LAB-031-cpu_overload-upf_1.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "vnf_degradation",
+    "node_id": "upf_1",
+    "severity": 0.72,
+    "duration_s": 60.0
+   },
+   "id": "LAB-032-vnf_degradation-upf_1",
+   "file": "LAB-032-vnf_degradation-upf_1.jsonl.gz"
+  },
+  {
+   "split": "test",
+   "fault": {
+    "fault_type": "packet_loss",
+    "node_id": "app_3",
+    "severity": 0.97,
+    "duration_s": 60.0
+   },
+   "id": "LAB-033-packet_loss-app_3",
+   "file": "LAB-033-packet_loss-app_3.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "packet_loss",
+    "node_id": "router_3",
+    "severity": 0.65,
+    "duration_s": 60.0
+   },
+   "id": "LAB-034-packet_loss-router_3",
+   "file": "LAB-034-packet_loss-router_3.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "congestion",
+    "node_id": "router_3",
+    "severity": 0.6,
+    "duration_s": 60.0
+   },
+   "id": "LAB-035-congestion-router_3",
+   "file": "LAB-035-congestion-router_3.jsonl.gz"
+  },
+  {
+   "split": "test",
+   "fault": {
+    "fault_type": "congestion",
+    "node_id": "upf_3",
+    "severity": 0.58,
+    "duration_s": 60.0
+   },
+   "id": "LAB-036-congestion-upf_3",
+   "file": "LAB-036-congestion-upf_3.jsonl.gz"
+  },
+  {
+   "split": "test",
+   "fault": {
+    "fault_type": "vnf_degradation",
+    "node_id": "gnb_2",
+    "severity": 0.87,
+    "duration_s": 60.0
+   },
+   "id": "LAB-037-vnf_degradation-gnb_2",
+   "file": "LAB-037-vnf_degradation-gnb_2.jsonl.gz"
+  },
+  {
+   "split": "calibration",
+   "fault": {
+    "fault_type": "packet_loss",
+    "node_id": "router_2",
+    "severity": 0.8,
+    "duration_s": 60.0
+   },
+   "id": "LAB-038-packet_loss-router_2",
+   "file": "LAB-038-packet_loss-router_2.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "vnf_degradation",
+    "node_id": "app_2",
+    "severity": 0.53,
+    "duration_s": 60.0
+   },
+   "id": "LAB-039-vnf_degradation-app_2",
+   "file": "LAB-039-vnf_degradation-app_2.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "latency_spike",
+    "node_id": "router_3",
+    "severity": 0.57,
+    "duration_s": 60.0
+   },
+   "id": "LAB-040-latency_spike-router_3",
+   "file": "LAB-040-latency_spike-router_3.jsonl.gz"
+  },
+  {
+   "split": "test",
+   "fault": null,
+   "id": "LAB-041-normal-all",
+   "file": "LAB-041-normal-all.jsonl.gz"
+  },
+  {
+   "split": "calibration",
+   "fault": null,
+   "id": "LAB-042-normal-all",
+   "file": "LAB-042-normal-all.jsonl.gz"
+  },
+  {
+   "split": "test",
+   "fault": {
+    "fault_type": "latency_spike",
+    "node_id": "upf_1",
+    "severity": 0.67,
+    "duration_s": 60.0
+   },
+   "id": "LAB-043-latency_spike-upf_1",
+   "file": "LAB-043-latency_spike-upf_1.jsonl.gz"
+  },
+  {
+   "split": "train",
+   "fault": {
+    "fault_type": "congestion",
+    "node_id": "app_1",
+    "severity": 0.84,
+    "duration_s": 60.0
+   },
+   "id": "LAB-044-congestion-app_1",
+   "file": "LAB-044-congestion-app_1.jsonl.gz"
+  },
+  {
+   "split": "calibration",
+   "fault": {
+    "fault_type": "vnf_degradation",
+    "node_id": "router_2",
+    "severity": 0.54,
+    "duration_s": 60.0
+   },
+   "id": "LAB-045-vnf_degradation-router_2",
+   "file": "LAB-045-vnf_degradation-router_2.jsonl.gz"
+  }
+ ]
+}

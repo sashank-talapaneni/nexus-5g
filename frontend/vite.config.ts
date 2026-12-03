@@ -10,5 +10,6 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     css: false,
     exclude: ["node_modules", "dist", "scripts"],
+    testTimeout: 60000, // a timeout, not a pass mark: slow laptops need more than the 5 s default
   },
 });

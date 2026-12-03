@@ -28,3 +28,4 @@ results/*.log
 scratch_*
 coverage_raw.json
 data/lab/capture.log
+docs/evidence/lab_live_demo_latest.json

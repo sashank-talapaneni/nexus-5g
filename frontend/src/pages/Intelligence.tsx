@@ -114,6 +114,11 @@ function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
           <tr><td>Mean interval width</td><td className="mono">{cal?.mean_interval_width == null ? "Not measured" : cal.mean_interval_width.toFixed(4)}</td></tr>
         </tbody>
       </table>
+      {cal?.coverage_by_class?.fault != null && cal.coverage_by_class.fault < 0.5 && (
+        <div className="note warn" role="note" data-testid="fault-coverage-warning" style={{ marginTop: 6 }}>
+          On held-out data this interval covered only {pct(cal.coverage_by_class.fault)} of fault windows. The overall figure is met on average, mostly by healthy windows, so do not read the interval as the uncertainty of a fault.
+        </div>
+      )}
       <CoverageBySet />
       {cal?.status === "stale" && <div className="note warn" style={{ marginTop: 6 }}>Calibration is stale: {cal.note}</div>}
       <div className="note" style={{ marginTop: 6 }}>

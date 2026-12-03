@@ -1,0 +1,241 @@
+{
+  "note": "Two runs of npm run e2e:lab on the real lab, 2026-12-03, same fault (congestion, upf_1, severity 0.8). The first also stopped and started the lab from the app.",
+  "runs": [
+    {
+      "run_at": "2026-12-03T13:42:07.452Z",
+      "check_lab": "Check lab: finished\n[ OK ] service Open5GS UPF x3\n[ OK ] service UERANSIM gNB x3\n[ OK ] service UERANSIM UE x3\n[ OK ] service Prometheus\n[ OK ] service node_exporter\n[ OK ] service process-exporter\n[ OK ] slice 1 eMBB: registered=True pdu_session=True uesimtun0 10.45.0.2 28.34 Mbps\n[ OK ] slice 1 eMBB: user data arriving at the UE (28.34 Mbps down)\n[ OK ] slice 2 URLLC: registered=True pdu_session=True uesimtun0 10.46.0.2 8.0 Mbps\n[ OK ] slice 2 URLLC: user data arriving at the UE (8.0 Mbps down)\n[ OK ] slice 3 mMTC: registered=True pdu_session=True uesimtun0 10.47.0.2 2.15 Mbps\n[ OK ] slice 3 mMTC: user data arriving at the UE (2.15 Mbps down)\n[ OK ] latency probes answering for 12 of 12 nodes\nLab checks passed.",
+      "incidents_before_injection": [],
+      "seconds_to_diagnosis": 23.962,
+      "incident": {
+        "id": "INC-001",
+        "status": "simulated",
+        "ranked": [
+          "upf_1",
+          "router_1",
+          "app_1"
+        ],
+        "cause": "UPF congestion at upf_1 (eMBB)",
+        "affected_node": "upf_1",
+        "action": "scale_capacity"
+      },
+      "decision": "permitted",
+      "real_vs_injected": {
+        "available": true,
+        "source": "open5gs_live",
+        "source_label": "Open5GS live",
+        "ground_truth": {
+          "id": 1,
+          "scenario_id": "SCN-lab_congestion_upf_1-089",
+          "fault_type": "congestion",
+          "node_id": "upf_1",
+          "slice_id": "eMBB",
+          "severity": 0.8,
+          "injected_at": "2026-12-03T13:46:11.335695Z",
+          "duration_s": 120,
+          "ends_at": "2026-12-03T13:48:11.335695Z",
+          "downstream_gain": 1,
+          "seed": 89,
+          "affected_nodes": [
+            {
+              "node_id": "upf_1",
+              "hops": 0,
+              "factor": 1,
+              "delay_s": 0
+            },
+            {
+              "node_id": "app_1",
+              "hops": 1,
+              "factor": 0.5,
+              "delay_s": 5
+            },
+            {
+              "node_id": "router_1",
+              "hops": 1,
+              "factor": 0.25,
+              "delay_s": 5
+            },
+            {
+              "node_id": "gnb_1",
+              "hops": 2,
+              "factor": 0.0625,
+              "delay_s": 10
+            },
+            {
+              "node_id": "router_2",
+              "hops": 2,
+              "factor": 0.125,
+              "delay_s": 10
+            },
+            {
+              "node_id": "router_3",
+              "hops": 2,
+              "factor": 0.125,
+              "delay_s": 10
+            },
+            {
+              "node_id": "gnb_2",
+              "hops": 3,
+              "factor": 0.03125,
+              "delay_s": 15
+            },
+            {
+              "node_id": "gnb_3",
+              "hops": 3,
+              "factor": 0.03125,
+              "delay_s": 15
+            },
+            {
+              "node_id": "upf_2",
+              "hops": 3,
+              "factor": 0.0625,
+              "delay_s": 15
+            },
+            {
+              "node_id": "upf_3",
+              "hops": 3,
+              "factor": 0.0625,
+              "delay_s": 15
+            },
+            {
+              "node_id": "app_2",
+              "hops": 4,
+              "factor": 0.03125,
+              "delay_s": 20
+            },
+            {
+              "node_id": "app_3",
+              "hops": 4,
+              "factor": 0.03125,
+              "delay_s": 20
+            }
+          ],
+          "cleared_at": null
+        },
+        "active": true,
+        "incident_id": "INC-001",
+        "ranked_source": "upf_1",
+        "injected_rank": 1,
+        "fault_to_alert_s": 6.4,
+        "alert_to_audit_s": 16.7
+      },
+      "lab_cycle": "stopped and started from the app"
+    },
+    {
+      "run_at": "2026-12-03T14:01:15.209Z",
+      "check_lab": "Check lab: finished\n[ OK ] service Open5GS UPF x3\n[ OK ] service UERANSIM gNB x3\n[ OK ] service UERANSIM UE x3\n[ OK ] service Prometheus\n[ OK ] service node_exporter\n[ OK ] service process-exporter\n[ OK ] slice 1 eMBB: registered=True pdu_session=True uesimtun0 10.45.0.2 27.3 Mbps\n[ OK ] slice 1 eMBB: user data arriving at the UE (27.3 Mbps down)\n[ OK ] slice 2 URLLC: registered=True pdu_session=True uesimtun0 10.46.0.2 7.29 Mbps\n[ OK ] slice 2 URLLC: user data arriving at the UE (7.29 Mbps down)\n[ OK ] slice 3 mMTC: registered=True pdu_session=True uesimtun0 10.47.0.2 2.22 Mbps\n[ OK ] slice 3 mMTC: user data arriving at the UE (2.22 Mbps down)\n[ OK ] latency probes answering for 12 of 12 nodes\nLab checks passed.",
+      "incidents_before_injection": [],
+      "seconds_to_diagnosis": 54.655,
+      "incident": {
+        "id": "INC-001",
+        "status": "simulated",
+        "ranked": [
+          "upf_1",
+          "router_1"
+        ],
+        "cause": "UPF congestion at upf_1 (eMBB)",
+        "affected_node": "upf_1",
+        "action": "scale_capacity"
+      },
+      "decision": "permitted",
+      "real_vs_injected": {
+        "available": true,
+        "source": "open5gs_live",
+        "source_label": "Open5GS live",
+        "ground_truth": {
+          "id": 1,
+          "scenario_id": "SCN-lab_congestion_upf_1-090",
+          "fault_type": "congestion",
+          "node_id": "upf_1",
+          "slice_id": "eMBB",
+          "severity": 0.8,
+          "injected_at": "2026-12-03T14:05:59.630973Z",
+          "duration_s": 120,
+          "ends_at": "2026-12-03T14:07:59.630973Z",
+          "downstream_gain": 1,
+          "seed": 90,
+          "affected_nodes": [
+            {
+              "node_id": "upf_1",
+              "hops": 0,
+              "factor": 1,
+              "delay_s": 0
+            },
+            {
+              "node_id": "app_1",
+              "hops": 1,
+              "factor": 0.5,
+              "delay_s": 5
+            },
+            {
+              "node_id": "router_1",
+              "hops": 1,
+              "factor": 0.25,
+              "delay_s": 5
+            },
+            {
+              "node_id": "gnb_1",
+              "hops": 2,
+              "factor": 0.0625,
+              "delay_s": 10
+            },
+            {
+              "node_id": "router_2",
+              "hops": 2,
+              "factor": 0.125,
+              "delay_s": 10
+            },
+            {
+              "node_id": "router_3",
+              "hops": 2,
+              "factor": 0.125,
+              "delay_s": 10
+            },
+            {
+              "node_id": "gnb_2",
+              "hops": 3,
+              "factor": 0.03125,
+              "delay_s": 15
+            },
+            {
+              "node_id": "gnb_3",
+              "hops": 3,
+              "factor": 0.03125,
+              "delay_s": 15
+            },
+            {
+              "node_id": "upf_2",
+              "hops": 3,
+              "factor": 0.0625,
+              "delay_s": 15
+            },
+            {
+              "node_id": "upf_3",
+              "hops": 3,
+              "factor": 0.0625,
+              "delay_s": 15
+            },
+            {
+              "node_id": "app_2",
+              "hops": 4,
+              "factor": 0.03125,
+              "delay_s": 20
+            },
+            {
+              "node_id": "app_3",
+              "hops": 4,
+              "factor": 0.03125,
+              "delay_s": 20
+            }
+          ],
+          "cleared_at": null
+        },
+        "active": true,
+        "incident_id": "INC-001",
+        "ranked_source": "upf_1",
+        "injected_rank": 1,
+        "fault_to_alert_s": 37.2,
+        "alert_to_audit_s": 16.3
+      }
+    }
+  ]
+}

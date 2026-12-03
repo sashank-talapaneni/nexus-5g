@@ -165,3 +165,28 @@ and latency probes still looked healthy. Sessions LAB-010 to LAB-045, 36 of 45, 
 the models were trained, chosen and tested mostly on an idle network. The sessions were discarded on that
 criterion alone (no traffic through the UPFs in the healthy lead-in, independent of any result) and are
 being recorded again with the same plan and splits. The numbers stay here as a record.
+
+### Lab evaluation (Stage 9), 2026-12-03 13:36 UTC
+
+Held-out lab test split: 12 real sessions (10 faults, 2 healthy). Tick level through the real engine. A small sample: one session moves a rate by about 0.1.
+
+| Metric | Threshold | Heuristic | GRU (simulation-trained) | GRU (lab fine-tuned) |
+|---|---|---|---|---|
+| F1 (tick) | 0.873 | 0.958 | 0.890 | 0.951 |
+| Precision / recall | 0.952 / 0.806 | 1.000 / 0.919 | 0.981 / 0.815 | 0.967 / 0.935 |
+| False-positive rate | 0.046 | 0.000 | 0.019 | 0.037 |
+| ROC-AUC | 0.880 | 0.977 | 0.946 | 0.980 |
+| Sessions missed | 1 | 0 | 1 | 0 |
+| Fault-to-alert median (s) | 5 | 5 | 5 | 2 |
+| Localisation Top-1 | 1.00 | 1.00 | 0.80 | 0.70 |
+| Localisation Top-3 | 1.00 | 1.00 | 0.90 | 1.00 |
+| Highest-risk baseline Top-1 | 1.00 | 1.00 | 0.40 | 1.00 |
+| Window F1 | n/a | n/a | 0.883 | 0.953 |
+| Conformal coverage (90% target) | n/a | n/a | 0.139 | 0.900 |
+| Mean interval width | n/a | n/a | 0.001 | 0.000 |
+| Diagnosis correct cause and node | 8/10 | 8/10 | 6/10 | 6/10 |
+| Diagnosis fault type / node | 8 / 10 | 8 / 10 | 7 / 8 | 7 / 8 |
+| Injection to audit p95 (s) | 30 | 30 | 35 | 30 |
+
+Model used by the app for lab sources: lab fine-tuned GRU (chosen on the val split).
+

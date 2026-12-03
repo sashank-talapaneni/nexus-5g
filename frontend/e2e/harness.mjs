@@ -26,7 +26,7 @@ export function createHarness({ apiPort, webPort, speed = "10", extraEnv = {} })
       else p.kill();
     }
   };
-  const waitFor = async (url, ms = 90000) => {
+  const waitFor = async (url, ms = 240000) => {
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
       try {

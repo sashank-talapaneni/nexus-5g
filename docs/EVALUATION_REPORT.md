@@ -1,7 +1,7 @@
 # Evaluation report
 
-Everything here is measured on **seeded simulator data**. It shows that the system works on the simulator.
-It is not evidence about real 5G networks, which are harder. Numbers come from `results/benchmarks.json`
+Sections 1 to 16 are measured on **seeded simulator data**: they show that the system works on the simulator.
+Section 17 reports the Open5GS lab separately. Neither is evidence about real 5G networks, which are harder. Numbers come from `results/benchmarks.json`
 (written by `scripts/run_benchmarks.py`), `results/model_eval.json` and `results/forecast_eval.json`; the
 Validation and audit page shows the same file. Reproduce with the commands in the last section.
 
@@ -199,11 +199,11 @@ runs Demo A and asserts a permitted, simulated action with an audit record. Resu
 
 ## 15. Limitations
 
-- Simulator data only; no real-network or Open5GS lab result is reported. The recorded Open5GS session is a
-  generated placeholder; the live lab has not been run.
+- No real-network result. The Open5GS lab (section 17) is software on one laptop with a simulated radio and a
+  small test set.
 - Easy benchmarks: near-ceiling scores for the heuristic, GRU, localisation and diagnosis.
-- Not measured: hosted-LLM diagnosis quality (no key), a hard simulation set and lab data (marked "not run" on
-  the Validation page).
+- Not measured: hosted-LLM diagnosis quality (no key) and a hard simulation set (marked "not run" on the
+  Validation page).
 - Three pass marks are missed and reported as failed: GRU advantage (+0.012 vs 0.03), time-to-breach (55% vs
   70%), injection-to-audit p95 (25 s vs 15 s).
 - Safety thresholds are assumptions; the safety benchmark checks the implementation, not the policy.
@@ -226,3 +226,50 @@ cd ..rontend; npm run e2e:latency                                              
 
 `--with-detection` re-runs `eval_model.py` first. Seeds fix every scenario, so reruns reproduce the numbers
 except CPU timings. Earlier audits re-ran `eval_model.py` and matched `docs/EVALUATION_LOG.md` exactly.
+
+## 17. Open5GS lab (Stage 9)
+
+45 sessions recorded 2026-12-03 from the lab (docs/LAB_SETUP.md, docs/DATASET.md): 16 train, 6 val, 11
+calibration, 12 test (10 faults, 2 healthy), fixed by seed before recording. Test results, tick level through the
+real alert engine (`results/lab_eval.json`, `scripts/eval_lab.py`):
+
+| Metric | Threshold | Heuristic | GRU (simulation) | GRU (lab fine-tuned) | Mark |
+|---|---|---|---|---|---|
+| F1 | 0.873 | **0.958** | 0.890 | 0.951 | >= 0.85 |
+| ROC-AUC | 0.880 | 0.977 | 0.946 | **0.980** | >= 0.95 |
+| False-positive rate | 4.6% | 0.0% | 1.9% | 3.7% | <= 5% |
+| Faults missed (of 10) | 1 | 0 | 1 | 0 | |
+| Fault-to-alert median | 5 s | 5 s | 5 s | 2.5 s | <= 5 s |
+| Localisation Top-1 | 1.00 | 1.00 | 0.80 | **0.70** | >= 0.80 |
+| Localisation Top-3 | 1.00 | 1.00 | 0.90 | 1.00 | >= 0.95 |
+| Highest-risk baseline Top-1 | 1.00 | 1.00 | 0.40 | 1.00 | must be beaten |
+| Correct cause and node | 8/10 | 8/10 | 6/10 | **6/10** | >= 0.80 |
+| Action valid for the true fault | 8/10 | 8/10 | 7/10 | 7/10 | 100% |
+| Coverage at 90% (all / fault windows) | n/a | n/a | 13.9% / 44.7% | 90.0% / **0%** | 87-93% |
+| Injection to audit, p95 | 30 s | 30 s | 35 s | 30 s | <= 15 s |
+
+What this says, for the model the app uses on lab sources (lab fine-tuned GRU):
+
+- **Met:** F1, ROC-AUC, false-positive rate, Top-3, fault-to-alert, marginal coverage.
+- **Missed:** GRU advantage (heuristic is 0.007 F1 better), Top-1 (0.70), not beating the highest-risk baseline,
+  correct diagnosis (6/10), action validity, injection to audit.
+- **Coverage is met only on average.** The calibrated interval never covers a fault window, because fault windows
+  are 5% of the data and the conformal quantile is set by the healthy ones. Do not read it as an uncertainty
+  estimate for faults.
+- The **heuristic is the better method on this lab**. The app still serves the GRU there because the choice rule
+  uses validation data only (T74, T78), where the GRU tied or led; changing it after seeing the test result
+  would be tuning on the test set. A class-conditional calibration and a choice rule that includes the heuristic
+  and localisation are the next improvements, to be judged on newly recorded test sessions.
+- VNF degradation was diagnosed as congestion or latency spike in both test sessions, by every method.
+- **Small sample:** one session moves a rate by 0.1.
+
+**History, kept in `docs/EVALUATION_LOG.md`.** Two earlier lab runs the same day are invalid: after a laptop sleep
+the simulated radio link stayed dead while registration looked healthy, so 36 of 45 sessions held no user traffic.
+They were discarded on that criterion alone and recorded again with the same plan (T79, T80). The prior correction
+of T78 was added after the first of those invalid runs showed false alarms, so the test sessions are not entirely
+unseen by the method's design.
+
+**Live demonstration** (`docs/evidence/lab_live_demo.json`, two runs, UPF congestion at severity 0.8 injected from
+the Dashboard): both ranked `upf_1` first, diagnosed UPF congestion and simulated `scale_capacity`. Fault to alert
+was 6.4 s in one run and **37 s** in the other (target 5 s); alert to audit about 16-17 s in both. The latency rise
+was visible within seconds in the second run, so the delay is the model's, not the lab's.
