@@ -21,6 +21,9 @@ class MetricRelationship(ApiModel):
     # Additive Stage 4 fields: cross-slice edge voting
     slice_votes: int = Field(default=0, ge=0)
     slices_total: int = Field(default=0, ge=0)
+    # Additive Stage 10 fields: the signed NOTEARS weight and its bootstrap stability
+    weight: float | None = None
+    stability: float | None = Field(default=None, ge=0, le=1)
 
 
 class GraphContext(ApiModel):

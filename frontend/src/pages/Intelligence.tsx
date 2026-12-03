@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../api/client";
-import type { Explanation, Forecast, MetricGraphResponse, ModelInfo } from "../api/types";
+import type { Explanation, Forecast, ModelInfo } from "../api/types";
+import { CausalEvidence } from "../components/CausalEvidence";
 import { DataState, type DataStatus } from "../components/DataState";
-import { LatencyForecastChart, MetricChain } from "../components/IntelCharts";
+import { LatencyForecastChart } from "../components/IntelCharts";
 import { useIncidentId } from "../components/Layout";
 import { CalibrationChip, Chip, DenseCard, Tabs, intervalText } from "../components/ui";
 import { useIncident } from "../live/useIncident";
@@ -127,35 +128,6 @@ function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
           ? "calibrated on real lab sessions (a small sample). Not a guarantee."
           : "measured on simulator data. It is narrow because the model is very sharp on this easy simulator. Not a guarantee."}
       </div>
-    </DenseCard>
-  );
-}
-
-function Causal({ e, graph }: { e: Explanation; graph?: MetricGraphResponse }) {
-  const edges = e.relevant_edges ?? [];
-  return (
-    <DenseCard style={{ minHeight: 420 }} data-testid="causal">
-      <div className="row between"><span className="t">Causal evidence</span><Chip tone="gray">Correlation plus direction priors</Chip></div>
-      <div className="sub" style={{ marginTop: 4 }}>Abnormal metrics at {e.node_id} and the plausible relationships among them.</div>
-      <DataState status={edges.length ? "ready" : "empty"} emptyText="No relationship in the metric graph links this incident's abnormal metrics." minHeight={160}>
-        <MetricChain edges={edges} labels={LABEL} />
-        <table className="tbl" style={{ marginTop: 8 }}>
-          <thead><tr><th>From</th><th>To</th><th>Strength</th><th>Slices agreeing</th><th>Status</th></tr></thead>
-          <tbody>
-            {edges.map((x) => (
-              <tr key={`${x.cause_metric}-${x.effect_metric}`}>
-                <td>{LABEL[x.cause_metric] ?? x.cause_metric}</td>
-                <td>{LABEL[x.effect_metric] ?? x.effect_metric}</td>
-                <td className="mono">{x.strength.toFixed(2)}</td>
-                <td className="mono">{x.slice_votes} of {x.slices_total}</td>
-                <td><Chip tone="gray">plausible relationship</Chip></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </DataState>
-      {graph && <div className="sub" style={{ marginTop: 8 }}>Graph: {graph.method}. Built from {graph.built_from ?? "n/a"}; {graph.edges.length} edges survive.</div>}
-      <div className="note" style={{ marginTop: 6 }}>Edges are plausible relationships supported by correlation inside a stated direction prior. They are not proof of causation.</div>
     </DenseCard>
   );
 }
@@ -368,7 +340,6 @@ export default function Intelligence() {
     retry: false,
   });
   const model = useQuery({ queryKey: ["model"], queryFn: api.model, retry: false });
-  const graph = useQuery({ queryKey: ["metric-graph"], queryFn: api.metricGraph, retry: false });
   const node = explanation.data?.node_id ?? inc?.node_id;
   const forecast = useQuery({
     queryKey: ["forecast", node, inc?.prediction?.timestamp],
@@ -410,10 +381,11 @@ export default function Intelligence() {
   return (
     <>
       {head}
+      {/* the causal tab is a grid of its own cards (addendum page 4), so it gets no outer card */}
+      {e && status === "ready" && tab === "causal" ? <CausalEvidence e={e} /> : (
       <DenseCard>
         <DataState status={status} errorText="The explanation could not be loaded. Check that the backend is running, then retry." onRetry={() => void explanation.refetch()} minHeight={300}>
           {e && tab === "uncertainty" && <Uncertainty e={e} model={model.data} />}
-          {e && tab === "causal" && <Causal e={e} graph={graph.data} />}
           {e && tab === "forecast" && (
             <DataState status={forecast.isPending ? "loading" : forecast.isError ? "error" : "ready"} onRetry={() => void forecast.refetch()} minHeight={300}>
               {forecast.data && <ForecastCard f={forecast.data} />}
@@ -423,6 +395,7 @@ export default function Intelligence() {
           {e && tab === "provenance" && <Provenance e={e} model={model.data} />}
         </DataState>
       </DenseCard>
+      )}
     </>
   );
 }

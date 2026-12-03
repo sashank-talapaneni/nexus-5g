@@ -1,90 +1,10 @@
-// The two drawings DECISIONS 1.9 asks for on the Intelligence page: the metric chain with edge
-// strengths (Causal evidence) and history plus dashed projection against the SLA line (Forecast).
-import type { Explanation, Forecast } from "../api/types";
+// The forecast drawing DECISIONS 1.9 asks for on the Intelligence page: history plus dashed
+// projection against the SLA line. The metric graph is in CausalEvidence.tsx.
+import type { Forecast } from "../api/types";
 import { nodeSeries } from "../live/derive";
 import { useLive } from "../live/store";
 
-type Edge = NonNullable<Explanation["relevant_edges"]>[number];
-
 const W = 640;
-const BOX_W = 124;
-const BOX_H = 30;
-
-/** Column per metric: one step to the right of its furthest cause. Bounded, so a cycle cannot hang. */
-export function chainColumns(edges: Edge[]): Map<string, number> {
-  const col = new Map<string, number>();
-  edges.forEach((e) => {
-    col.set(e.cause_metric, 0);
-    col.set(e.effect_metric, 0);
-  });
-  for (let pass = 0; pass < col.size - 1; pass++) {
-    edges.forEach((e) => col.set(e.effect_metric, Math.max(col.get(e.effect_metric)!, col.get(e.cause_metric)! + 1)));
-  }
-  return col;
-}
-
-export function MetricChain({ edges, labels }: { edges: Edge[]; labels: Record<string, string> }) {
-  const col = chainColumns(edges);
-  const columns: string[][] = [];
-  col.forEach((c, m) => (columns[c] ??= []).push(m));
-  const used = columns.filter(Boolean);
-  // An edge that skips a column arcs above the boxes it would otherwise run behind.
-  const top = edges.some((e) => col.get(e.effect_metric)! - col.get(e.cause_metric)! > 1) ? 30 : 0;
-  const body = Math.max(...used.map((c) => c.length)) * 52 + 8;
-  const height = body + top;
-  const pos = new Map<string, { x: number; y: number }>();
-  used.forEach((metrics, i) =>
-    metrics.forEach((m, j) =>
-      pos.set(m, {
-        x: used.length === 1 ? (W - BOX_W) / 2 : (i * (W - BOX_W - 2)) / (used.length - 1) + 1,
-        y: top + (body * (j + 0.5)) / metrics.length - BOX_H / 2,
-      }),
-    ),
-  );
-  const name = (m: string) => labels[m] ?? m;
-  return (
-    <svg
-      data-testid="metric-chain"
-      viewBox={`0 0 ${W} ${height}`}
-      style={{ width: "100%", maxWidth: 760, display: "block", marginTop: 8 }}
-      role="img"
-      aria-label={`Metric chain: ${edges.map((e) => `${name(e.cause_metric)} to ${name(e.effect_metric)}, strength ${e.strength.toFixed(2)}`).join("; ")}`}
-    >
-      {edges.map((e) => {
-        const a = pos.get(e.cause_metric)!;
-        const b = pos.get(e.effect_metric)!;
-        const x1 = a.x + BOX_W;
-        const y1 = a.y + BOX_H / 2;
-        const x2 = b.x;
-        const y2 = b.y + BOX_H / 2;
-        const skips = col.get(e.effect_metric)! - col.get(e.cause_metric)! > 1;
-        const cy = skips ? Math.min(y1, y2) - 58 : (y1 + y2) / 2;
-        // Labels sit nearer the effect so edges that share a cause do not print over each other.
-        const t = skips ? 0.5 : 0.7;
-        const lx = skips ? (x1 + x2) / 2 : x1 + (x2 - x1) * t;
-        const ly = skips ? 0.25 * y1 + 0.5 * cy + 0.25 * y2 : y1 + (y2 - y1) * t;
-        const d = skips ? `M ${x1} ${y1} Q ${(x1 + x2) / 2} ${cy} ${x2} ${y2}` : `M ${x1} ${y1} L ${x2} ${y2}`;
-        return (
-          <g key={`${e.cause_metric}-${e.effect_metric}`}>
-            <path d={d} fill="none" stroke="#a78bfa" strokeOpacity={0.75} strokeWidth={1 + 3 * e.strength} />
-            <path d={`M ${x2} ${y2} l -8 -5 l 0 10 z`} fill="#a78bfa" />
-            <text x={lx} y={ly - 5} textAnchor="middle" fontSize={11} fill="#f1efff" className="mono">
-              {e.strength.toFixed(2)}
-            </text>
-          </g>
-        );
-      })}
-      {[...pos].map(([m, p]) => (
-        <g key={m}>
-          <rect x={p.x} y={p.y} width={BOX_W} height={BOX_H} rx={9} fill="#2a2352" stroke="rgba(255,255,255,.2)" />
-          <text x={p.x + BOX_W / 2} y={p.y + BOX_H / 2 + 4} textAnchor="middle" fontSize={12} fill="#f1efff">
-            {name(m)}
-          </text>
-        </g>
-      ))}
-    </svg>
-  );
-}
 
 const CH = 170;
 const PAD = { left: 40, right: 12, top: 14, bottom: 22 };

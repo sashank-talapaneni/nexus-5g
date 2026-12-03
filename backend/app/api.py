@@ -28,6 +28,7 @@ from .schemas.api import (
     TelemetryResponse,
 )
 from .schemas.bench import BenchmarkReport, ResultFile
+from .schemas.causal import CausalGraphResponse
 from .schemas.common import INCIDENT_ID_RE, NODE_ID_RE, utcnow
 from .schemas.detect import Neighbourhood, NodeDetail, NodeIncidentRef
 from .schemas.enums import DataSource, IncidentStatus, SafetyDecision
@@ -335,6 +336,12 @@ async def get_model(request: Request) -> ModelInfo:
 async def get_metric_graph(request: Request) -> MetricGraphResponse:
     """Plausible metric relationships (correlation within directional priors), never causation."""
     return rt_of(request).intelligence.metric_graph()
+
+
+@router.get("/causal-graph", response_model=CausalGraphResponse, tags=["intelligence"])
+async def get_causal_graph(request: Request) -> CausalGraphResponse:
+    """NOTEARS metric graph for the active data source: plausible, not proven causal (T83)."""
+    return rt_of(request).intelligence.causal
 
 
 @router.get(

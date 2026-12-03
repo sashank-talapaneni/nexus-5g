@@ -139,6 +139,7 @@ class Runtime:
             diagnose_after_s=settings.diagnose_after_s,
             start_decision=decision_n + 1,
             start_event=event_n + 1,
+            causal=self.intelligence.causal,
         )
         from .collector import Collector  # noqa: PLC0415  (avoids an import cycle)
 
@@ -177,6 +178,7 @@ class Runtime:
             self.engine.scorer if isinstance(self.engine.scorer, GruScorer) else None,
             self.scoring,
             load_sla(settings.config_dir),
+            data_set="lab" if lab_source else "simulation",
         )
         now_floor = _floor(utcnow(), self.interval_s)
         start = now_floor
@@ -219,6 +221,7 @@ class Runtime:
             previous = self.source
             self._build_pipeline(target)
             self.orchestrator.engine = self.engine
+            self.orchestrator.causal = self.intelligence.causal
             self.fallback_from = previous if fallback and target == DataSource.SIMULATION else None
             self.seq = 0
         self._bootstrap_detection()  # takes the lock itself while it polls the simulator

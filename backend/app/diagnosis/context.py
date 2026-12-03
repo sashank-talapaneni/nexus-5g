@@ -2,24 +2,16 @@
 
 from dataclasses import dataclass, field
 
+from ..causal.graph import cached_causal_graph, relevant, to_relationship
 from ..detect.engine import DetectionEngine
+from ..schemas.causal import CausalGraphResponse
 from ..schemas.diagnosis import MetricChange
 from ..schemas.enums import FaultType, Mechanism, NodeType
-from ..schemas.graph import GraphContext, GraphNeighbour, MetricRelationship
+from ..schemas.graph import GraphContext, GraphNeighbour
 from ..schemas.incident import Incident
 from .kb import KbIncident, KnowledgeBase
 
 MAX_NEIGHBOURS = 8
-
-# Plausible relationships between abnormal metrics (directional priors, T23e). Never "causal proof".
-METRIC_PRIORS = [
-    ("cpu", "latency_ms"),
-    ("prb_utilization", "latency_ms"),
-    ("memory", "latency_ms"),
-    ("latency_ms", "packet_loss"),
-    ("packet_loss", "throughput_mbps"),
-    ("prb_utilization", "throughput_mbps"),
-]
 
 
 @dataclass
@@ -120,7 +112,10 @@ def compact_graph(
 
 
 def build_context(
-    incident: Incident, engine: DetectionEngine, kb: KnowledgeBase
+    incident: Incident,
+    engine: DetectionEngine,
+    kb: KnowledgeBase,
+    causal: CausalGraphResponse | None = None,
 ) -> DiagnosisContext:
     loc = incident.localisation
     node_id = loc.top if loc and loc.top else incident.node_id
@@ -130,12 +125,10 @@ def build_context(
     abnormal = engine.node_evidence(node_id)
     node_type = graph.types[node_id]
     ctx_graph = compact_graph(engine, node_id, anomalous, slices)
+    # NOTEARS edges touching the abnormal metrics: plausible directions, never causal proof (T17)
+    deviating = {m.metric for m in abnormal if m.z is not None and abs(m.z) >= 3}
     ctx_graph.metric_relationships = [
-        MetricRelationship(
-            cause_metric=a, effect_metric=b, strength=round(min(1.0, min(abs(za), abs(zb)) / 10), 2)
-        )
-        for a, b in METRIC_PRIORS
-        if (za := _z(abnormal, a)) >= 3 and abs(zb := _z(abnormal, b)) >= 3
+        to_relationship(e) for e in relevant(causal or cached_causal_graph("simulation"), deviating)
     ]
     top = loc.ranked[0] if loc and loc.ranked else None
     pred = engine.latest.get(node_id) or incident.prediction
@@ -161,11 +154,6 @@ def build_context(
         query=query,
         kb_best_by_fault=best,
     )
-
-
-def _z(abnormal: list[MetricChange], name: str) -> float:
-    m = next((x for x in abnormal if x.metric == name), None)
-    return m.z if m and m.z is not None else 0.0
 
 
 __all__ = ["DiagnosisContext", "GraphNeighbour", "build_context", "query_text", "phrase"]

@@ -54,6 +54,16 @@ const noModel: ModelInfo = {
   calibration: { status: "unavailable", method: "split conformal", calibration_windows: 0, meets_min_windows: false },
 };
 
+const causalEdge = (cause_metric: string, effect_metric: string, weight: number, stability: number) => ({
+  cause_metric, effect_metric, weight, stability, slice_votes: 3, slices_total: 3, in_correlation_graph: false,
+});
+const causal = {
+  available: true, label: "Plausible, not proven causal", data_set: "simulation", acyclic: true, agreement: 0,
+  correlation_edges: 5, structural_distance: 4, unconfirmed: [], slices: [], contexts: [],
+  edges: [causalEdge("prb_utilization", "throughput_mbps", 0.48, 1), causalEdge("cpu", "memory", 0.58, 0.43)],
+  method: { lambda1: 0.02, threshold: 0.3, bootstraps: 200, seed: 42, stability_level: 0.5, min_slice_votes: 2, forbidden: ["latency_ms -> cpu"], data: "simulator train split", rows: 100 },
+};
+
 const explanation = (over: Partial<Explanation> = {}): Explanation => ({
   incident_id: "INC-001",
   node_id: "upf_1",
@@ -86,6 +96,8 @@ const explanation = (over: Partial<Explanation> = {}): Explanation => ({
       note: "plausible relationship",
       slice_votes: 3,
       slices_total: 3,
+      weight: 0.4,
+      stability: 0.9,
     },
   ],
   evidence_source: "Simulation data",
@@ -133,13 +145,13 @@ const forecast: Forecast = {
   current: { latency_ms: 31, cpu: 0.42 },
 };
 
-function setup(opts: { pred?: Prediction; model?: ModelInfo; expl?: Partial<Explanation>; fc?: Forecast } = {}) {
+function setup(opts: { pred?: Prediction; model?: ModelInfo; expl?: Partial<Explanation>; fc?: Forecast; causal?: object } = {}) {
   const inc = incident(opts.pred ?? gruPred());
   const base = routes({ incidents: [inc], state: stateOf([0, 1, 2]) });
   installNetwork((url) => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     if (path === "/api/model") return opts.model ?? model;
-    if (path === "/api/metric-graph") return { edges: [], method: "m", priors: [], note: "n" };
+    if (path === "/api/causal-graph") return opts.causal ?? causal;
     if (path.endsWith("/explanation")) return explanation(opts.expl);
     if (path.endsWith("/provenance"))
       return provenanceOf(
@@ -182,14 +194,24 @@ describe("Intelligence page on real data", () => {
     expect(within(card).getAllByText("Not measured").length).toBeGreaterThan(0);
   });
 
-  it("causal tab lists edges as plausible relationships, never causation", async () => {
+  it("causal tab shows the learned graph as plausible, never causation", async () => {
     setup();
     await userEvent.setup().click(await screen.findByRole("tab", { name: "Causal evidence" }));
     const card = await screen.findByTestId("causal");
-    expect(within(card).getByText("plausible relationship")).toBeInTheDocument();
-    expect(within(card).getByText("3 of 3")).toBeInTheDocument();
-    expect(within(card).getByText(/not proof of causation/)).toBeInTheDocument();
-    expect(within(card).getByTestId("metric-chain")).toHaveAccessibleName("Metric chain: PRB utilization to Latency, strength 0.40");
+    expect(await within(card).findByText("Plausible, not proven causal")).toBeInTheDocument();
+    expect(within(card).getByTestId("notears-graph")).toHaveAccessibleName("Learned metric graph: prb to thr, weight 0.48, stability 1.00; cpu to memory, weight 0.58, stability 0.43");
+    const edges = within(card).getByTestId("causal-edges");
+    expect(within(edges).getByRole("row", { name: "prb → thr 0.48 1.00 differs" })).toBeInTheDocument();
+    expect(card.querySelector('[data-edge="cpu → memory"]')).toHaveAttribute("data-faded", "true");
+    expect(within(card).getByTestId("causal-voting")).toHaveTextContent("2 edges kept");
+    expect(within(card).getByTestId("causal-comparison")).toHaveTextContent("0 / 2");
+    expect(within(card).getByText(/never prove a cause/)).toBeInTheDocument();
+  });
+
+  it("causal tab says why when no graph has been built", async () => {
+    setup({ causal: { available: false, reason: "No NOTEARS graph for simulation data. Run scripts/build_causal_graph.py.", edges: [] } });
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "Causal evidence" }));
+    expect(await screen.findByText(/Run scripts\/build_causal_graph.py/)).toBeInTheDocument();
   });
 
   it("forecast tab shows the Estimate label, SLA time to breach and a catalogue action", async () => {

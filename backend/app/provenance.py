@@ -112,7 +112,7 @@ def build_provenance(
         ev_details.append(f"Diagnosis by: {dx.provider_label or dx.provider.value}")
         ev_details += [e.split("|")[0] for e in dx.supporting_evidence[:5]]
     ev_details.append(
-        f"{len(expl.relevant_edges)} plausible metric relationships (not causal proof)"
+        f"{len(expl.relevant_edges)} NOTEARS edges among them: plausible, not proven causal"
     )
     evidence = ProvenanceStep(
         key="evidence",

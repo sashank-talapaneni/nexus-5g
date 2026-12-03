@@ -50,16 +50,16 @@ def _apply(variant: str) -> None:
         return
     if variant == "no_topology":
 
-        def build(incident, engine, kb):
-            ctx = real(incident.model_copy(update={"localisation": None}), engine, kb)
+        def build(incident, engine, kb, causal=None):
+            ctx = real(incident.model_copy(update={"localisation": None}), engine, kb, causal)
             ctx.graph.neighbours = []
             ctx.graph.metric_relationships = []
             return ctx
 
     else:  # no_retrieval
 
-        def build(incident, engine, kb):
-            ctx = real(incident, engine, kb)
+        def build(incident, engine, kb, causal=None):
+            ctx = real(incident, engine, kb, causal)
             ctx.retrieved = []
             ctx.kb_best_by_fault = {}
             return ctx

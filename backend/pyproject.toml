@@ -16,6 +16,7 @@ dependencies = [
     "scikit-learn==1.5.2",
     "shap==0.46.0",
     "psutil==6.1.0",
+    "scipy==1.15.3",
 ]
 
 [dependency-groups]

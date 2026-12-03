@@ -9,6 +9,7 @@ from datetime import datetime
 
 from ..detect.engine import DetectionEngine
 from ..schemas.audit import AuditDecision, AuditEvent
+from ..schemas.causal import CausalGraphResponse
 from ..schemas.common import utcnow
 from ..schemas.diagnosis import Diagnosis
 from ..schemas.enums import AuditEventType, IncidentStatus, SafetyDecision
@@ -47,8 +48,10 @@ class IncidentOrchestrator:
         diagnose_after_s: float = 15.0,
         start_decision: int = 1,
         start_event: int = 1,
+        causal: CausalGraphResponse | None = None,
     ) -> None:
         self.engine = engine
+        self.causal = causal
         self.kb = kb
         self.provider = provider
         self.offline = offline
@@ -72,7 +75,7 @@ class IncidentOrchestrator:
         if inc.status in TERMINAL:
             raise ValueError(f"{inc.id} is {inc.status.value}; it can no longer be diagnosed")
         first = not inc.audit
-        ctx = build_context(inc, self.engine, self.kb)
+        ctx = build_context(inc, self.engine, self.kb, self.causal)
         diagnosis = resolve_diagnosis(ctx, self.provider, self.offline)
         pred = self.engine.latest.get(diagnosis.affected_node)
         width = (pred.interval.upper - pred.interval.lower) if pred and pred.interval else None

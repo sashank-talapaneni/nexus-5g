@@ -1,0 +1,228 @@
+{
+  "available": true,
+  "reason": null,
+  "label": "Plausible, not proven causal",
+  "data_set": "simulation",
+  "built_at": "2026-12-03T15:20:05.239251Z",
+  "edges": [
+    {
+      "cause_metric": "cpu",
+      "effect_metric": "memory",
+      "weight": 0.721,
+      "stability": 1.0,
+      "slice_votes": 3,
+      "slices_total": 3,
+      "in_correlation_graph": false
+    },
+    {
+      "cause_metric": "cpu",
+      "effect_metric": "prb_utilization",
+      "weight": 0.714,
+      "stability": 1.0,
+      "slice_votes": 3,
+      "slices_total": 3,
+      "in_correlation_graph": false
+    },
+    {
+      "cause_metric": "prb_utilization",
+      "effect_metric": "memory",
+      "weight": -0.545,
+      "stability": 1.0,
+      "slice_votes": 3,
+      "slices_total": 3,
+      "in_correlation_graph": false
+    },
+    {
+      "cause_metric": "prb_utilization",
+      "effect_metric": "throughput_mbps",
+      "weight": 0.483,
+      "stability": 1.0,
+      "slice_votes": 3,
+      "slices_total": 3,
+      "in_correlation_graph": false
+    },
+    {
+      "cause_metric": "latency_ms",
+      "effect_metric": "packet_loss",
+      "weight": 0.485,
+      "stability": 0.788,
+      "slice_votes": 2,
+      "slices_total": 3,
+      "in_correlation_graph": true
+    },
+    {
+      "cause_metric": "packet_loss",
+      "effect_metric": "throughput_mbps",
+      "weight": -0.428,
+      "stability": 0.738,
+      "slice_votes": 2,
+      "slices_total": 3,
+      "in_correlation_graph": true
+    }
+  ],
+  "unconfirmed": [
+    {
+      "cause_metric": "packet_loss",
+      "effect_metric": "latency_ms",
+      "weight": 0.381,
+      "stability": 0.212,
+      "slice_votes": 1,
+      "slices_total": 3,
+      "in_correlation_graph": false
+    }
+  ],
+  "slices": [
+    {
+      "name": "URLLC",
+      "rows": 51697,
+      "edges_found": 5,
+      "agrees": 4,
+      "edges": [
+        "cpu -> memory",
+        "cpu -> prb_utilization",
+        "packet_loss -> latency_ms",
+        "prb_utilization -> memory",
+        "prb_utilization -> throughput_mbps"
+      ]
+    },
+    {
+      "name": "eMBB",
+      "rows": 51544,
+      "edges_found": 6,
+      "agrees": 6,
+      "edges": [
+        "cpu -> memory",
+        "cpu -> prb_utilization",
+        "latency_ms -> packet_loss",
+        "packet_loss -> throughput_mbps",
+        "prb_utilization -> memory",
+        "prb_utilization -> throughput_mbps"
+      ]
+    },
+    {
+      "name": "mMTC",
+      "rows": 51575,
+      "edges_found": 6,
+      "agrees": 6,
+      "edges": [
+        "cpu -> memory",
+        "cpu -> prb_utilization",
+        "latency_ms -> packet_loss",
+        "packet_loss -> throughput_mbps",
+        "prb_utilization -> memory",
+        "prb_utilization -> throughput_mbps"
+      ]
+    }
+  ],
+  "contexts": [
+    {
+      "name": "healthy",
+      "rows": 121526,
+      "edges_found": 3,
+      "agrees": 3,
+      "edges": [
+        "cpu -> prb_utilization",
+        "cpu -> throughput_mbps",
+        "prb_utilization -> throughput_mbps"
+      ]
+    },
+    {
+      "name": "congestion",
+      "rows": 7317,
+      "edges_found": 6,
+      "agrees": 6,
+      "edges": [
+        "cpu -> prb_utilization",
+        "cpu -> throughput_mbps",
+        "latency_ms -> packet_loss",
+        "latency_ms -> throughput_mbps",
+        "packet_loss -> throughput_mbps",
+        "prb_utilization -> latency_ms"
+      ]
+    },
+    {
+      "name": "cpu_overload",
+      "rows": 6559,
+      "edges_found": 5,
+      "agrees": 5,
+      "edges": [
+        "cpu -> memory",
+        "cpu -> prb_utilization",
+        "latency_ms -> throughput_mbps",
+        "memory -> prb_utilization",
+        "prb_utilization -> throughput_mbps"
+      ]
+    },
+    {
+      "name": "packet_loss",
+      "rows": 6450,
+      "edges_found": 5,
+      "agrees": 5,
+      "edges": [
+        "latency_ms -> packet_loss",
+        "packet_loss -> throughput_mbps",
+        "prb_utilization -> cpu",
+        "prb_utilization -> latency_ms",
+        "prb_utilization -> throughput_mbps"
+      ]
+    },
+    {
+      "name": "vnf_degradation",
+      "rows": 6598,
+      "edges_found": 7,
+      "agrees": 6,
+      "edges": [
+        "cpu -> latency_ms",
+        "cpu -> memory",
+        "cpu -> prb_utilization",
+        "latency_ms -> packet_loss",
+        "memory -> prb_utilization",
+        "packet_loss -> throughput_mbps",
+        "prb_utilization -> throughput_mbps"
+      ]
+    },
+    {
+      "name": "latency_spike",
+      "rows": 6366,
+      "edges_found": 3,
+      "agrees": 3,
+      "edges": [
+        "cpu -> throughput_mbps",
+        "prb_utilization -> cpu",
+        "prb_utilization -> throughput_mbps"
+      ]
+    }
+  ],
+  "acyclic": true,
+  "agreement": 2,
+  "correlation_edges": 5,
+  "correlation_only": [
+    "latency_ms -> throughput_mbps",
+    "memory -> cpu",
+    "prb_utilization -> cpu"
+  ],
+  "structural_distance": 5,
+  "method": {
+    "lambda1": 0.02,
+    "threshold": 0.3,
+    "bootstraps": 200,
+    "seed": 42,
+    "stability_level": 0.5,
+    "min_slice_votes": 2,
+    "forbidden": [
+      "latency_ms -> cpu",
+      "latency_ms -> memory",
+      "latency_ms -> prb_utilization",
+      "packet_loss -> cpu",
+      "packet_loss -> memory",
+      "packet_loss -> prb_utilization",
+      "throughput_mbps -> cpu",
+      "throughput_mbps -> memory",
+      "throughput_mbps -> prb_utilization",
+      "throughput_mbps -> latency_ms",
+      "throughput_mbps -> packet_loss"
+    ],
+    "data": "simulator train split",
+    "rows": 154816
+  }
+}

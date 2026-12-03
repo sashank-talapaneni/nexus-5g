@@ -217,6 +217,9 @@ class DetectionEngine:
                 inc.prediction = self.latest.get(loc.top) or inc.prediction
                 ctx = self._context(loc.top)
                 ctx.affected_slices = sorted({self.graph.slices[n] for n in loc.anomalous_nodes})
+                old = inc.graph_context
+                if old and old.node_id == loc.top:  # keep what diagnosis recorded for this node
+                    ctx.metric_relationships = old.metric_relationships
                 inc.graph_context = ctx
             if loc.top != old_top or set(loc.anomalous_nodes) != old_set:
                 if inc.id not in touched:

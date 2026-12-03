@@ -112,6 +112,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/causal-graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Causal Graph
+         * @description NOTEARS metric graph for the active data source: plausible, not proven causal (T83).
+         */
+        get: operations["get_causal_graph_api_causal_graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/faults/plan": {
         parameters: {
             query?: never;
@@ -1068,6 +1088,107 @@ export interface components {
          * @enum {string}
          */
         CalibrationStatus: "calibrated" | "unavailable" | "stale";
+        /** CausalEdge */
+        CausalEdge: {
+            /** Cause Metric */
+            cause_metric: string;
+            /** Effect Metric */
+            effect_metric: string;
+            /** In Correlation Graph */
+            in_correlation_graph: boolean;
+            /** Slice Votes */
+            slice_votes: number;
+            /** Slices Total */
+            slices_total: number;
+            /** Stability */
+            stability: number;
+            /** Weight */
+            weight: number;
+        };
+        /** CausalGraphResponse */
+        CausalGraphResponse: {
+            /**
+             * Acyclic
+             * @default true
+             */
+            acyclic: boolean;
+            /**
+             * Agreement
+             * @default 0
+             */
+            agreement: number;
+            /** Available */
+            available: boolean;
+            /** Built At */
+            built_at?: string | null;
+            /** Contexts */
+            contexts?: components["schemas"]["CausalRun"][];
+            /**
+             * Correlation Edges
+             * @default 0
+             */
+            correlation_edges: number;
+            /** Correlation Only */
+            correlation_only?: string[];
+            /**
+             * Data Set
+             * @default simulation
+             */
+            data_set: string;
+            /** Edges */
+            edges?: components["schemas"]["CausalEdge"][];
+            /**
+             * Label
+             * @default Plausible, not proven causal
+             */
+            label: string;
+            method?: components["schemas"]["CausalMethod"] | null;
+            /** Reason */
+            reason?: string | null;
+            /** Slices */
+            slices?: components["schemas"]["CausalRun"][];
+            /** Structural Distance */
+            structural_distance?: number | null;
+            /** Unconfirmed */
+            unconfirmed?: components["schemas"]["CausalEdge"][];
+        };
+        /** CausalMethod */
+        CausalMethod: {
+            /** Bootstraps */
+            bootstraps: number;
+            /** Data */
+            data: string;
+            /** Forbidden */
+            forbidden: string[];
+            /** Lambda1 */
+            lambda1: number;
+            /** Min Slice Votes */
+            min_slice_votes: number;
+            /** Rows */
+            rows: number;
+            /** Seed */
+            seed: number;
+            /** Stability Level */
+            stability_level: number;
+            /** Threshold */
+            threshold: number;
+        };
+        /**
+         * CausalRun
+         * @description One NOTEARS run: a slice, or a fault context pooled over slices.
+         */
+        CausalRun: {
+            /** Agrees */
+            agrees: number;
+            /** Edges */
+            edges?: string[];
+            /** Edges Found */
+            edges_found: number;
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+        };
         /** CheckpointIdentity */
         CheckpointIdentity: {
             /** Architecture */
@@ -1908,8 +2029,18 @@ export interface components {
              * @default 0
              */
             slices_total: number;
+            /**
+             * Stability
+             * @default null
+             */
+            stability: number | null;
             /** Strength */
             strength: number;
+            /**
+             * Weight
+             * @default null
+             */
+            weight: number | null;
         };
         /** ModelInfo */
         ModelInfo: {
@@ -2795,6 +2926,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BenchmarkReport"];
+                };
+            };
+        };
+    };
+    get_causal_graph_api_causal_graph_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CausalGraphResponse"];
                 };
             };
         };

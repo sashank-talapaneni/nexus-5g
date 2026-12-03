@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ..causal.graph import cached_causal_graph, relevant, to_relationship
 from ..config_loader import ScoringConfig, SlaConfig
 from ..detect.alerts import risk_class
 from ..detect.engine import DetectionEngine
@@ -35,7 +36,7 @@ from .artifacts import ModelUnavailable
 from .calibration import MIN_CALIBRATION_WINDOWS
 from .features import build_input
 from .forecast import make_forecast
-from .metric_graph import NOTE, PRIOR_EDGES, MetricEdge, load_graph, relevant_edges
+from .metric_graph import NOTE, PRIOR_EDGES, MetricEdge, load_graph
 from .scorer import GruScorer, ModelStatus, predict_proba
 
 log = logging.getLogger("nexus.intelligence")
@@ -54,11 +55,13 @@ class IntelligenceService:
         scoring: ScoringConfig,
         sla: SlaConfig,
         results_dir: Path | None = None,
+        data_set: str = "simulation",
     ) -> None:
         self.status = status
         self.scorer = scorer
         self.scoring = scoring
         self.sla = sla
+        self.causal = cached_causal_graph(data_set)  # NOTEARS graph for this data (T83)
         self.results_dir = results_dir or REPO_ROOT / "results"
         self.edges: list[MetricEdge] = []
         self.graph_meta: dict = {}
@@ -177,15 +180,15 @@ class IntelligenceService:
         abnormal = {m.metric for m in evidence if m.z is not None and abs(m.z) >= ABNORMAL_Z}
         if not abnormal and inc.diagnosis is not None:
             abnormal = {m.metric for m in inc.diagnosis.abnormal_metrics}
-        edges = relevant_edges(self.edges, abnormal)
+        edges = relevant(self.causal, abnormal)
         rows = []
         for m in evidence:
             links = [
-                f"{e.cause} -> {e.effect}: plausible relationship, strength {e.strength:.2f}"
-                f" ({e.votes}/{e.slices} slices)"
-                for e in self.edges
-                if m.metric in (e.cause, e.effect)
-                and (e.effect if e.cause == m.metric else e.cause) in abnormal
+                f"{e.cause_metric} -> {e.effect_metric}: plausible relationship, NOTEARS weight"
+                f" {e.weight:+.2f}, stability {e.stability:.2f}"
+                for e in self.causal.edges
+                if m.metric in (e.cause_metric, e.effect_metric)
+                and {e.cause_metric, e.effect_metric} <= abnormal
             ]
             rows.append(
                 MetricChangeExplained(
@@ -230,7 +233,7 @@ class IntelligenceService:
             drivers=list(pred.features) if pred else [],
             abnormal_metrics=[m for m in evidence if m.metric in abnormal],
             metric_changes=rows,
-            relevant_edges=[e.to_schema() for e in edges],
+            relevant_edges=[to_relationship(e) for e in edges],
             evidence_source=source_label,
             source=inc.source if inc.source else DataSource.SIMULATION,
             aux_model=aux,

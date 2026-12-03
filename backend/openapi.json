@@ -877,6 +877,266 @@
         "title": "CalibrationStatus",
         "type": "string"
       },
+      "CausalEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "cause_metric": {
+            "title": "Cause Metric",
+            "type": "string"
+          },
+          "effect_metric": {
+            "title": "Effect Metric",
+            "type": "string"
+          },
+          "in_correlation_graph": {
+            "title": "In Correlation Graph",
+            "type": "boolean"
+          },
+          "slice_votes": {
+            "minimum": 0.0,
+            "title": "Slice Votes",
+            "type": "integer"
+          },
+          "slices_total": {
+            "minimum": 0.0,
+            "title": "Slices Total",
+            "type": "integer"
+          },
+          "stability": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Stability",
+            "type": "number"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cause_metric",
+          "effect_metric",
+          "weight",
+          "stability",
+          "slice_votes",
+          "slices_total",
+          "in_correlation_graph"
+        ],
+        "title": "CausalEdge",
+        "type": "object"
+      },
+      "CausalGraphResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "acyclic": {
+            "default": true,
+            "title": "Acyclic",
+            "type": "boolean"
+          },
+          "agreement": {
+            "default": 0,
+            "title": "Agreement",
+            "type": "integer"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "built_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Built At"
+          },
+          "contexts": {
+            "items": {
+              "$ref": "#/components/schemas/CausalRun"
+            },
+            "title": "Contexts",
+            "type": "array"
+          },
+          "correlation_edges": {
+            "default": 0,
+            "title": "Correlation Edges",
+            "type": "integer"
+          },
+          "correlation_only": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Correlation Only",
+            "type": "array"
+          },
+          "data_set": {
+            "default": "simulation",
+            "title": "Data Set",
+            "type": "string"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/CausalEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "label": {
+            "default": "Plausible, not proven causal",
+            "title": "Label",
+            "type": "string"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CausalMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "slices": {
+            "items": {
+              "$ref": "#/components/schemas/CausalRun"
+            },
+            "title": "Slices",
+            "type": "array"
+          },
+          "structural_distance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structural Distance"
+          },
+          "unconfirmed": {
+            "items": {
+              "$ref": "#/components/schemas/CausalEdge"
+            },
+            "title": "Unconfirmed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "CausalGraphResponse",
+        "type": "object"
+      },
+      "CausalMethod": {
+        "additionalProperties": false,
+        "properties": {
+          "bootstraps": {
+            "title": "Bootstraps",
+            "type": "integer"
+          },
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "forbidden": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Forbidden",
+            "type": "array"
+          },
+          "lambda1": {
+            "title": "Lambda1",
+            "type": "number"
+          },
+          "min_slice_votes": {
+            "title": "Min Slice Votes",
+            "type": "integer"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "stability_level": {
+            "title": "Stability Level",
+            "type": "number"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lambda1",
+          "threshold",
+          "bootstraps",
+          "seed",
+          "stability_level",
+          "min_slice_votes",
+          "forbidden",
+          "data",
+          "rows"
+        ],
+        "title": "CausalMethod",
+        "type": "object"
+      },
+      "CausalRun": {
+        "additionalProperties": false,
+        "description": "One NOTEARS run: a slice, or a fault context pooled over slices.",
+        "properties": {
+          "agrees": {
+            "title": "Agrees",
+            "type": "integer"
+          },
+          "edges": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "edges_found": {
+            "title": "Edges Found",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "rows",
+          "edges_found",
+          "agrees"
+        ],
+        "title": "CausalRun",
+        "type": "object"
+      },
       "CheckpointIdentity": {
         "additionalProperties": false,
         "properties": {
@@ -3151,11 +3411,37 @@
             "title": "Slices Total",
             "type": "integer"
           },
+          "stability": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stability"
+          },
           "strength": {
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Strength",
             "type": "number"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Weight"
           }
         },
         "required": [
@@ -5421,6 +5707,28 @@
         "summary": "Get Benchmarks",
         "tags": [
           "audit"
+        ]
+      }
+    },
+    "/api/causal-graph": {
+      "get": {
+        "description": "NOTEARS metric graph for the active data source: plausible, not proven causal (T83).",
+        "operationId": "get_causal_graph_api_causal_graph_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CausalGraphResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Causal Graph",
+        "tags": [
+          "intelligence"
         ]
       }
     },

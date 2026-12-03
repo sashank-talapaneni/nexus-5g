@@ -56,9 +56,9 @@ export const incident001: Incident = {
       { node_id: "upf_2", node_type: "upf", relationship: "Peer in slice_2, shares router fabric", hops: 2, risk: 0.07 },
     ],
     metric_relationships: [
-      { cause_metric: "cpu", effect_metric: "latency_ms", strength: 0.71, note: "plausible relationship", slice_votes: 3, slices_total: 3 },
-      { cause_metric: "latency_ms", effect_metric: "packet_loss", strength: 0.64, note: "plausible relationship", slice_votes: 3, slices_total: 3 },
-      { cause_metric: "packet_loss", effect_metric: "throughput_mbps", strength: 0.58, note: "plausible relationship", slice_votes: 3, slices_total: 3 },
+      { cause_metric: "cpu", effect_metric: "latency_ms", strength: 0.71, note: "plausible relationship", slice_votes: 3, slices_total: 3, weight: 0.5, stability: 0.9 },
+      { cause_metric: "latency_ms", effect_metric: "packet_loss", strength: 0.64, note: "plausible relationship", slice_votes: 3, slices_total: 3, weight: 0.5, stability: 0.9 },
+      { cause_metric: "packet_loss", effect_metric: "throughput_mbps", strength: 0.58, note: "plausible relationship", slice_votes: 3, slices_total: 3, weight: 0.5, stability: 0.9 },
     ],
   },
   diagnosis: {
