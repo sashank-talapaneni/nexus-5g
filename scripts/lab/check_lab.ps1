@@ -26,6 +26,7 @@ try {
     foreach ($n in $s.slices) {
         Report ($n.registered -and $n.pdu_session) ("slice {0} {1}: registered={2} pdu_session={3} {4} {5} {6} Mbps" -f `
                 $n.slice, $n.name, $n.registered, $n.pdu_session, $n.tunnel, $n.ue_address, $n.traffic_mbps)
+        Report ($n.traffic_mbps -gt 0.1) ("slice {0} {1}: user data arriving at the UE ({2} Mbps down)" -f $n.slice, $n.name, $n.traffic_mbps)
     }
 } catch {
     Report $false "lab agent at $AgentUrl is not answering (run scripts\lab\up.ps1)"

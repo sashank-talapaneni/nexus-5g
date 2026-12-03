@@ -13,6 +13,7 @@ import ctypes
 import gzip
 import json
 import random
+import statistics
 import subprocess
 import sys
 import time
@@ -23,9 +24,16 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from app.config_loader import load_topology  # noqa: E402
-from app.ingest.open5gs import FORMAT_VERSION, QUERIES, PrometheusClient, compact  # noqa: E402
+from app.ingest.open5gs import (  # noqa: E402
+    FORMAT_VERSION,
+    QUERIES,
+    PrometheusClient,
+    compact,
+    map_responses,
+)
 from app.lab.client import LabAgent, LabUnavailable, ground_truth_from  # noqa: E402
 from app.schemas.common import utcnow  # noqa: E402
+from app.schemas.enums import DataSource  # noqa: E402
 from app.schemas.simulation import InjectRequest  # noqa: E402
 
 OUT = ROOT / "data" / "lab"
@@ -34,6 +42,7 @@ AGENT = "http://localhost:9200"
 INTERVAL_S = 5.0
 LEAD, FAULT, TAIL = 30, 12, 6  # samples: healthy lead-in, fault on, recovery
 SETTLE_S = 20.0
+MIN_TRAFFIC_MBPS = 0.1  # below this a slice is not carrying user data
 MAX_GAP_S = 2 * INTERVAL_S  # a longer hole between samples means the machine or lab stalled
 PLAN_SEED = 42
 SPLITS = ["train"] * 3 + ["val"] + ["calibration"] * 2 + ["test"] * 2  # per fault type
@@ -77,8 +86,20 @@ def lab_healthy(agent: LabAgent) -> bool:
     except LabUnavailable:
         return False
     return all(
-        s["registered"] and s["pdu_session"] and (s["traffic_mbps"] or 0) > 0 for s in slices
+        s["registered"] and s["pdu_session"] and (s["traffic_mbps"] or 0) > MIN_TRAFFIC_MBPS
+        for s in slices
     )
+
+
+def silent_upfs(rows: list[dict]) -> list[str]:
+    """UPFs that carried no user traffic in the typical sample of the healthy lead-in."""
+    seen: dict[str, list[float]] = {f"upf_{n}": [] for n in (1, 2, 3)}
+    for r in rows:
+        for frame in map_responses(utcnow(), r["responses"], DataSource.OPEN5GS_LIVE):
+            value = frame["metrics"].get("throughput_mbps")
+            if frame["node_id"] in seen and value is not None:
+                seen[frame["node_id"]].append(value["value"] if isinstance(value, dict) else value)
+    return [n for n, v in seen.items() if not v or statistics.median(v) <= MIN_TRAFFIC_MBPS]
 
 
 def restart_lab() -> None:
@@ -206,8 +227,13 @@ def main() -> int:
                 slow = took > (LEAD + FAULT + TAIL) * INTERVAL_S * 1.15
                 if slow or gap > MAX_GAP_S or not lab_healthy(agent):
                     raise RuntimeError(f"session disturbed ({took:.0f} s, longest gap {gap:.0f} s)")
+                silent = silent_upfs(rows[:LEAD])
+                if silent:
+                    raise RuntimeError(f"no user traffic through {', '.join(silent)}")
             except Exception as e:  # noqa: BLE001  record it again rather than keep bad data
                 print(f"{s['id']} attempt {attempt + 1} failed: {e}", flush=True)
+                if not lab_healthy(agent) or "no user traffic" in str(e):
+                    restart_lab()
                 continue
             extra = {
                 "session_id": s["id"],

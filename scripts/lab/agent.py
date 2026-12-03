@@ -449,8 +449,9 @@ class Status:
         links = run_json("ip", "-n", f"ue_{n}", "-s", "-j", "link", "show", "dev", device)
         if not links:
             return None
-        st = links[0]["stats64"]
-        total, now = st["rx"]["bytes"] + st["tx"]["bytes"], time.monotonic()
+        # received only: bytes the UE sends are counted by the tunnel even when the radio link is
+        # dead, so only data coming back proves the whole path (UE, gNB, router, UPF, app) works
+        total, now = links[0]["stats64"]["rx"]["bytes"], time.monotonic()
         prev = self.rx.get(n)
         if prev is None or now - prev[0] < 1:
             time.sleep(1)

@@ -103,3 +103,65 @@ Time to breach (forecast issued 120 s and 180 s before a mid-ramp SLA breach, de
 - Performance (7 runs, median / p95): ingestion 279 / 323 frames/s; fault to alert 0 / 0 s; diagnosis 10 / 19 ms; injection to audit 15 / 15 s (Demo A); end to end 220 / 390 ms; CPU 122 / 143%; memory 388 / 400 MB; UI update 33 / 38 ms over 60 frames.
 - Coverage: safety 100.0%, ingestion 94.4%, scoring 95.4% (80.6% before new tests), rest 97.1%, whole 96.3%; 457 pytest.
 - Unchanged and still missed: GRU +0.012 vs +0.03, time to breach 55% vs 70%, injection-to-audit p95 25 s vs 15 s.
+
+### Lab evaluation (Stage 9), 2026-12-03 09:37 UTC
+
+Held-out lab test split: 12 real sessions (10 faults, 2 healthy). Tick level through the real engine. A small sample: one session moves a rate by about 0.1.
+
+| Metric | Threshold | Heuristic | GRU (simulation-trained) | GRU (lab fine-tuned) |
+|---|---|---|---|---|
+| F1 (tick) | 0.670 | 0.768 | 0.670 | 0.729 |
+| Precision / recall | 1.000 / 0.504 | 1.000 / 0.624 | 1.000 / 0.504 | 0.577 / 0.992 |
+| False-positive rate | 0.000 | 0.000 | 0.000 | 0.843 |
+| ROC-AUC | 0.752 | 0.836 | 0.840 | 0.903 |
+| Sessions missed | 4 | 3 | 4 | 0 |
+| Fault-to-alert median (s) | 10 | 5 | 8 | 0 |
+| Localisation Top-1 | 0.60 | 0.60 | 0.50 | 0.30 |
+| Localisation Top-3 | 0.70 | 0.70 | 0.60 | 0.50 |
+| Highest-risk baseline Top-1 | 0.60 | 0.60 | 0.30 | 0.40 |
+| Window F1 | n/a | n/a | 0.710 | 0.702 |
+| Conformal coverage (90% target) | n/a | n/a | 0.038 | 0.885 |
+| Mean interval width | n/a | n/a | 0.001 | 0.776 |
+| Diagnosis correct cause and node | 5/10 | 5/10 | 4/10 | 2/10 |
+| Diagnosis fault type / node | 6 / 6 | 6 / 6 | 5 / 5 | 3 / 2 |
+| Injection to audit p95 (s) | 25 | 25 | 35 | 20 |
+
+Model used by the app for lab sources: lab fine-tuned GRU (chosen on the val split).
+
+Note on the lab run above (kept as measured): the fine-tuned model alerted on 84% of healthy ticks.
+Cause: the training class weight (about 14.5) shifted clean-window scores to a median of 0.31, above the
+engine's 0.3 clear and anomaly thresholds, and the model was chosen on window F1, which cannot see this.
+Fix (T78), designed on the train and val splits only: take log(pos_weight) off the output bias and choose
+the serving model from alerts on val. Both changes were made after this test result had been seen, so the
+next lab numbers are a second look at the same 12 test sessions, not a first one.
+
+### Lab evaluation (Stage 9), 2026-12-03 09:50 UTC
+
+Held-out lab test split: 12 real sessions (10 faults, 2 healthy). Tick level through the real engine. A small sample: one session moves a rate by about 0.1.
+
+| Metric | Threshold | Heuristic | GRU (simulation-trained) | GRU (lab fine-tuned) |
+|---|---|---|---|---|
+| F1 (tick) | 0.670 | 0.768 | 0.670 | 0.775 |
+| Precision / recall | 1.000 / 0.504 | 1.000 / 0.624 | 1.000 / 0.504 | 1.000 / 0.632 |
+| False-positive rate | 0.000 | 0.000 | 0.000 | 0.000 |
+| ROC-AUC | 0.752 | 0.836 | 0.840 | 0.898 |
+| Sessions missed | 4 | 3 | 4 | 3 |
+| Fault-to-alert median (s) | 10 | 5 | 8 | 5 |
+| Localisation Top-1 | 0.60 | 0.60 | 0.50 | 0.60 |
+| Localisation Top-3 | 0.70 | 0.70 | 0.60 | 0.70 |
+| Highest-risk baseline Top-1 | 0.60 | 0.60 | 0.30 | 0.50 |
+| Window F1 | n/a | n/a | 0.710 | 0.808 |
+| Conformal coverage (90% target) | n/a | n/a | 0.038 | 0.884 |
+| Mean interval width | n/a | n/a | 0.001 | 0.080 |
+| Diagnosis correct cause and node | 5/10 | 5/10 | 4/10 | 5/10 |
+| Diagnosis fault type / node | 6 / 6 | 6 / 6 | 5 / 5 | 6 / 6 |
+| Injection to audit p95 (s) | 25 | 25 | 35 | 25 |
+
+Model used by the app for lab sources: lab fine-tuned GRU (chosen on the val split).
+
+**Both lab runs above, 2026-12-03, are INVALID. Do not quote them.** After the laptop slept at 06:48 UTC the
+simulated radio link stayed dead (the gNB refused the UEs' reconnection) while registration, PDU sessions
+and latency probes still looked healthy. Sessions LAB-010 to LAB-045, 36 of 45, hold no user traffic, so
+the models were trained, chosen and tested mostly on an idle network. The sessions were discarded on that
+criterion alone (no traffic through the UPFs in the healthy lead-in, independent of any result) and are
+being recorded again with the same plan and splits. The numbers stay here as a record.

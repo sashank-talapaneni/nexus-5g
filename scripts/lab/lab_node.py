@@ -1,7 +1,7 @@
 """Small real programs that run inside the lab's network namespaces. Standard library only.
 
   lab_node.py echo                 UDP echo responder (the latency probes answer from here)
-  lab_node.py app                  echo + traffic sink: answers uplink traffic with a downlink stream
+  lab_node.py app                  echo + traffic sink: answers uplink with a downlink stream
   lab_node.py ue SLICE_NO APP_IP   traffic through the UE tunnel with a slowly varying load
 """
 

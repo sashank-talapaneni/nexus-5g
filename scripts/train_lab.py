@@ -4,8 +4,12 @@ Run after the lab capture:  cd backend; uv run python ../scripts/train_lab.py
 Starts from backend/models/gru_v1 (same scaler), trains on the lab train sessions, early-stops on
 the lab val sessions and calibrates on the lab calibration sessions. The lab test split is read only
 at the very end, to report coverage; it never changes weights, calibration or the choice of model.
-Writes backend/models/gru_lab/. Whether the app uses it for lab sources is decided on
-the val split (F1 at 0.5), not on test.
+
+The class weight used in training shifts every score upwards, but the engine's alert thresholds
+expect
+healthy windows near 0, so log(pos_weight) is taken off the output bias (prior correction).
+Writes backend/models/gru_lab/. Whether the app uses it for lab sources is decided on the val split:
+alerts through the real engine first (F1, no extra false alarms), window F1 to break a tie (T78).
 """
 
 import json
@@ -23,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from app.config_loader import load_scoring, load_topology  # noqa: E402
-from app.lab.dataset import load_split, window_arrays  # noqa: E402
+from app.lab.dataset import WARM_TICKS, load_split, run_session, window_arrays  # noqa: E402
 from app.ml.artifacts import DEFAULT_MODEL_DIR, load_artifacts, save_artifacts  # noqa: E402
 from app.ml.calibration import (  # noqa: E402
     CalibrationError,
@@ -31,7 +35,7 @@ from app.ml.calibration import (  # noqa: E402
     fit_conformal,
 )
 from app.ml.features import build_batch  # noqa: E402
-from app.ml.scorer import predict_proba  # noqa: E402
+from app.ml.scorer import GruScorer, load_model_status, predict_proba  # noqa: E402
 from app.topology.graph import DependencyGraph  # noqa: E402
 
 SEED = 42
@@ -51,6 +55,24 @@ def f1(p: np.ndarray, y: np.ndarray) -> float:
     return 2 * tp / (2 * tp + fp + fn) if tp else 0.0
 
 
+def tick_metrics(sessions, cfg, graph, loaded, calibration) -> dict:
+    """Alerts through the real engine, tick by tick: what a user of the app would see."""
+    tp = fp = fn = tn = 0
+    for s in sessions:
+        run = run_session(s, cfg, graph, scorer=GruScorer(loaded, calibration, cfg))
+        for r in run.records:
+            if r.tick < WARM_TICKS or r.ignore:
+                continue
+            tp += r.positive and r.alert_active
+            fn += r.positive and not r.alert_active
+            fp += (not r.positive) and r.alert_active
+            tn += not (r.positive or r.alert_active)
+    return {
+        "f1": 2 * tp / (2 * tp + fp + fn) if tp else 0.0,
+        "fpr": fp / (fp + tn) if fp + tn else 0.0,
+    }
+
+
 def main() -> int:
     random.seed(SEED)
     np.random.seed(SEED)
@@ -58,11 +80,12 @@ def main() -> int:
     torch.set_num_threads(4)
     topo, cfg = load_topology(), load_scoring()
     graph = DependencyGraph(topo)
-    arrays, counts = {}, {}
+    arrays, counts, recorded = {}, {}, {}
     for split in ("train", "val", "calibration"):
         sessions = load_split(DATA, split, topo)
         if not sessions:
             raise SystemExit(f"no recorded {split} sessions in {DATA}")
+        recorded[split] = sessions
         a = window_arrays(sessions, topo, cfg, graph).usable()
         arrays[split] = a
         counts[split] = {
@@ -81,6 +104,10 @@ def main() -> int:
     xt, xv, xc = (batch(arrays[s]) for s in ("train", "val", "calibration"))
     yt, yv = arrays["train"].y, arrays["val"].y
     sim_val_f1 = f1(predict_proba(base, xv), yv)
+    sim_status = load_model_status(DEFAULT_MODEL_DIR)
+    sim_tick = tick_metrics(
+        recorded["val"], cfg, graph, sim_status.loaded, sim_status.calibration
+    )
 
     model = base.model
     pos_weight = min(MAX_POS_WEIGHT, float((yt == 0).sum()) / max(1, int((yt == 1).sum())))
@@ -117,10 +144,16 @@ def main() -> int:
             best, best_epoch = v, epoch
             best_state = {k: t.clone() for k, t in model.state_dict().items()}
     model.load_state_dict(best_state)
+    if best_epoch > 0:  # epoch 0 is the simulation model, which was not trained with this weight
+        with torch.no_grad():
+            model.head.bias -= float(np.log(pos_weight))
     model.eval()
 
     lab_val_f1 = f1(predict_proba(base, xv), yv)  # base.model now holds the fine-tuned weights
-    use_live = lab_val_f1 > sim_val_f1
+    lab_tick = tick_metrics(recorded["val"], cfg, graph, base, sim_status.calibration)
+    use_live = lab_tick["fpr"] <= sim_tick["fpr"] + 0.01 and (
+        (round(lab_tick["f1"], 3), lab_val_f1) > (round(sim_tick["f1"], 3), sim_val_f1)
+    )
     OUT.mkdir(parents=True, exist_ok=True)
     calibration = None
     try:
@@ -159,6 +192,9 @@ def main() -> int:
                 "splits": counts,
                 "val_f1_simulation_model": sim_val_f1,
                 "val_f1_lab_model": lab_val_f1,
+                "val_alerts_simulation_model": sim_tick,
+                "val_alerts_lab_model": lab_tick,
+                "bias_correction": float(np.log(pos_weight)) if best_epoch > 0 else 0.0,
                 "history": history,
             },
         },
@@ -167,7 +203,8 @@ def main() -> int:
     (OUT / "metadata.json").write_text(json.dumps(meta, indent=2))
     print(
         f"saved {meta['model_id']}: best epoch {best_epoch}, val F1 sim {sim_val_f1:.3f} vs lab "
-        f"{lab_val_f1:.3f}, used for lab sources: {use_live}"
+        f"{lab_val_f1:.3f}, val alerts sim {sim_tick} vs lab {lab_tick}, "
+        f"used for lab sources: {use_live}"
     )
     if calibration:
         print("calibration", calibration.to_dict())

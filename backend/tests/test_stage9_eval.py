@@ -1,5 +1,7 @@
 """Stage 9: the lab labelling rule and the lab-beside-simulation report (no WSL needed)."""
 
+import json
+
 from app.config_loader import load_scoring, load_topology
 from app.lab.dataset import (
     RECOVERY_SAMPLES,
@@ -127,3 +129,22 @@ def test_lab_value_sits_beside_the_simulation_value():
     out = with_lab([target("F1, temporal GRU"), target("UI update after a new frame")], LAB)
     assert (out[0].value, out[0].lab_value, out[0].lab_status) == ("sim", "0.700", "fail")
     assert out[1].lab_value is None and out[1].lab_status == "not_measured"
+
+
+def test_capture_rejects_a_session_whose_slice_carries_no_user_data():
+    """Registration and probes can look fine while the radio link is dead (seen after a sleep)."""
+    import gzip
+    import sys
+
+    sys.path.insert(0, str(REPO_ROOT / "scripts" / "lab"))
+    import capture
+
+    path = REPO_ROOT / "fixtures" / "open5gs_session.jsonl"
+    text = gzip.decompress(path.read_bytes()) if path.suffix == ".gz" else path.read_bytes()
+    rows = [json.loads(x) for x in text.decode("utf-8").splitlines()[1:31]]
+    assert capture.silent_upfs(rows) == []
+    for row in rows:
+        for series in row["responses"]["throughput_mbps"]["data"]["result"]:
+            if series["metric"]["node"] == "upf_2":
+                series["value"][1] = "0"
+    assert capture.silent_upfs(rows) == ["upf_2"]

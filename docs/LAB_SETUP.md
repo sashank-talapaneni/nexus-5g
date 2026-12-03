@@ -78,4 +78,4 @@ The system never acts on the lab: remediation stays simulated.
 - **Card says the lab is down**: run `up.ps1`, then `check_lab.ps1`.
 - **A UE does not register**: `wsl -d Ubuntu -u root -- tail -40 /var/log/nexus-lab/nexus-ue1.log` (and `nexus-amf.log`). `up.ps1` restarts everything cleanly.
 - **WSL stops by itself**: `up.ps1` leaves a hidden `wsl ... sleep` process to keep the distribution running; `down.ps1` ends it.
-- **After the laptop slept**: run `check_lab.ps1`; if anything fails, `up.ps1`.
+- **After the laptop slept**: run `up.ps1`. A sleep can leave the UEs registered with a dead radio link; `check_lab.ps1` reports it as no user data arriving.
