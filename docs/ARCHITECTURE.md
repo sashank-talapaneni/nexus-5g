@@ -92,11 +92,33 @@ The orchestrator runs automatically 15 simulated seconds after an incident opens
 localisation has settled, and again on request (`POST /api/incidents/{id}/diagnose`, which appends a new
 decision and never edits an old one). Status moves `open -> simulated` (permitted) or `open -> escalated`.
 
-### Retrieval (T9, T24)
+### Retrieval (T9, T24, T84)
 
-`config/incidents.json` holds 30 synthetic incidents. Text is turned into a 512-bucket vector by hashing
-word unigrams and bigrams (blake2b, signed, log-weighted, L2-normalised); similarity is the cosine. No model,
-no network, no FAISS, so the ranking is identical on every machine.
+Two retrievals, both deterministic and offline:
+
+- **Offline rules** match `config/incidents.json` (30 written incidents) with a 512-bucket hashed word and bigram
+  vector and cosine similarity.
+- **GraphRAG** (`diagnosis/graphrag.py`) builds a `networkx` incident graph from those incidents and
+  `config/lab_incidents.json` (29 real lab incidents, never the test split) and saves it to SQLite
+  (`kg_nodes`, `kg_edges`). It picks 3 seeds by symptom-signature similarity, expands to incidents sharing at
+  least 2 observed symptoms, and adds the topology neighbourhood. The result is stored with the diagnosis and
+  drawn on the Diagnosis page.
+
+### Metric graph (T83)
+
+`causal/` learns a linear NOTEARS graph offline (`scripts/build_causal_graph.py`); the API serves it at
+`GET /api/causal-graph`, Intelligence shows it, and its edges go into the diagnosis context.
+
+### Local model without blocking (T86)
+
+```
+telemetry loop: detect -> localise -> prepare context (status "diagnosing")
+reasoner thread (1): numbered evidence -> Ollama, 90 s budget -> validate -> safety gate -> audit -> broadcast
+on unreachable / timeout / invalid: offline rules, fallback_reason stored, human review
+```
+
+`LLM_PROVIDER=auto` (default) uses Ollama when it answers with the model pulled; otherwise the offline rules,
+and every page says which.
 
 ### Providers (T8, T19)
 

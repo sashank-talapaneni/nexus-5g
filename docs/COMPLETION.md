@@ -31,7 +31,7 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 | Heuristic fallback explicitly identified | Done | `test_ml_live.py::test_missing_model_checkpoint_falls_back_and_says_so`, failure row 4, badge on every score |
 | Model evaluation and baseline comparison completed | Done (with a miss) | `results/model_eval.json`; GRU F1 0.998 vs heuristic 0.986 vs threshold 0.747; the +0.03 target is **failed** (+0.012), reported in EVALUATION_REPORT 3 |
 | Conformal calibration tested | Done | `test_ml_core.py::test_conformal_*`, `test_shipped_calibration_meets_the_stage_targets`; coverage 90.7% on 145,719 windows; failure row 6 |
-| Metric causal evidence integrated | Done | `test_ml_core.py::test_graph_edges_*`, `test_ml_live.py::test_metric_graph_endpoint`, Intelligence "Causal evidence" tab (labelled plausible relationship) |
+| Metric causal evidence integrated | Done | Linear NOTEARS (T83): `test_stage10_notears.py` (exact recovery of a known graph), `GET /api/causal-graph`, Intelligence "Causal evidence" tab ("Plausible, not proven causal") |
 | Proactive forecasting and SLA checks validated | Partly | `results/forecast_eval.json`: pass at +1/+3/+5 min (+51/+37/+16%), **time-to-breach fails** (55% vs 70%) |
 
 ## Diagnosis and decision
@@ -40,7 +40,7 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 |---|---|---|
 | Topology localisation integrated | Done | Top-1/top-3 1.000 on 180 held-out scenarios vs baseline 0.872 (`results/benchmarks.json`); `test_localise.py` |
 | Incident retrieval working | Done | `test_kb.py`; similar incidents on the Diagnosis page |
-| GraphRAG context constructed correctly | Done | `test_providers.py::test_graph_context_is_compact_and_has_relationships`, `test_graph.py` |
+| GraphRAG context constructed correctly | Done | Incident knowledge graph (T84): `test_stage10_graphrag.py`, `test_providers.py`, "Retrieved context" on Diagnosis |
 | Structured LLM diagnosis and fallback tested | Partly | Validation, injection safety and fallback tested with injected transports (`test_providers.py`, `test_stage5_llm_provenance.py`, failure row 5). **No hosted LLM was ever called with a real key** |
 | Safety constraints and rejection reasons tested | Done | `test_safety.py`, 40-case benchmark 40/40 (`test_bench.py`), Demo B "Blast radius 9 exceeds 4" (`e2e:lifecycle`) |
 | Simulated remediation clearly labelled | Done | `ActionSimulation.simulated: Literal[True]`, `test_orchestrator.py::test_nothing_real_is_touched_simulated_flag_everywhere`, "Simulated" label in `docs/design/screenshots/stage3-diagnosis-permitted.png` |

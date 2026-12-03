@@ -1,18 +1,43 @@
 // Playwright test (Stage 7b): the whole demo story from docs/design/INTEGRATION_MAP.md in one run.
 //   Data sources -> Dashboard (inject UPF congestion, Demo A) -> Topology -> Diagnosis -> Intelligence ->
-//   Validation and audit; then Demo B (shared router fault, escalated); then Demo C (LLM unavailable).
+//   Validation and audit; then Demo B (shared router fault, escalated), both answered by the real local model;
+//   then Demo C: the model is stopped and Demos A and B run again on the labelled offline fallback.
+// Needs Ollama running with OLLAMA_MODEL pulled (scripts/ollama.ps1). The backend reaches it through a proxy in
+// this script, so "stopping the model" never touches the user's own Ollama server.
 // Asserts: exactly six routes; the incident bar and its source label on every page; every Stage 7b element on
 // the page and tab the map names and nowhere else; existing elements still present; no horizontal overflow at
 // 1280 and 1440; no console errors; source and reasoner labels. Screenshots of every page and tab touched.
 // Usage: npm run e2e:demo   (PowerShell, from frontend/)
 import { chromium } from "playwright";
+import { createServer, request } from "node:http";
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import { createHarness, shots } from "./harness.mjs";
 
 mkdirSync(shots, { recursive: true });
-const h = createHarness({ apiPort: 8016, webPort: 5188, speed: "10" });
+const MODEL = process.env.OLLAMA_MODEL ?? "qwen2.5:3b";
+const LLM_LABEL = `LLM: ollama/${MODEL}`;
+const PROXY_PORT = 11555;
+const proxy = createServer((req, res) => {
+  const up = request({ host: "127.0.0.1", port: 11434, path: req.url, method: req.method, headers: req.headers }, (r) => {
+    res.writeHead(r.statusCode, r.headers);
+    r.pipe(res);
+  });
+  up.on("error", () => res.destroy());
+  req.pipe(up);
+});
+const stopModel = () => {
+  proxy.closeAllConnections();
+  proxy.close();
+};
+const h = createHarness({
+  apiPort: 8016,
+  webPort: 5188,
+  speed: "10",
+  extraEnv: { LLM_PROVIDER: "auto", OLLAMA_URL: `http://127.0.0.1:${PROXY_PORT}`, OLLAMA_MODEL: MODEL },
+});
+const LLM_WAIT = 150000;
 
 const ROUTES = [
   ["Dashboard", "/"],
@@ -75,6 +100,9 @@ const PAGES = [
 let failed = false;
 const errors = [];
 try {
+  const tags = await fetch("http://127.0.0.1:11434/api/tags").then((r) => r.json()).catch(() => null);
+  assert.ok(tags?.models?.some((m) => m.name === MODEL), `Ollama with ${MODEL} must be running: scripts/ollama.ps1`);
+  await new Promise((done) => proxy.listen(PROXY_PORT, "127.0.0.1", done));
   await h.startAll();
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 1500 } });
@@ -111,7 +139,7 @@ try {
   await inject("congestion", "upf_1");
   const bar = page.getByTestId("incident-bar");
   await bar.waitFor({ timeout: 30000 });
-  await page.getByTestId("incident-progress").getByText(/Action simulated/).waitFor({ timeout: 40000 });
+  await page.getByTestId("incident-progress").getByText(/Action simulated|Escalated/).waitFor({ timeout: LLM_WAIT });
   assert.match(await bar.innerText(), /INC-001/);
 
   const checkPage = async (route, tab, label, mustHave, incident, sourceLabel = "Simulation data", shot = `stage7b-${label}`) => {
@@ -151,13 +179,21 @@ try {
   await page.goto(`${h.WEB}/diagnosis?incident=INC-001`, { waitUntil: "domcontentloaded" });
   await page.getByTestId("diagnosis-page").waitFor();
   assert.equal(await page.getByTestId("diagnosis-page").getAttribute("data-decision"), "permitted");
-  await page.getByText("Offline rules").first().waitFor();
+  const card = page.getByTestId("diagnosis-card");
+  await card.getByText(LLM_LABEL).waitFor();
+  await card.getByText("Schema valid").waitFor();
+  assert.equal(await page.getByTestId("llm-fallback-banner").count(), 0);
+  assert.ok((await page.getByTestId("evidence-table").locator('tr[data-evidence]').count()) >= 5);
+  assert.ok((await page.locator("[data-incident-node]").count()) >= 3, "retrieved incidents in the graph");
+  assert.ok((await page.locator("[data-neighbour]").count()) >= 1, "topology neighbours in the graph");
   await page.getByTestId("outcome").getByText("Simulated, not a real change").waitFor();
   await page.goto(`${h.WEB}/audit?incident=INC-001`, { waitUntil: "domcontentloaded" });
   await page.getByRole("tab", { name: "Incident audit" }).click();
   const rowA = page.getByTestId("audit-table").locator('tr[data-incident="INC-001"]');
   await rowA.getByText("Permitted", { exact: true }).waitFor();
-  await rowA.getByText("Offline rules").waitFor();
+  await rowA.getByText(LLM_LABEL).waitFor();
+  await page.goto(`${h.WEB}/sources?incident=INC-001`, { waitUntil: "domcontentloaded" });
+  await page.getByTestId("llm-card").getByText(LLM_LABEL).waitFor();
   await rowA.getByText("Simulation", { exact: true }).waitFor();
   const decA = (await h.json("/api/audit/decisions?incident=INC-001")).decisions;
   assert.equal(decA.length, 1);
@@ -170,9 +206,10 @@ try {
   await page.getByTestId("incident-bar").getByText("Resolved").waitFor({ timeout: 30000 });
   await inject("congestion", "router_1");
   await page.waitForFunction(() => document.querySelector('[data-testid="incident-bar"]')?.textContent?.includes("INC-002"), undefined, { timeout: 30000 });
-  await page.getByTestId("incident-progress").getByText("Escalated to human review").waitFor({ timeout: 40000 });
+  await page.getByTestId("incident-progress").getByText("Escalated to human review").waitFor({ timeout: LLM_WAIT });
   await nav("Diagnosis");
   await page.getByTestId("escalation-reason").waitFor();
+  await page.getByTestId("diagnosis-card").getByText(LLM_LABEL).waitFor();
   assert.match(await page.getByTestId("escalation-reason").innerText(), /Blast radius 9 exceeds 4/);
   assert.equal(await page.getByTestId("outcome").count(), 0);
   await settle();
@@ -183,16 +220,34 @@ try {
   assert.match(await rowB.innerText(), /Blast radius 9 exceeds 4/);
   assert.equal((await h.json("/api/audit/decisions")).decisions.length, 2);
 
-  // ---- Demo C: the LLM is unavailable. No key or local model is configured in this build, so the
-  //      hosted providers refuse to be selected and every diagnosis keeps the "Offline rules" label.
-  const llm = await h.json("/api/llm");
-  assert.equal(llm.selected, "offline");
-  assert.ok(llm.options.filter((o) => o.name !== "offline").every((o) => o.enabled === false), "no hosted provider enabled");
-  const refused = await fetch(`${h.API}/api/llm/select`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: "anthropic" }) });
-  assert.equal(refused.status, 409, "selecting an unavailable LLM is refused");
+  // ---- Demo C: the model is stopped. Demos A and B again: labelled offline fallback, a person is asked ----
+  stopModel();
+  for (const [id, node, prior] of [["INC-003", "upf_1", "INC-002"], ["INC-004", "router_1", "INC-003"]]) {
+    await nav("Dashboard");
+    await page.getByRole("button", { name: "Clear faults" }).click();
+    await page.waitForFunction(async ([api, inc]) => ["resolved", "closed"].includes((await (await fetch(`${api}/api/incidents/${inc}`)).json()).status), [h.API, prior], { timeout: 60000 });
+    await page.waitForTimeout(3000);
+    await inject("congestion", node);
+    await page.waitForFunction((inc) => document.querySelector('[data-testid="incident-bar"]')?.textContent?.includes(inc), id, { timeout: 30000 });
+    await page.getByTestId("incident-progress").getByText("Escalated to human review").waitFor({ timeout: LLM_WAIT });
+    await page.goto(`${h.WEB}/diagnosis?incident=${id}`, { waitUntil: "domcontentloaded" });
+    await page.getByTestId("diagnosis-card").getByText("Offline rules").waitFor();
+    await page.getByTestId("llm-fallback-banner").getByText("LLM unavailable, showing Offline rules").waitFor();
+    assert.equal(await page.getByTestId("diagnosis-card").getByText("LLM:").count(), 0, "no LLM label on a fallback");
+    assert.equal(await page.getByTestId("outcome").count(), 0, "nothing simulated on a fallback");
+    if (node === "router_1") assert.equal(await page.locator('tr[data-check="Blast radius"]').getAttribute("data-passed"), "false");
+    await settle();
+    await page.screenshot({ path: join(shots, `stage10-demo-c-${node}.png`), fullPage: true });
+    await page.goto(`${h.WEB}/audit?incident=${id}`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("tab", { name: "Incident audit" }).click();
+    await page.getByTestId("audit-table").locator(`tr[data-incident="${id}"]`).getByText("Offline rules").waitFor();
+  }
+  // an earlier model answer keeps its own label
   await page.goto(`${h.WEB}/diagnosis?incident=INC-001`, { waitUntil: "domcontentloaded" });
-  await page.getByText("Offline rules").first().waitFor();
-  assert.equal(await page.getByText("LLM:").count(), 0, "no LLM label when no LLM ran");
+  await page.getByTestId("diagnosis-card").getByText(LLM_LABEL).waitFor();
+  // the recorded replay loops in seconds, faster than a CPU model answers, so it runs on the offline rules
+  const chosen = await fetch(`${h.API}/api/llm/select`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: "offline" }) });
+  assert.equal(chosen.status, 200);
 
   // ---- Demo A on the recorded real capture: the fallback for the live lab, never labelled live ----
   const REC = "Open5GS recorded session";
@@ -247,12 +302,13 @@ try {
     [],
     "browser console errors",
   );
-  console.log(`PASS: demo story ran end to end (Demo A permitted and simulated, Demo B escalated on blast radius, Demo C offline label, Demo A repeated on the recorded real capture); 6 routes; ${PAGES.length} page/tab views checked at 1280 and 1440 with no overflow; screenshots stage7b-*.png`);
+  console.log(`PASS: demo story ran end to end (Demo A permitted and simulated, Demo B escalated on blast radius, both with ${LLM_LABEL}; Demo C both repeated on the labelled offline fallback; Demo A repeated on the recorded real capture); 6 routes; ${PAGES.length} page/tab views checked at 1280 and 1440 with no overflow; screenshots stage7b-*.png`);
   await browser.close();
 } catch (e) {
   failed = true;
   console.error("FAIL:", e);
 } finally {
+  stopModel();
   h.stopAll();
 }
 process.exit(failed ? 1 : 0);

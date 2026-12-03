@@ -28,8 +28,8 @@ copy .env.example .env                                     # optional; the defau
 ## Configuration
 
 `.env` (see `.env.example`): `DATA_SOURCE` (`simulation` default, `open5gs_recorded`, `open5gs_live`),
-`SIM_SEED` (42), `LLM_PROVIDER` (`offline` default), optional `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,
-`OLLAMA_URL` for hosted diagnosis, `PROMETHEUS_URL` and `LAB_AGENT_URL` for the Open5GS lab. `SCORER=heuristic` forces the
+`SIM_SEED` (42), `LLM_PROVIDER` (`auto` default: the local model when Ollama is running, otherwise offline rules),
+`OLLAMA_URL`, `OLLAMA_MODEL`, `LLM_BUDGET_S`, optional `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`, `PROMETHEUS_URL` and `LAB_AGENT_URL` for the Open5GS lab. `SCORER=heuristic` forces the
 heuristic fallback instead of the GRU. Thresholds live in `config/` (`safety.yaml`, `scoring.yaml`,
 `sla.yaml`, `effects.yaml`, `topology.json`, `incidents.json`). Never commit a real key.
 
@@ -54,11 +54,21 @@ Then `python scripts/dev.py`, open Data sources and click **Open5GS live**. Stop
 `scripts\lab\down.ps1`. Details, faults and troubleshooting: [docs/LAB_SETUP.md](docs/LAB_SETUP.md). Without a
 lab, the **Open5GS recorded session** card replays a real capture, labelled as recorded.
 
+## The local reasoner (optional, one command)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\ollama.ps1
+```
+
+It installs Ollama if missing, starts it and pulls `qwen2.5:3b` (about 2 GB). NEXUS-5G then uses it
+automatically; without it the offline rules diagnose and the pages say "Offline rules". On a CPU-only laptop an
+answer takes about 30 seconds; telemetry keeps flowing meanwhile.
+
 ## What you get
 
 Six pages: **Dashboard** (live risk, slice view, fault injection, alerts, telemetry), **Topology and twin**
 (isometric 3D with a 2D fallback, node detail, dependency neighbourhood), **Diagnosis** (root cause,
-evidence, similar incidents, six-check safety gate, simulated outcome), **Intelligence** (calibrated
+GraphRAG context, evidence given to the reasoner, similar incidents, six-check safety gate, simulated outcome), **Intelligence** (calibrated
 interval, causal evidence, forecast, provenance), **Data sources** (simulation, Open5GS live and recorded,
 CSV/JSON upload, observatory), **Validation and audit** (benchmarks with pass marks, live monitoring,
 append-only decision history, JSON export). Every prediction shows its mechanism (`temporal_gru`,

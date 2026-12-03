@@ -28,18 +28,37 @@ Split conformal on `|label - score|`, 90% target, 102,969 calibration windows, `
 - Drivers: occlusion (a metric set back to its baseline) per scored window.
 - Attention strip: last-step attention over the 12 steps, a hint about focus, not an explanation.
 - Auxiliary random forest (60 trees, depth 8) on summary features, with SHAP. SHAP explains **that forest, not the GRU**, and is labelled so.
-- Metric graph: correlation of worsening-direction deviations constrained by directional priors, kept when 2 of 3 slices agree. Every edge is a "plausible relationship", not causation.
+- Metric graph: linear NOTEARS (below). The older correlation graph is kept only as the comparison (T52, T83). Every edge is a plausible relationship, not causation.
 
 ## Lab model (Stage 9, `backend/models/gru_lab/`, `gru_lab-715ee524`)
 The simulation GRU fine-tuned on the lab train sessions (`scripts/train_lab.py`: same scaler, class weight 14.2,
 learning rate 3e-4, early stopping on lab val, best epoch 33), with log(class weight) then taken off the output
 bias (T78). Calibrated on the 11 lab calibration sessions (1,819 windows, q = 0.00017). It serves the lab sources
 because it beat the simulation model on lab val (alert F1 0.94 vs 0.80 at the same false-positive rate, window F1
-0.83 vs 0.77); simulation sources keep `gru_v1`. Explanations still use the simulator's forest and metric graph.
+0.83 vs 0.77); simulation sources keep `gru_v1`. Explanations still use the simulator's forest; the metric graph is the lab NOTEARS graph.
 
 On the lab test split it is **not** the best method: the heuristic is slightly better at detection and clearly
 better at localisation and diagnosis (EVALUATION_REPORT section 17). Its interval covers 90.0% of test windows
 overall but **0% of fault windows**: the marginal guarantee is met only because most windows are healthy.
+
+## Metric graph: linear NOTEARS (`app/causal/`, T83)
+Augmented Lagrangian with the acyclicity constraint h(W) = trace(exp(W*W)) - d = 0, L1 0.02, edge threshold 0.3,
+200 bootstraps, seed 42, per slice and fault context on baseline deviations. Directions that cannot be physical are
+masked. An edge is kept with bootstrap stability >= 0.5 in at least 2 of 3 slices. Outputs are
+`models/causal/notears_{simulation,lab}.json` (`scripts/build_causal_graph.py`). On a known test graph the method
+recovers it exactly (`test_stage10_notears.py`); on this project's data it agrees only partly with the correlation
+graph, and no edge is proven causal.
+
+## Reasoner: incident knowledge graph and local LLM (T84 to T86)
+- Knowledge graph: 30 written incidents and 29 real lab incidents (never the test split), with fault, component,
+  symptom, action and topology nodes. Retrieval: 3 seeds by symptom-signature similarity, up to 2 graph-expanded,
+  plus the one the offline rules cite, and the topology neighbourhood.
+- Model: Ollama `qwen2.5:3b` (CPU), temperature 0, seed 42, JSON-schema constrained output, 90 s budget, one retry.
+- It sees numbered evidence inside a delimited data block and can only answer with a catalogue action. Its answer
+  is validated and checked against the metric rules (T81); on failure the offline rules answer or a person is asked.
+- It is not trained or fine-tuned here. Its confidence is not calibrated. Hosted Anthropic and OpenAI providers
+  are implemented and tested with injected transports but were never called with a real key.
+- Measured results: [EVALUATION_REPORT](EVALUATION_REPORT.md) section 18.
 
 ## Limits
 `gru_v1` is trained and tested on simulator data only; it learned this topology's fault shapes. The lab model saw 15 faulted lab sessions of software 5G on one laptop. Do not read the scores as evidence for real networks. Risk is a fault-classification score for the current window, not a forecast of future faults.
