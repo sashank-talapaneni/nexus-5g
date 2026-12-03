@@ -67,7 +67,7 @@ def lab_cells(lab: dict) -> dict[str, Cell]:
     alert, base_alert = tick["fault_to_alert_median_s"], heur["tick"]["fault_to_alert_median_s"]
     if alert is not None:
         cells["Fault injection to alert"] = (
-            f"{alert:.0f} s / {'n/a' if base_alert is None else f'{base_alert:.0f} s'}",
+            f"{alert:g} s / {'n/a' if base_alert is None else f'{base_alert:g} s'}",
             _le(alert, 5),
         )
     if dg["injection_to_audit_p95_s"] is not None:

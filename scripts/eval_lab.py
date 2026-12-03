@@ -238,7 +238,7 @@ def markdown(res: dict) -> str:
         row("False-positive rate", lambda v: num(v["tick"]["fpr"])),
         row("ROC-AUC", lambda v: num(v["tick"]["roc_auc"])),
         row("Sessions missed", lambda v: str(v["tick"]["scenarios_missed"])),
-        row("Fault-to-alert median (s)", lambda v: num(v["tick"]["fault_to_alert_median_s"], 0)),
+        row("Fault-to-alert median (s)", lambda v: num(v["tick"]["fault_to_alert_median_s"], 1)),
         row("Localisation Top-1", lambda v: num(v["localisation"]["method_top1"], 2)),
         row("Localisation Top-3", lambda v: num(v["localisation"]["method_top3"], 2)),
         row(
