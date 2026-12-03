@@ -74,6 +74,13 @@ def _floor(ts: datetime, interval_s: float) -> datetime:
     return datetime.fromtimestamp(epoch - epoch % interval_s, UTC)
 
 
+def _uncalibrated_here(status: ModelStatus) -> ModelStatus:
+    """The simulator's model scoring lab data: its interval was not calibrated on this source."""
+    calibration = CalibrationState(status.calibration.cal)
+    calibration.stale_reason = "Calibrated on simulator data, not on lab data"
+    return ModelStatus(status.loaded, calibration, status.reason)
+
+
 class Runtime:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -146,9 +153,12 @@ class Runtime:
         self.latest_timestamp = None
         self.last_tick_wall = None
         lab_source = source in (DataSource.OPEN5GS_LIVE, DataSource.OPEN5GS_RECORDED)
-        self.model_status = (
-            self.lab_model_status if lab_source and self.lab_model_status else self.sim_model_status
-        )
+        if not lab_source:
+            self.model_status = self.sim_model_status
+        elif self.lab_model_status:
+            self.model_status = self.lab_model_status
+        else:
+            self.model_status = _uncalibrated_here(self.sim_model_status)
         self.tick_times.clear()
         with self.session_factory() as s:
             stored_latest = storage.latest_timestamp(s, source.value)
@@ -347,10 +357,9 @@ class Runtime:
         if self.source == DataSource.OPEN5GS_LIVE:
             now = utcnow()
             return [t for t in self.lab_truths if t.cleared_at is None and t.ends_at > now]
-        if self.simulator is None:
-            return []
+        # checked under the lock: a source switch replaces the simulator while it holds it
         with self.lock:
-            return self.simulator.active_faults()
+            return [] if self.simulator is None else self.simulator.active_faults()
 
     # ---- real lab faults (the lab agent runs them; the app only records the ground truth) ------
     def _inject_lab(self, req: InjectRequest) -> GroundTruth:

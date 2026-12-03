@@ -69,7 +69,7 @@ try {
   const inject = async (type, node) => {
     await page.getByLabel("Fault type").selectOption(type);
     await page.getByLabel("Node", { exact: true }).selectOption(node);
-    await page.getByLabel("Seconds").fill("600");
+    await page.getByLabel("Duration").selectOption("600");
     await page.getByRole("button", { name: "Inject fault" }).click();
     await page.getByText(`Injected ${type} on ${node}.`).waitFor();
   };

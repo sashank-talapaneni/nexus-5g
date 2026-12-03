@@ -95,7 +95,8 @@ export function Header() {
   const sources = useQuery({ queryKey: ["sources"], queryFn: api.sources, refetchInterval: 5000 });
   const active = Array.isArray(sources.data) ? sources.data.find((x) => x.active) : undefined;
   const amber = fallback || !!active?.fallback_active || !!active?.placeholder || (!!active && active.source !== "simulation" && active.health !== "ok");
-  const pillLabel = active?.label ?? sourceLabel;
+  const loaded = useLive((s) => s.loaded);
+  const pillLabel = active?.label ?? (loaded ? sourceLabel : "Source loading");
   const connectedLive = !amber && active?.source === "open5gs_live";
   const { incidentId } = useIncidentId();
   const reduce = useUi((s) => s.reduceMotion);
@@ -140,8 +141,16 @@ export function Header() {
   );
 }
 
+/** The bar names the source of the incident itself, so it is right before the stream has loaded and
+ * an earlier incident is never relabelled by switching the source. */
+const SOURCE_NAME: Record<Incident["source"], string> = {
+  simulation: "Simulation data",
+  open5gs_live: "Open5GS live",
+  open5gs_recorded: "Open5GS recorded session",
+  upload: "Uploaded data",
+};
+
 export function IncidentBar() {
-  const sourceLabel = useLive((s) => s.sourceLabel);
   const ticks = useLive((s) => s.ticks);
   const { incidentId, select } = useIncidentId();
   const lookup = useIncident(incidentId);
@@ -175,7 +184,7 @@ export function IncidentBar() {
       {intervalText(inc.prediction) && <span className="mono sub">{intervalText(inc.prediction)}</span>}
       <Chip tone={resolved ? "gray" : "amber"}>{inc.status.charAt(0).toUpperCase() + inc.status.slice(1)}</Chip>
       <span className="sub" style={{ marginLeft: "auto" }}>
-        {inc.slice_id} · {resolved ? "lasted" : "open"} {age} · {sourceLabel}
+        {inc.slice_id} · {resolved ? "lasted" : "open"} {age} · {SOURCE_NAME[inc.source]}
       </span>
       <button className="btn2 sm" onClick={() => select(null)} aria-label="Clear incident">
         Clear

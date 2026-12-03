@@ -87,13 +87,14 @@ def get_state(request: Request, since: datetime | None = None) -> StateResponse:
                 s, source=rt.source.value, since=since, limit=MAX_LIMIT
             )
     sim = None
-    if rt.simulator is not None:
+    simulator = rt.simulator  # read once: a source switch can replace it while we answer
+    if simulator is not None:
         sim = SimInfo(
-            seed=rt.simulator.seed,
+            seed=simulator.seed,
             interval_s=rt.interval_s,
             speed=rt.speed,
             running=rt.collector.running,
-            tick=rt.simulator.tick,
+            tick=simulator.tick,
         )
     return StateResponse(
         server_time=utcnow(),

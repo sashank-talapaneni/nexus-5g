@@ -177,6 +177,7 @@ body {
   }
   .btn2:hover { background: rgba(255, 255, 255, 0.08); }
   .btn.sm, .btn2.sm { padding: 5px 12px; font-size: 12px; }
+  .btn:disabled, .btn2:disabled { opacity: 0.45; cursor: default; }
 
   .field {
     padding: 9px 12px;

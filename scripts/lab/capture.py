@@ -16,6 +16,7 @@ import random
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +34,7 @@ AGENT = "http://localhost:9200"
 INTERVAL_S = 5.0
 LEAD, FAULT, TAIL = 30, 12, 6  # samples: healthy lead-in, fault on, recovery
 SETTLE_S = 20.0
+MAX_GAP_S = 2 * INTERVAL_S  # a longer hole between samples means the machine or lab stalled
 PLAN_SEED = 42
 SPLITS = ["train"] * 3 + ["val"] + ["calibration"] * 2 + ["test"] * 2  # per fault type
 HEALTHY_SPLITS = ["train", "val", "calibration", "test", "test"]
@@ -74,7 +76,9 @@ def lab_healthy(agent: LabAgent) -> bool:
         slices = agent.status()["slices"]
     except LabUnavailable:
         return False
-    return all(s["registered"] and s["pdu_session"] and (s["traffic_mbps"] or 0) > 0 for s in slices)
+    return all(
+        s["registered"] and s["pdu_session"] and (s["traffic_mbps"] or 0) > 0 for s in slices
+    )
 
 
 def restart_lab() -> None:
@@ -111,6 +115,12 @@ def record(prom, agent, topology, fault: dict | None, lead: int, on: int, tail: 
             truth = ground_truth_from(rec, topology, injected_at=at)
         rows.append(sample(prom))
     return rows, truth
+
+
+def longest_gap(rows: list[dict]) -> float:
+    """Seconds between consecutive samples, wall clock: shows a sleep the monotonic timer misses."""
+    t = [datetime.fromisoformat(r["t"].replace("Z", "+00:00")) for r in rows]
+    return max((b - a).total_seconds() for a, b in zip(t, t[1:], strict=False))
 
 
 def write(path: Path, header: dict, rows: list[dict]) -> None:
@@ -192,8 +202,10 @@ def main() -> int:
                 agent.clear()
                 took = time.monotonic() - t0
                 # a sleeping machine or a stalled lab shows up as a session that took too long
-                if took > (LEAD + FAULT + TAIL) * INTERVAL_S * 1.15 or not lab_healthy(agent):
-                    raise RuntimeError(f"session disturbed ({took:.0f} s)")
+                gap = longest_gap(rows)
+                slow = took > (LEAD + FAULT + TAIL) * INTERVAL_S * 1.15
+                if slow or gap > MAX_GAP_S or not lab_healthy(agent):
+                    raise RuntimeError(f"session disturbed ({took:.0f} s, longest gap {gap:.0f} s)")
             except Exception as e:  # noqa: BLE001  record it again rather than keep bad data
                 print(f"{s['id']} attempt {attempt + 1} failed: {e}", flush=True)
                 continue
@@ -205,7 +217,8 @@ def main() -> int:
             write(path, header("Labelled lab session", extra), rows)
             done += 1
             count = sum((OUT / x["file"]).exists() for x in manifest["sessions"])
-            print(f"{utcnow():%H:%M:%S} recorded {s['id']} [{s['split']}] {count}/{len(plan)}", flush=True)
+            done_at = f"{utcnow():%H:%M:%S}"
+            print(f"{done_at} recorded {s['id']} [{s['split']}] {count}/{len(plan)}", flush=True)
             break
     print("capture finished", flush=True)
     return 0

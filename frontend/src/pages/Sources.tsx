@@ -191,7 +191,7 @@ const CARD_TITLE: Record<SourceStatus["source"], string> = {
 
 export function sourceChip(s: SourceStatus): { tone: "teal" | "gray" | "amber" | "rose" | "vio"; text: string } {
   if (s.source === "open5gs_recorded" && !s.placeholder && s.health !== "down") {
-    return { tone: "vio", text: s.active ? "Real capture · selected" : "Real capture" };
+    return { tone: "vio", text: "Real capture" };
   }
   if (s.active) {
     if (s.health === "down") return { tone: "rose", text: "Disconnected" };

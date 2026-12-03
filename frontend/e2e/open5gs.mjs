@@ -1,5 +1,5 @@
-// Playwright end-to-end test (Stage 6): Open5GS pathway and honest labelling.
-//   recorded (placeholder) session streams -> switch to Open5GS live with Prometheus down -> card goes
+// Playwright end-to-end test (Stages 6 and 9): Open5GS pathway and honest labelling.
+//   recorded real capture streams -> switch to Open5GS live with Prometheus down -> card goes
 //   down, header pill goes amber -> accept the offer -> simulation is active and labelled "not live".
 // Self-contained: starts its own backend (temp database, 1 s ticks) and Vite on spare ports.
 // Usage: npm run e2e:open5gs   (run from PowerShell)
@@ -51,6 +51,7 @@ try {
     PORT: "8014",
     DATA_SOURCE: "open5gs_recorded",
     PROMETHEUS_URL: "http://127.0.0.1:9", // nothing listens here: the lab is "disconnected"
+    LAB_AGENT_URL: "http://127.0.0.1:9",
     COLLECTOR_INTERVAL_S: "1",
     DATABASE_URL: `sqlite:///${join(tmp, "e2e.sqlite").replaceAll("\\", "/")}`,
     FRONTEND_ORIGINS: JSON.stringify([WEB]),
@@ -68,11 +69,12 @@ try {
   page.on("pageerror", (e) => errors.push(String(e)));
   const pill = page.getByLabel("Data source");
 
-  // ---- 1. recorded placeholder session streams through the app ----
+  // ---- 1. the recorded real capture streams through the app ----
   await page.goto(`${WEB}/sources`, { waitUntil: "domcontentloaded" });
-  await page.getByText("Placeholder, not a real capture").waitFor({ timeout: 20000 });
-  await pill.getByText("Open5GS recorded session (placeholder)").waitFor();
-  assert.match(await pill.getAttribute("class"), /amber/, "placeholder source must be amber, never plain/live");
+  await page.locator('[data-source="open5gs_recorded"][data-active="true"]').waitFor({ timeout: 20000 });
+  await page.getByText("Real capture", { exact: true }).waitFor();
+  await pill.getByText("Open5GS recorded session").waitFor();
+  assert.equal(await page.getByText("Placeholder, not a real capture").count(), 0);
   let n = 0;
   for (let i = 0; i < 40 && n < 6; i++) {
     n = (await json("/api/telemetry?node=upf_1")).frames.length;
@@ -83,10 +85,17 @@ try {
   assert.equal(state.source, "open5gs_recorded");
   assert.doesNotMatch(state.source_label, /live/i, "recorded data must never be labelled live");
   const avail = await json("/api/metrics/availability");
-  const q = Object.fromEntries(avail.rows.map((r) => [r.metric, r.quality]));
-  assert.equal(q.throughput_mbps, "derived");
-  assert.equal(q.prb_utilization, "unavailable");
-  await page.screenshot({ path: join(shots, "stage6-recorded-source.png") });
+  const q = (node, metric) => avail.nodes.find((r) => r.node_id === node && r.metric === metric).quality;
+  assert.equal(q("gnb_1", "latency_ms"), "measured");
+  assert.equal(q("upf_1", "throughput_mbps"), "derived");
+  assert.equal(q("router_1", "cpu"), "substituted");
+  // the lab itself is unreachable: the card says so, shows no slice values and offers simulation
+  const lab = page.getByTestId("lab-status");
+  await lab.waitFor();
+  assert.equal(await lab.getAttribute("data-up"), "false");
+  assert.equal(await page.getByTestId("lab-slices").count(), 0);
+  await page.getByTestId("lab-fallback").waitFor();
+  await page.screenshot({ path: join(shots, "stage6-recorded-source.png"), fullPage: true });
 
   // ---- 2. switch to Open5GS live with Prometheus down ----
   await page.getByTestId("use-open5gs_live").click();
@@ -119,7 +128,7 @@ try {
     [],
     "browser console errors",
   );
-  console.log(`PASS: recorded placeholder session streamed (${n} frames, amber label), live disconnect shown down with fallback offer, simulation fallback labelled not live`);
+  console.log(`PASS: recorded real capture streamed (${n} frames), lab-down card shown, live disconnect shown down with fallback offer, simulation fallback labelled not live`);
   await browser.close();
 } catch (e) {
   failed = true;

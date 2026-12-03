@@ -76,7 +76,8 @@ function FaultInjection() {
   const seed = useLive((s) => s.seed);
   const simulation = source === "simulation";
   const live = source === "open5gs_live";
-  const enabled = simulation || live;
+  const loaded = useLive((s) => s.loaded); // until then the source is only a default
+  const enabled = loaded && (simulation || live);
   const [kind, setKind] = useState<FaultType>("congestion");
   const [node, setNode] = useState("upf_1");
   const [sev, setSev] = useState(0.7);
@@ -105,18 +106,18 @@ function FaultInjection() {
     onSuccess: (r) => setMessage({ ok: true, text: `Cleared ${r.cleared} fault${r.cleared === 1 ? "" : "s"}.` }),
     onError: (e: Error) => setMessage({ ok: false, text: e.message }),
   });
-  const actingOn = live ? "Open5GS live lab" : simulation ? "Simulation" : sourceLabel;
+  const actingOn = !loaded ? "waiting for the data source" : live ? "Open5GS live lab" : simulation ? "Simulation" : sourceLabel;
 
   return (
     <GlassCard className="f1 inject-card" style={{ flex: 2.2, padding: "14px 18px" }} data-testid="fault-injection">
       <div className="row between center">
         <span className="t">{live ? "Fault injection · real lab" : "Fault injection"}</span>
-        {live ? <Chip tone="rose">Real faults, lab only</Chip> : <Chip tone="amber">Simulation only</Chip>}
+        {live ? <Chip tone="rose">Real faults, lab only</Chip> : loaded && !simulation ? <Chip tone="gray">Off for this source</Chip> : <Chip tone="amber">Simulation only</Chip>}
       </div>
       <div className="sub" style={{ marginTop: 6 }} data-testid="acting-on">
         Acting on: <b className={live ? "ok" : "t2"}>{actingOn}</b>.
         {live && " With the Simulation source selected this panel injects simulated faults instead."}
-        {!enabled && " Injection is off for this source."}
+        {loaded && !enabled && " Injection is off for this source."}
       </div>
       <div className="row" style={{ marginTop: 8, gap: 10 }}>
         <div style={{ flex: 1.4, minWidth: 0 }}>
@@ -204,7 +205,14 @@ function RealVersusInjected({ data }: { data: RealVsInjected }) {
 }
 
 function AlertsTable() {
-  const alerts = useLive((s) => s.alerts);
+  const all = useLive((s) => s.alerts);
+  const incidents = useLive((s) => s.incidents);
+  const current = useLive((s) => s.source);
+  // alerts of another source are never listed under this source's mechanism and time
+  const alerts = all.filter((a) => {
+    const of = a.incident_id ? incidents[a.incident_id]?.source : undefined;
+    return of === undefined || of === current;
+  });
   const loaded = useLive((s) => s.loaded);
   const engine = useLive((s) => s.engine);
   const source = useLive((s) => s.source);

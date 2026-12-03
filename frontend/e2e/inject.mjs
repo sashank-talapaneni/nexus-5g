@@ -84,7 +84,7 @@ try {
   // Inject a severe congestion fault on upf_1 from the panel.
   await page.getByLabel("Fault type").selectOption("congestion");
   await page.getByLabel("Node", { exact: true }).selectOption("upf_1");
-  await page.getByLabel("Seconds").fill("600");
+  await page.getByLabel("Duration").selectOption("600");
   await page.getByRole("button", { name: "Inject fault" }).click();
   await page.getByText("Injected congestion on upf_1.").waitFor();
   await page.getByText("Injected fault running on upf_1").waitFor();
@@ -129,7 +129,8 @@ try {
   await unc.waitFor({ timeout: 20000 });
   assert.match(await unc.textContent(), /temporal_gru/);
   assert.match(await unc.textContent(), /Measured coverage/);
-  assert.doesNotMatch(await unc.textContent(), /Not measured/);
+  // the active model's own calibration rows (the table by evaluation set below says what was not run)
+  assert.doesNotMatch(await unc.locator("table").first().textContent(), /Not measured/);
   await page.screenshot({ path: join(shots, "stage4-intelligence-uncertainty.png"), fullPage: true });
   await page.getByRole("tab", { name: "Causal evidence" }).click();
   await page.getByTestId("causal").waitFor({ timeout: 10000 });

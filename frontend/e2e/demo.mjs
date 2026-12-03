@@ -36,6 +36,17 @@ const NEW_ELEMENTS = {
   "performance-table": ["/audit", "Live monitoring"],
   "coverage-card": ["/audit", "Live monitoring"],
   "audit-table": ["/audit", "Incident audit"],
+  // Stage 9
+  "fault-injection": ["/", null],
+  "fault-plan": ["/", null],
+  "source-cards": ["/sources", null],
+  "lab-status": ["/sources", null],
+  "availability": ["/sources", null],
+  "observatory": ["/sources", null],
+  "source-health": ["/sources", null],
+  "llm-card": ["/sources", null],
+  "coverage-by-set": ["/intelligence", "Uncertainty"],
+  "real-vs-injected": ["nowhere: only the live lab with a ground truth", null],
 };
 const PAGES = [
   // [route, tab or null, label for screenshots, selectors of elements that exist today and must stay]
@@ -65,7 +76,7 @@ try {
   const inject = async (type, node) => {
     await page.getByLabel("Fault type").selectOption(type);
     await page.getByLabel("Node", { exact: true }).selectOption(node);
-    await page.getByLabel("Seconds").fill("600");
+    await page.getByLabel("Duration").selectOption("600");
     await page.getByRole("button", { name: "Inject fault" }).click();
     await page.getByText(`Injected ${type} on ${node}.`).waitFor();
   };
@@ -81,7 +92,7 @@ try {
   const hrefs = (await links.evaluateAll((els) => els.map((e) => new URL(e.href).pathname)));
   assert.deepEqual(hrefs, ROUTES.map((r) => r[1]), "exactly six routes");
   await page.getByText("Metric availability").first().waitFor();
-  assert.match(await page.getByLabel("Data source").innerText(), /Simulation data/);
+  await page.getByLabel("Data source").getByText(/Simulation data/).waitFor({ timeout: 20000 });
   await page.getByText("12 of 12 nodes reporting").waitFor({ timeout: 1 }).catch(() => {});
 
   // ---- Demo A: Data sources -> Dashboard (inject) -> bar follows -> Topology -> Diagnosis -> Intelligence -> Audit ----
@@ -95,20 +106,24 @@ try {
   await page.getByTestId("incident-progress").getByText(/Action simulated/).waitFor({ timeout: 40000 });
   assert.match(await bar.innerText(), /INC-001/);
 
-  const checkPage = async (route, tab, label, mustHave, incident) => {
+  const checkPage = async (route, tab, label, mustHave, incident, sourceLabel = "Simulation data", shot = `stage7b-${label}`) => {
     await page.goto(`${h.WEB}${route}?incident=${incident}`, { waitUntil: "domcontentloaded" });
     if (tab) {
       await page.getByRole("tab", { name: tab, exact: true }).click();
     }
     // the shared state: header label and incident bar persist and keep the source label
     await page.getByTestId("incident-bar").waitFor({ timeout: 20000 });
-    assert.match(await page.getByLabel("Data source").innerText(), /Simulation data/, `${label}: source pill`);
-    assert.match(await page.getByTestId("incident-bar").innerText(), new RegExp(`${incident}[\\s\\S]*Simulation data`), `${label}: incident bar and its source label`);
+    await page.getByLabel("Data source").getByText(new RegExp(sourceLabel)).waitFor({ timeout: 20000 });
+    assert.match(await page.getByLabel("Data source").innerText(), new RegExp(sourceLabel), `${label}: source pill`);
+    assert.match(await page.getByTestId("incident-bar").innerText(), new RegExp(`${incident}[\\s\\S]*${sourceLabel}`), `${label}: incident bar and its source label`);
     for (const sel of mustHave) await page.locator(sel).first().waitFor({ timeout: 20000 });
     if (route === "/audit" && tab === "Offline benchmarks") await page.getByTestId("targets-table").waitFor();
     if (route === "/audit" && tab === "Ablations") await page.getByTestId("ablation-scorer").waitFor();
     if (route === "/audit" && tab === "Live monitoring") await page.getByTestId("performance-table").waitFor();
     if (route === "/audit" && tab === "Incident audit") await page.getByTestId("audit-table").waitFor();
+    if (route === "/") await page.getByTestId("fault-plan").waitFor();
+    if (route === "/sources") for (const id of ["lab-status", "availability", "observatory", "source-health"]) await page.getByTestId(id).waitFor({ timeout: 40000 });
+    if (route === "/intelligence" && tab === "Uncertainty") await page.getByTestId("coverage-by-set").waitFor();
     await settle();
     // each new element appears on its page and tab and nowhere else
     for (const [id, [where, whereTab]] of Object.entries(NEW_ELEMENTS)) {
@@ -117,7 +132,7 @@ try {
       assert.equal(n > 0, should, `${id} ${should ? "must be" : "must not be"} on ${route}${tab ? ` / ${tab}` : ""} (found ${n})`);
     }
     assert.equal(await page.getByRole("navigation", { name: "Sections" }).getByRole("link").count(), 6);
-    await page.screenshot({ path: join(shots, `stage7b-${label}.png`), fullPage: true });
+    await page.screenshot({ path: join(shots, `${shot}.png`), fullPage: true });
   };
 
   // walk the story in order for Demo A
@@ -171,6 +186,34 @@ try {
   await page.getByText("Offline rules").first().waitFor();
   assert.equal(await page.getByText("LLM:").count(), 0, "no LLM label when no LLM ran");
 
+  // ---- Demo A on the recorded real capture: the fallback for the live lab, never labelled live ----
+  const REC = "Open5GS recorded session";
+  await page.goto(`${h.WEB}/sources`, { waitUntil: "domcontentloaded" });
+  await page.getByTestId("use-open5gs_recorded").click();
+  await page.getByLabel("Data source").getByText(REC).waitFor({ timeout: 30000 });
+  let recorded;
+  for (let i = 0; i < 120 && !recorded; i++) {
+    await page.waitForTimeout(500);
+    recorded = (await h.json("/api/incidents?limit=50")).incidents
+      .filter((x) => x.source === "open5gs_recorded" && x.localisation?.ranked?.[0]?.node_id === "upf_1" && x.diagnosis)
+      .at(-1);
+  }
+  assert.ok(recorded, "the recorded real UPF congestion raised, localised and diagnosed an incident on upf_1");
+  assert.doesNotMatch((await h.json("/api/state")).source_label, /live/i);
+  assert.equal(recorded.diagnosis.affected_node, "upf_1");
+  for (const [route, tab, label, must] of PAGES) {
+    await checkPage(route, tab, label, must, recorded.id, REC, `stage9-recorded-${label}`);
+  }
+  await page.goto(`${h.WEB}/?incident=${recorded.id}`, { waitUntil: "domcontentloaded" });
+  await page.getByTestId("acting-on").getByText(/Open5GS recorded session/).waitFor({ timeout: 20000 });
+  assert.equal(await page.getByRole("button", { name: "Inject fault" }).isDisabled(), true);
+  await page.goto(`${h.WEB}/topology?incident=${recorded.id}&node=upf_1`, { waitUntil: "domcontentloaded" });
+  await page.locator('[data-quality="derived"]').first().waitFor({ timeout: 20000 });
+  assert.ok((await page.locator("[data-quality]").count()) >= 6, "a quality chip beside every metric");
+  await page.goto(`${h.WEB}/audit?incident=${recorded.id}`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("tab", { name: "Incident audit" }).click();
+  await page.getByTestId("audit-table").locator(`tr[data-incident="${recorded.id}"]`).getByText(/Open5GS recorded/).waitFor();
+
   // ---- existing elements stay, no horizontal overflow at 1280 and 1440, no stacked or floating panels ----
   for (const width of [1280, 1440]) {
     await page.setViewportSize({ width, height: 1300 });
@@ -196,7 +239,7 @@ try {
     [],
     "browser console errors",
   );
-  console.log(`PASS: demo story ran end to end (Demo A permitted and simulated, Demo B escalated on blast radius, Demo C offline label); 6 routes; ${PAGES.length} page/tab views checked at 1280 and 1440 with no overflow; screenshots stage7b-*.png`);
+  console.log(`PASS: demo story ran end to end (Demo A permitted and simulated, Demo B escalated on blast radius, Demo C offline label, Demo A repeated on the recorded real capture); 6 routes; ${PAGES.length} page/tab views checked at 1280 and 1440 with no overflow; screenshots stage7b-*.png`);
   await browser.close();
 } catch (e) {
   failed = true;

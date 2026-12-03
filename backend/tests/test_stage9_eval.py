@@ -78,6 +78,36 @@ LAB = {
 }
 
 
+def test_simulator_calibration_is_not_called_calibrated_on_lab_data(tmp_path):
+    from app.ml.scorer import load_model_status
+    from app.runtime import _uncalibrated_here
+
+    sim = load_model_status()
+    here = _uncalibrated_here(sim)
+    assert sim.calibration.status.value == "calibrated"
+    assert here.calibration.status.value == "stale" and here.loaded is sim.loaded
+    assert "simulator" in here.calibration.stale_reason
+
+
+def test_state_survives_a_source_switch_in_progress():
+    """Found by e2e:demo: /api/state during a switch raised on a simulator that had just gone."""
+    from app.runtime import Runtime
+    from app.schemas.enums import DataSource
+
+    class SwitchWins:
+        """Entering the lock is where the switch (which held it) has just removed the simulator."""
+
+        def __enter__(self):
+            rt.simulator = None
+
+        def __exit__(self, *_):
+            return False
+
+    rt = Runtime.__new__(Runtime)
+    rt.source, rt.simulator, rt.lock = DataSource.SIMULATION, object(), SwitchWins()
+    assert rt.active_faults() == []
+
+
 def test_lab_cells_use_the_same_pass_marks_and_report_misses():
     cells = lab_cells(LAB)
     assert cells["F1, temporal GRU"] == ("0.700", False)

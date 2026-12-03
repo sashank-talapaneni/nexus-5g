@@ -108,7 +108,7 @@ try {
   // ---- 1. Dashboard: inject, the incident appears, the slice twin is there ----
   await page.getByLabel("Fault type").selectOption("congestion");
   await page.getByLabel("Node", { exact: true }).selectOption("upf_1");
-  await page.getByLabel("Seconds").fill("900");
+  await page.getByLabel("Duration").selectOption("900");
   await page.getByRole("button", { name: "Inject fault" }).click();
   await bar.waitFor({ timeout: 30000 });
   await page.getByTestId("incident-progress").getByText(/Action simulated/).waitFor({ timeout: 30000 });
@@ -231,9 +231,10 @@ try {
   assert.ok(api.divergence > 0.3, `expected high divergence for far-off upload, got ${api.divergence}`);
   assert.match(await page.getByTestId("observatory-disclaimer").textContent(), /not proof/);
   assert.match(await page.getByTestId("kind-note").textContent(), /uploaded file/);
-  await page.getByTestId("availability").locator('[data-metric="cpu"]').getByText("Measured").waitFor();
-  await page.getByTestId("llm-card").getByRole("radio", { name: /Offline rules/ }).waitFor();
-  assert.equal(await page.getByTestId("llm-card").getByRole("radio", { name: /Anthropic/ }).isDisabled(), true);
+  await page.getByTestId("availability").locator('[data-metric="cpu"]').first().getByText("measured").waitFor();
+  const provider = page.getByTestId("llm-card").getByRole("combobox", { name: "Provider" });
+  assert.equal(await provider.inputValue(), "offline");
+  assert.equal(await provider.locator('option[value="anthropic"]').isDisabled(), true);
   await shot("stage5-sources.png");
 
   // ---- 8. Live monitoring ----
