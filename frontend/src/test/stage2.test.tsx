@@ -94,6 +94,29 @@ describe("live store, Stage 2", () => {
   });
 });
 
+describe("mechanism label, Stage 2", () => {
+  it("claims no mechanism until the backend reports one", async () => {
+    useLive.setState({ engine: null, predictions: {}, incidents: {} });
+    installNetwork(routes({ state: stateOf([0], { engine: undefined }) }));
+    renderAt("/");
+    const summary = screen.getByRole("region", { name: "Summary" });
+    expect(await within(summary).findByText("Mechanism not reported yet")).toBeInTheDocument();
+    expect(within(summary).queryByText("heuristic_fallback")).not.toBeInTheDocument();
+  });
+});
+
+describe("calibration label on a healthy network", () => {
+  it("shows the calibration of the score on screen, not 'unavailable' for want of an incident", async () => {
+    useLive.setState({ engine: null, predictions: {}, incidents: {} });
+    const calibrated = { ...prediction("upf_1", 0.02), calibration_status: "calibrated" as const };
+    installNetwork(routes({ state: stateOf([0], { predictions: [calibrated] }) }));
+    renderAt("/");
+    const summary = screen.getByRole("region", { name: "Summary" });
+    expect(await within(summary).findByText("Calibrated")).toBeInTheDocument();
+    expect(within(summary).queryByText("Calibration unavailable")).not.toBeInTheDocument();
+  });
+});
+
 describe("connection, Stage 2", () => {
   it("follows predictions, alerts and incidents on the WebSocket and recovers them over HTTP", async () => {
     installNetwork(routes({ incidents: [incidentOf({ id: "INC-001" })], alerts: [alertOf("ALT-00001", "upf_1", 0.9)] }));

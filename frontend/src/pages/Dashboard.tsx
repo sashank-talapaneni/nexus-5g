@@ -360,7 +360,9 @@ export default function Dashboard() {
     ? (topPred?.score ?? incident!.prediction?.score ?? overall?.score ?? null)
     : (overall?.score ?? null);
   const heroPred = isLive ? (topPred ?? incident!.prediction) : undefined;
-  const mechanism = heroPred?.mechanism ?? engine?.mechanism ?? "heuristic_fallback";
+  // the prediction behind the number on screen, which on a healthy network is the highest node
+  const shownPred = heroPred ?? (overall ? predictions[overall.node] : undefined);
+  const mechanism = shownPred?.mechanism ?? engine?.mechanism; // unknown until the backend says
   const warming = !!engine?.warming_up && Object.keys(predictions).length === 0;
   const heroSlice = topNode ? (frames.find((f) => f.node_id === topNode)?.slice_id ?? "eMBB") : "eMBB";
   const sliceIds = new Set(nodesOfSlice(heroSlice));
@@ -410,10 +412,14 @@ export default function Dashboard() {
             </div>
             <div className="note" style={{ paddingBottom: 8 }}>
               <div className="row" style={{ gap: 6, marginBottom: 6 }}>
-                <Chip tone="vio" mono>
-                  {mechanism}
-                </Chip>
-                <CalibrationChip pred={heroPred} />
+                {mechanism ? (
+                  <Chip tone="vio" mono>
+                    {mechanism}
+                  </Chip>
+                ) : (
+                  <Chip tone="gray">Mechanism not reported yet</Chip>
+                )}
+                <CalibrationChip pred={shownPred} />
               </div>
               {intervalText(heroPred) && (
                 <div className="mono" data-testid="interval" style={{ marginBottom: 6 }}>
