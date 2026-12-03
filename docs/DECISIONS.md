@@ -272,3 +272,10 @@ Cut in this order, first item first. Each cut is recorded as a new decision with
 **T79. A session must carry user data.** The lab status counts only bytes received by each UE, `check_lab.ps1` fails a slice with no downlink data, and the capture discards (and restarts the lab after) any session whose healthy lead-in has a UPF with no traffic. A 40 s sleep had left the radio link dead while every other check passed, spoiling 36 sessions. | Registered is not the same as working
 
 **T80. A fault may outlast its session (amends T72 and T79).** A faulted session is kept if its healthy lead-in carried user data and it has no time gap or overrun, even if a UE has not come back by the end; healthy sessions must also end healthy. Packet loss on a gNB can drop the UE for good, so requiring recovery rejected that fault every time and would keep only mild cases. | Reject broken recordings, not the effect being recorded
+
+**T81. A hosted answer must agree with the telemetry.** When the metric rules (T45) match and a hosted provider names a different fault type (or none), the answer is kept and labelled "LLM", but validation fails ("Evidence consistent with telemetry"), so the gate's "Action valid" check fails and the incident is escalated. With no clear metric signature the answer cannot be checked and human review is requested. Malformed or off-catalogue output still falls back to the offline diagnosis (T58). | Roadmap 11.4 asks for fallback or review when output is inconsistent with the evidence; replacing the answer would hide a wrong LLM answer from the benchmark
+
+**T82. Intelligence drawings and forecast current values.** The metric chain (Causal evidence) and the latency
+history plus dashed projection against the SLA line (Forecast) that 1.9 asks for are small hand-written SVGs
+(`frontend/src/components/IntelCharts.tsx`), with the tables kept below them. `Forecast` gains `current` (fitted
+value now per metric) so metrics without an SLA limit no longer read "n/a".

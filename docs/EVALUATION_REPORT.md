@@ -37,7 +37,7 @@ measurement, and are not part of any benchmark.
 | Forecast | Time-to-breach within 60 s | 55% (17/31) | >= 70% | **fail** |
 | Speed | Injection to alert, median | 0.0 s GRU, 5.0 s heuristic | <= 5 s | pass (heuristic has no margin) |
 | Speed | Injection to audit record, p95 | 25 s (median 20 s) | <= 15 s | **fail** |
-| Speed | UI update after a frame (WebSocket frame to Dashboard DOM) | median 33 ms, p95 38 ms (60 frames) | <= 1 s | pass |
+| Speed | UI update after a frame (WebSocket frame to Dashboard DOM) | median 25.7 ms, p95 35.7 ms (60 frames) | <= 1 s | pass |
 | Engineering | Golden-path test | passes | passes | pass |
 | Engineering | Backend line coverage | safety 100.0%, ingestion 94.4%, scoring 95.4%, rest 97.1% (whole 96.3%) | >= 90% / >= 70% | pass |
 | Reliability | Failure scenarios of roadmap 16.2 | 10/10 tests pass | pass | pass |
@@ -177,7 +177,7 @@ are compute cost, not real-time delay.
 | End to end, inject request to audit readable (wall) | 220 ms | 390 ms |
 | Backend CPU (percent of one core, 0.2 s samples) | 122% | 143% |
 | Backend memory, peak resident | 388 MB | 400 MB |
-| UI update, WebSocket frame to Dashboard DOM (60 frames, 10x collector) | 33 ms | 38 ms |
+| UI update, WebSocket frame to Dashboard DOM (60 frames, 10x collector) | 25.7 ms | 35.7 ms |
 
 Fault-to-alert 0 s means the alert exists after the first faulty tick, matching the offline GRU evaluation. The
 15 s injection-to-audit time is the fixed diagnosis dwell (T66); the 25 s p95 in section 2 comes from the 30
@@ -221,7 +221,7 @@ uv run python ../scripts/run_benchmarks.py --with-tests                         
 uv run python ../scripts/run_ablations.py                                               # results/ablations.json
 uv run --project . python ../scripts/run_performance.py                                 # results/performance.json (7 runs)
 uv run pytest -q --cov=app --cov-report=json:../results/coverage_raw.json; uv run python ../scripts/cov_report.py
-cd ..rontend; npm run e2e:latency                                                     # UI update latency into performance.json
+cd ..rontend; $env:RECORD="1"; npm run e2e:latency                                      # records UI update latency into performance.json
 ```
 
 `--with-detection` re-runs `eval_model.py` first. Seeds fix every scenario, so reruns reproduce the numbers
@@ -262,6 +262,9 @@ What this says, for the model the app uses on lab sources (lab fine-tuned GRU):
   and localisation are the next improvements, to be judged on newly recorded test sessions.
 - VNF degradation was diagnosed as congestion or latency spike in both test sessions, by every method.
 - **Small sample:** one session moves a rate by 0.1.
+- **The forecast is often unavailable on live lab data.** The T54 rule refuses any 24-sample window holding a gap
+  under 3.3 s or over 7.5 s. 40 of 2,115 gaps in the 45 recorded sessions are about 3 s (the poll after a late
+  one), which blocks 680 of 1,125 sliding windows (60%). The Forecast tab then says the intervals are irregular.
 
 **History, kept in `docs/EVALUATION_LOG.md`.** Two earlier lab runs the same day are invalid: after a laptop sleep
 the simulated radio link stayed dead while registration looked healthy, so 36 of 45 sessions held no user traffic.

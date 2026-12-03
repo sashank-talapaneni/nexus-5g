@@ -34,15 +34,18 @@ Headless: `uv run --project backend python scripts/demo.py demo_b`.
 
 ## Demo C: Open5GS pathway (live if available, otherwise recorded)
 
-1. Data sources, card **Open5GS recorded session**, press **Use this source**. Expected header pill:
-   **"Open5GS recorded session (placeholder)"** in amber. The label never says live. Metric availability shows
-   which metrics are derived or unavailable (PRB is always unavailable); nodes without lab data get no frames.
-2. If you have run the lab (docs/LAB_SETUP.md), choose **Open5GS live**. Expected: "Open5GS live" with green
-   health while Prometheus answers.
+1. Data sources, click the card **Open5GS recorded session** (the cards are the source selector). Expected
+   header pill: **"Open5GS recorded session"**, card chips **Real capture** and **Recorded, never live**. The
+   committed capture is a real lab session with a UPF congestion in it; it replays through the live mapping
+   code and raises its own incident on `upf_1`. The label never says live. Metric availability shows which
+   metrics are derived or substituted. Fault injection is disabled on a recording.
+2. With the lab (docs/LAB_SETUP.md): start it (`scripts\lab\up.ps1`), choose **Open5GS live**, wait about two
+   minutes for a healthy baseline, then inject **Congestion** on `upf_1` from the Dashboard. These are real
+   faults inside the lab; remediation stays simulated. Fault to alert was 6 s in one recorded run and 37 s in
+   the other (`docs/evidence/lab_live_demo.json`), so do not promise a time.
 3. Failure path (works without a lab): choose Open5GS live with nothing listening. After three failed polls
    the card reads **"Open5GS live: disconnected"**, the pill is amber and no frames are stored. Press
    **Switch to simulation (not live)**: simulation resumes and is labelled "not live 5G telemetry".
-4. Not demonstrated on this machine: a real lab session (WSL is not installed here). Say so if asked.
 
 ## Offline fallback demo (no network, no checkpoint, no LLM)
 

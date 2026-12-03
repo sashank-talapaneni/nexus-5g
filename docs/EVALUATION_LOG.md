@@ -190,3 +190,14 @@ Held-out lab test split: 12 real sessions (10 faults, 2 healthy). Tick level thr
 
 Model used by the app for lab sources: lab fine-tuned GRU (chosen on the val split).
 
+### 2026-12-03 audit corrections (no new measurements)
+
+- UI update latency: the stored run in `results/performance.json` (measured 2026-12-02 21:47 UTC) is median 25.7 ms,
+  p95 35.7 ms over 60 frames. The 33 / 38 ms in the Stage 7b entry above is an earlier run that the stored file no
+  longer holds. Quote 25.7 / 35.7. `npm run e2e:latency` now writes that file only with `RECORD=1`.
+- Lab evaluation of 13:36 UTC: the lab fine-tuned GRU's fault-to-alert median is 2.5 s (`results/lab_eval.json`);
+  the table shows 2 because the script rounded to whole seconds. The script now prints one decimal.
+- Forecast availability on the recorded lab sessions: gaps 2,115, of which 40 outside the T54 band (all about 3 s);
+  24-sample sliding windows 1,125, blocked 680 (60%).
+- Audit rerun of the live demo (real lab, UPF congestion 0.8): `upf_1` ranked first, action permitted and simulated,
+  fault to alert 19.5 s, alert to audit 15.5 s (target 5 s missed; third run, after 6.4 s and 37 s).
