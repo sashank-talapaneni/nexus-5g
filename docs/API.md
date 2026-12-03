@@ -19,6 +19,8 @@ disconnect call `GET /api/state?since=<last timestamp>` (T12).
 | GET | `/api/audit/events` | Audit Events |
 | GET | `/api/audit/export` | Audit Export |
 | GET | `/api/benchmarks` | Get Benchmarks |
+| GET | `/api/causal-graph` | Get Causal Graph |
+| POST | `/api/faults/plan` | Fault Plan |
 | GET | `/api/forecast/{node_id}` | Get Forecast |
 | GET | `/api/health` | Health |
 | GET | `/api/incidents` | List Incidents |
@@ -26,6 +28,9 @@ disconnect call `GET /api/state?since=<last timestamp>` (T12).
 | POST | `/api/incidents/{incident_id}/diagnose` | Diagnose Incident |
 | GET | `/api/incidents/{incident_id}/explanation` | Get Explanation |
 | GET | `/api/incidents/{incident_id}/provenance` | Get Provenance |
+| GET | `/api/lab/real-vs-injected` | Real Vs Injected |
+| GET | `/api/lab/status` | Lab Status |
+| POST | `/api/lab/{action}` | Lab Action |
 | GET | `/api/llm` | Get Llm |
 | POST | `/api/llm/select` | Select Llm |
 | GET | `/api/metric-graph` | Get Metric Graph |
@@ -38,6 +43,7 @@ disconnect call `GET /api/state?since=<last timestamp>` (T12).
 | POST | `/api/sim/clear` | Sim Clear |
 | POST | `/api/sim/inject` | Sim Inject |
 | POST | `/api/sim/step` | Sim Step |
+| GET | `/api/sources/health` | Sources Health |
 | GET | `/api/sources/status` | Get Sources Status |
 | POST | `/api/sources/switch` | Switch Source |
 | GET | `/api/state` | Get State |

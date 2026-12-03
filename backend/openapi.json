@@ -627,6 +627,17 @@
             "title": "Diagnosis",
             "type": "object"
           },
+          "diagnosis_llm": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnosis Llm"
+          },
           "environment": {
             "title": "Environment",
             "type": "object"
@@ -4703,6 +4714,13 @@
             "minimum": 0.0,
             "title": "Similarity",
             "type": "number"
+          },
+          "symptoms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Symptoms",
+            "type": "array"
           },
           "title": {
             "title": "Title",

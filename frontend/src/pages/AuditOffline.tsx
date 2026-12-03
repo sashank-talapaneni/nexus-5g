@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { DataState, type DataStatus } from "../components/DataState";
 import { Chip, DenseCard } from "../components/ui";
+import { ReasonerTable, type ReasonerReport } from "../components/ReasonerBenchmark";
 
 interface SafetyBench {
   per_constraint: Record<string, { cases: number; detected: number }>;
@@ -86,6 +87,7 @@ export function Offline() {
   const r = q.data;
   const targets = r?.targets ?? [];
   const lab = (r?.lab ?? null) as unknown as LabEval | null;
+  const llmReport = (r?.diagnosis_llm ?? null) as unknown as ReasonerReport | null;
   const labDiag = lab?.methods[lab.live_method]?.diagnosis;
   const safety = (r?.safety ?? {}) as unknown as Partial<SafetyBench>;
   const diag = (r?.diagnosis ?? {}) as unknown as Partial<DiagBench>;
@@ -168,6 +170,8 @@ export function Offline() {
           </DenseCard>
 
           <DenseCard style={{ marginTop: 12 }} data-testid="diagnosis-benchmark">
+            {llmReport ? <ReasonerTable report={llmReport} offlineMs={diagMs} /> : (
+              <>
             <span className="t">Diagnosis benchmark · {diag.n} simulated{labDiag ? ` and ${labDiag.n} lab` : ""} incidents, held out</span>
             <table className="tbl" style={{ marginTop: 6 }}>
               <thead>
@@ -195,8 +199,8 @@ export function Offline() {
                   </tr>
                 )}
                 <tr>
-                  <td>LLM (hosted)</td>
-                  <td className="sub" colSpan={5}>Not run: no API key or local model was available. It is benchmarked separately when one exists.</td>
+                  <td>LLM</td>
+                  <td className="sub" colSpan={5}>Not run: results/diagnosis_llm.json does not exist. Start a local model and run scripts/run_diag_benchmark.py.</td>
                 </tr>
               </tbody>
             </table>
@@ -204,6 +208,8 @@ export function Offline() {
               Rubric per incident: correct cause and node, relevant measurement cited, allowed action. Confidence is never
               part of the score. Latency is the wall time of one diagnosis step on the build machine.
             </div>
+              </>
+            )}
           </DenseCard>
 
           <div className="row" style={{ marginTop: 12, alignItems: "flex-start" }}>

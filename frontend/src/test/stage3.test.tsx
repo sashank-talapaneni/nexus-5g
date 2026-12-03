@@ -125,7 +125,7 @@ describe("Diagnosis page on real incident data", () => {
   it("permitted: six checks pass, outcome card is labelled simulated", async () => {
     renderAt("/diagnosis?incident=INC-001", { incidents: [demoA] });
     expect(await screen.findByTestId("root-cause")).toHaveTextContent("UPF congestion at upf_1 (eMBB)");
-    expect(screen.getByText("Offline rules")).toBeInTheDocument();
+    expect(within(screen.getByTestId("diagnosis-card")).getByText("Offline rules")).toBeInTheDocument();
     expect(screen.getByText(/Confidence 0.86, not calibrated/)).toBeInTheDocument();
     const gate = screen.getByTestId("safety-gate");
     expect(within(gate).getByText("Permitted for simulation")).toBeInTheDocument();

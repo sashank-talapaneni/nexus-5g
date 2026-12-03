@@ -344,6 +344,13 @@ function ReasonerCard({ llm, pending, error, onChoose }: { llm: LlmSetting; pend
         <option value={current?.model ?? ""}>{llm.selected === "offline" ? "built-in rules" : (current?.model ?? "n/a")}</option>
       </select>
       {error && <div role="alert" className="bad" style={{ marginTop: 6 }}>{error}</div>}
+      <div className={`note${llm.available === false ? " warn" : ""}`} style={{ marginTop: 8 }} data-testid="llm-status">
+        {llm.available === false
+          ? `${current?.label ?? llm.selected} is not answering, so the offline rules will be used. ${current?.reason ?? ""}`
+          : llm.selected === "offline"
+            ? "Built-in rules answer; no model is called."
+            : `Ready. A diagnosis waits at most ${llm.budget_s ?? "?"} s for the model.${llm.automatic ? " Chosen automatically." : ""}`}
+      </div>
       <div className="note" style={{ marginTop: 8 }}>{llm.note}</div>
       {llm.options.some((o) => !o.enabled) && (
         <details className="note" style={{ marginTop: 6 }} data-testid="llm-keys">
@@ -458,7 +465,7 @@ export default function Sources() {
         <DenseCard className="f1" data-testid="llm-card">
           <div className="row between center">
             <span className="t">Diagnosis reasoner</span>
-            {llm.data && <Chip tone={llm.data.active_label === "LLM" ? "vio" : "gray"}>{llm.data.active_label}</Chip>}
+            {llm.data && <Chip tone={llm.data.active_label.startsWith("LLM") ? "vio" : "gray"}>{llm.data.active_label}</Chip>}
           </div>
           <DataState status={st(llm)} onRetry={() => void llm.refetch()} minHeight={100}>
             {llm.data && <ReasonerCard llm={llm.data} pending={choose.isPending} error={choose.isError ? (choose.error as Error).message : null} onChoose={(p) => choose.mutate(p)} />}

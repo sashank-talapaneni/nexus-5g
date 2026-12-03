@@ -58,8 +58,7 @@ describe("Validation page, Offline benchmarks tab", () => {
     expect(within(diag).getByText("Offline rules")).toBeInTheDocument();
     expect(within(diag).getByText("Offline rules, no topology context")).toBeInTheDocument();
     expect(within(diag).getByText("Offline rules, no retrieved incidents")).toBeInTheDocument();
-    expect(within(diag).getByText(/LLM \(hosted\)/)).toBeInTheDocument();
-    expect(within(diag).getByText(/Not run: no API key/)).toBeInTheDocument();
+    expect(within(diag).getByText(/Not run: results\/diagnosis_llm.json/)).toBeInTheDocument();
     expect(within(diag).getByText("0.01 s")).toBeInTheDocument(); // measured diagnosis latency, 10 ms
   });
 

@@ -5,6 +5,7 @@ says so instead of being filled in.
 """
 
 from .detect.windows import FEATURES
+from .schemas.causal import CausalGraphResponse
 from .schemas.common import utcnow
 from .schemas.enums import CalibrationStatus, DataSource
 from .schemas.explain import Explanation
@@ -24,7 +25,11 @@ UNITS = {
 
 
 def build_provenance(
-    inc: Incident, expl: Explanation, model: ModelInfo, source_label: str
+    inc: Incident,
+    expl: Explanation,
+    model: ModelInfo,
+    source_label: str,
+    causal: CausalGraphResponse | None = None,
 ) -> Provenance:
     pred = inc.prediction
     window = pred.window if pred else None
@@ -110,10 +115,24 @@ def build_provenance(
     if dx is not None:
         n_ev = len(dx.supporting_evidence)
         ev_details.append(f"Diagnosis by: {dx.provider_label or dx.provider.value}")
+        if dx.fallback_reason:
+            ev_details.append(f"Model fallback: {dx.fallback_reason}")
+        if dx.retrieved_context is not None:
+            rc = dx.retrieved_context
+            ev_details.append(
+                f"GraphRAG: {len(rc.incidents)} of {rc.graph_incidents} historical incidents, "
+                f"{len(rc.neighbourhood)} topology neighbours"
+            )
         ev_details += [e.split("|")[0] for e in dx.supporting_evidence[:5]]
     ev_details.append(
         f"{len(expl.relevant_edges)} NOTEARS edges among them: plausible, not proven causal"
     )
+    if causal is not None and causal.available and causal.method is not None:
+        m = causal.method
+        ev_details.append(
+            f"Metric graph: linear NOTEARS on {m.data}, L1 {m.lambda1}, threshold {m.threshold}, "
+            f"{m.bootstraps} bootstraps, seed {m.seed}"
+        )
     evidence = ProvenanceStep(
         key="evidence",
         title="Diagnosis evidence",

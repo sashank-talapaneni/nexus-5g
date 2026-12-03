@@ -290,3 +290,36 @@ explanation and diagnosis context. The graphs are built offline (`scripts/build_
 The settings were fixed before the first run and not changed after seeing the edges. | Slide 9 commits to NOTEARS;
 reporting what the data gives (the simulator graph agrees with the correlation graph on only 2 of 6 edges) is the
 honest result
+
+**T84. GraphRAG over an incident knowledge graph.** The graph (`networkx`, saved to SQLite) holds the knowledge-base
+incidents plus 29 real lab incidents from the train, validation and calibration splits (never test), linked to fault,
+component, symptom, action and topology nodes (`has_symptom`, `on_component`, `is_fault`, `leads_to`, `resolved_by`,
+`depends_on`). Retrieval embeds a symptom signature (metric and direction, "very", component type) rather than raw
+words, takes 3 seed incidents, adds up to 2 sharing at least 2 observed symptoms plus the incident the offline rules
+cite, and the topology neighbourhood. Lab incidents have no `resolved_by` edge because no action was ever executed on
+them. No external vector store. | The first word-hashing version matched "normal" phrases and returned packet-loss
+incidents for a latency fault on a development case; no embedding model has to be downloaded
+
+**T86. The local model never blocks the pipeline.** Provider setting `auto` (default) uses Ollama when it answers and
+the model is pulled, otherwise the offline rules, and the label says which (`LLM: ollama/<model>` or `Offline rules`).
+The incident stays in `diagnosing` while one background thread asks the model, within `LLM_BUDGET_S`, with at most one
+retry and a per-incident cache. Timeout, malformed JSON, an action outside the catalogue or a node outside the context
+give the offline rules with `fallback_reason` shown. The T28 prompt puts all evidence in delimited data blocks. | A
+CPU-only laptop takes tens of seconds per answer; telemetry must keep flowing meanwhile
+
+**T87. Diagnosis page follows addendum page 3.** Same route: diagnosis card with reasoner label and schema chip (or the
+amber fallback card), the Retrieved context graph, the evidence table with a Used column (yes, weak, no), the safety
+gate row, the action row, then reasoner receives/returns and the reasoner chain. For offline rules "Used" is decided by
+content, since the rules cite text, not evidence IDs. | Matches the design with only stored, real values
+
+**T88. Reasoner benchmark protocol.** `scripts/run_diag_benchmark.py`: the 30 held-out simulated incidents (seeds
+9101+) and the faulted lab test sessions, none in the knowledge graph. Prompts were developed only on separate
+development seeds (7101+). Each case is detected once and the same context goes to every variant: offline rules, LLM
+full, without GraphRAG, without topology (neighbours and localisation lines), without causal edges. Rubric T67
+unchanged. | Fair comparison with nothing developed on the test cases
+
+**T85. Local model `qwen2.5:3b`, budget 90 s.** Chosen on development incidents only (seeds 7101 to 7110), never on
+the held-out set. On this laptop (Core Ultra 7 155H, CPU only) `qwen2.5:3b` got 8/10 causes with a median of 29 s and
+a maximum of 41 s on an idle machine; `llama3.2:3b` got 7/10 and was slower. With a second model loaded or other heavy
+work running, answers took 80 to 110 s, so the budget is 90 s. An ordered "check PRB first, then memory" prompt was
+tried and dropped (also 8/10). | Smallest model that was both accurate enough and quick enough here

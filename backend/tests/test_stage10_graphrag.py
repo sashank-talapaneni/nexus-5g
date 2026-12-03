@@ -22,7 +22,6 @@ from app.diagnosis.providers import resolve_diagnosis
 from app.settings import REPO_ROOT
 from tests.helpers3 import OFFLINE, context_for
 
-
 HELD_OUT = {
     "id": "LAB-003",
     "title": "t",

@@ -5,7 +5,7 @@ types, symptom patterns (a metric and the direction it moved), corrective action
 topology. Edges: incident has_symptom / is_fault / on_component / resolved_by, fault leads_to
 symptom, fault resolved_by action, node depends_on node.
 
-Retrieval: hashing-embedding similarity picks seed incidents, a bounded expansion adds their
+Retrieval: symptom-pattern embedding similarity picks seed incidents, a bounded expansion adds their
 symptoms, fault, actions and a few further incidents of the same fault that share observed
 symptoms, and the topology neighbourhood of the suspect node is attached.
 
@@ -28,7 +28,7 @@ from ..schemas.common import ApiModel
 from ..schemas.enums import ActionName, FaultType, NodeType
 from ..schemas.rag import KgEdge, KgNode, RetrievedContext, RetrievedIncident
 from ..settings import get_settings
-from .kb import KbIncident, embed, load_kb
+from .kb import KbIncident, load_kb
 
 SEEDS = 3
 EXPANSION = 2  # further incidents reached through shared symptoms
@@ -65,6 +65,40 @@ def parse_symptom(text: str) -> tuple[str, str] | None:
             if re.search(r"\b(high|up)\b", t):
                 return metric, "up"
     return None
+
+
+METRICS = tuple(LABEL)
+STATES = ("up", "down", "normal")
+COMPONENTS = ("gnb", "router", "upf", "app")
+NORMAL_WEIGHT, VERY_WEIGHT, COMPONENT_WEIGHT = 0.4, 0.5, 0.5
+
+
+def embed_signature(text: str) -> np.ndarray:
+    """A symptom-pattern embedding: one dimension per (metric, state), one per (metric, very) and
+    one per component type, L2-normalised. Word overlap cannot make "packet loss normal" look like
+    "packet loss very high", which a bag-of-words vector does."""
+    vec = np.zeros(len(METRICS) * (len(STATES) + 1) + len(COMPONENTS))
+    for phrase in text.lower().replace("_", " ").split("."):
+        phrase = phrase.strip()
+        if phrase.startswith("component "):
+            kind = phrase.removeprefix("component ")
+            if kind in COMPONENTS:
+                vec[len(METRICS) * 4 + COMPONENTS.index(kind)] = COMPONENT_WEIGHT
+            continue
+        metric = next((m for p, m in _SYMPTOM_PATTERNS if re.search(p, phrase)), None)
+        if metric is None:
+            continue
+        i = METRICS.index(metric) * 4
+        parsed = parse_symptom(phrase)
+        if parsed is None:
+            if "normal" in phrase:
+                vec[i + STATES.index("normal")] = NORMAL_WEIGHT
+            continue
+        vec[i + STATES.index(parsed[1])] = 1.0
+        if "very" in phrase:
+            vec[i + 3] = VERY_WEIGHT
+    norm = float(np.linalg.norm(vec))
+    return vec / norm if norm > 0 else vec
 
 
 def symptom_label(metric: str, direction: str) -> str:
@@ -188,7 +222,7 @@ class GraphRetriever:
         self.g = g
         self.incident_ids = sorted(n for n, a in g.nodes(data=True) if a["kind"] == "incident")
         self._matrix = (
-            np.vstack([embed(g.nodes[n]["text"]) for n in self.incident_ids])
+            np.vstack([embed_signature(g.nodes[n]["text"]) for n in self.incident_ids])
             if self.incident_ids
             else np.zeros((0, 1))
         )
@@ -212,7 +246,7 @@ class GraphRetriever:
         offline rules cite)."""
         if not self.incident_ids:
             return RetrievedContext(observed_symptoms=[symptom_label(*o) for o in observed])
-        sims = np.clip(self._matrix @ embed(query), 0.0, 1.0)
+        sims = np.clip(self._matrix @ embed_signature(query), 0.0, 1.0)
         order = sorted(
             range(len(self.incident_ids)),
             key=lambda i: (-round(float(sims[i]), 9), self.incident_ids[i]),
@@ -235,11 +269,8 @@ class GraphRetriever:
             ),
             key=lambda n: (-len(shared(n)), -sim_of[n], n),
         )[:EXPANSION]
-        more += [
-            n
-            for i in include or []
-            if (n := f"incident:{i}") in sim_of and n not in seeds and n not in more
-        ]
+        cited = [n for i in include or [] if (n := f"incident:{i}") in sim_of and n not in seeds]
+        more = cited + [n for n in more if n not in cited]  # cited first: evidence is capped
 
         nodes: dict[str, KgNode] = {}
         edges: dict[tuple[str, str, str], KgEdge] = {}
@@ -271,6 +302,7 @@ class GraphRetriever:
                     fault_type=a["fault"],
                     similarity=round(sim_of[n], 3),
                     seed=n in seeds,
+                    symptoms=[symptom_label(*s.split(":")) for s in a["symptoms"]],
                     shared_symptoms=sorted(symptom_label(*s.split(":")) for s in shared(n)),
                     corrective_action=a.get("corrective_action"),
                     action=a.get("action"),

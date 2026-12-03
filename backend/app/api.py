@@ -376,7 +376,9 @@ async def get_provenance(request: Request, incident_id: str) -> Provenance:
     def _build() -> Provenance:
         label = rt.source_label
         expl = rt.intelligence.explain(inc, rt.engine, label)
-        return build_provenance(inc, expl, rt.intelligence.model_info(), label)
+        return build_provenance(
+            inc, expl, rt.intelligence.model_info(), label, rt.intelligence.causal
+        )
 
     return await asyncio.to_thread(_build)
 
@@ -421,6 +423,11 @@ async def get_benchmarks(request: Request) -> BenchmarkReport:
             report.lab = lab_raw
         except (KeyError, TypeError, ZeroDivisionError):
             log.warning("results/lab_eval.json is not in the expected shape; not shown")
+    llm_raw, _ = await asyncio.to_thread(
+        _read_result, rt_of(request), "diagnosis_llm.json", "scripts/run_diag_benchmark.py"
+    )
+    if llm_raw is not None:
+        report.diagnosis_llm = {k: v for k, v in llm_raw.items() if k != "cases"}
     return report
 
 

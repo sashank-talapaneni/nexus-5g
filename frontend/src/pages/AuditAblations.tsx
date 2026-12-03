@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { DataState, type DataStatus } from "../components/DataState";
+import { ReasonerAblation, type ReasonerReport } from "../components/ReasonerBenchmark";
 import { DenseCard } from "../components/ui";
 
 interface Variant {
@@ -100,6 +101,8 @@ export function AblationsTab() {
   const status: DataStatus = q.isPending ? "loading" : q.isError ? "error" : !q.data?.available ? "empty" : "ready";
   const a = (q.data?.data ?? {}) as unknown as Partial<Ablations>;
   const g = a.safety_gate;
+  const bench = useQuery({ queryKey: ["benchmarks"], queryFn: api.benchmarks });
+  const llm = (bench.data?.diagnosis_llm ?? null) as unknown as ReasonerReport | null;
   return (
     <DataState
       status={status}
@@ -136,6 +139,7 @@ export function AblationsTab() {
           />
         </div>
       )}
+      {llm ? <ReasonerAblation report={llm} /> : <div className="note" style={{ marginTop: 12 }}>The LLM evidence ablation has not been run (scripts/run_diag_benchmark.py).</div>}
       {g && (
         <DenseCard style={{ marginTop: 12 }} data-testid="ablation-gate">
           <span className="t">Recommendations with and without the safety gate</span>

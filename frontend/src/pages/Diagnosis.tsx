@@ -1,9 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
-import type { GraphContext, Incident } from "../api/types";
+import type { Diagnosis as DiagnosisRecord, Incident } from "../api/types";
 import { DataState } from "../components/DataState";
 import { useIncidentId } from "../components/Layout";
+import { RetrievedGraph, RetrievedLegend } from "../components/RetrievedGraph";
 import { CalibrationChip, Chip, DenseCard, GlassCard, Pass, intervalText } from "../components/ui";
 import { useIncident } from "../live/useIncident";
 import { newestLiveIncident, useLive } from "../live/store";
@@ -46,46 +47,187 @@ function exportEvidence(inc: Incident) {
   URL.revokeObjectURL(a.href);
 }
 
-/** The affected node in the middle, up to three neighbours around it, risk shown by colour AND text. */
-function GraphSketch({ node, ctx }: { node: string; ctx: GraphContext | null | undefined }) {
-  const ns = (ctx?.neighbours ?? []).slice(0, 4);
-  const tone = (risk?: number | null) =>
-    risk == null ? { stroke: "#8b7fd6", fill: "#2a2260", text: "#e9e5ff" } : risk >= 0.6 ? { stroke: "#fb7185", fill: "#4a1226", text: "#ffe4e6" } : risk >= 0.35 ? { stroke: "#fcd34d", fill: "#3a2a10", text: "#fef3c7" } : { stroke: "#c4b5fd", fill: "#2a2260", text: "#e9e5ff" };
-  const cx = 350;
-  const spots = [
-    [130, 60],
-    [570, 60],
-    [215, 130],
-    [485, 130],
-  ];
+const splitEvidence = (e: string) => {
+  const at = e.lastIndexOf("|");
+  return at >= 0 ? { text: e.slice(0, at), source: e.slice(at + 1) } : { text: e, source: "" };
+};
+
+/** The model's own words, or the deciding rule when the offline rules answered. */
+function reasoningText(d: DiagnosisRecord) {
+  if (d.reasoning) return d.reasoning;
+  const rule = (d.supporting_evidence ?? []).map(splitEvidence).find((x) => x.text.startsWith("Rule: "));
+  return rule ? `Offline rules: ${rule.text.slice(6)}.` : "No reasoning text was stored for this diagnosis.";
+}
+
+function DiagnosisCard({ inc, d }: { inc: Incident; d: DiagnosisRecord }) {
+  const llm = d.provider === "llm";
   return (
-    <svg viewBox="0 0 700 188" width="100%" role="img" aria-label={`Compact graph around ${node}`} data-testid="graph-context">
-      <g stroke="#8b7fd6" strokeWidth={2}>
-        {ns.map((n, i) => (
-          <line key={n.node_id} x1={cx} y1={60} x2={spots[i][0]} y2={spots[i][1]} strokeDasharray={n.hops > 1 ? "4 4" : undefined} stroke={n.risk != null && n.risk >= 0.6 ? "#fb7185" : "#8b7fd6"} />
+    <GlassCard data-testid="diagnosis-card">
+      <div className="row center" style={{ gap: 6, flexWrap: "wrap" }}>
+        <span className="t" style={{ marginRight: 6 }}>Diagnosis</span>
+        <Chip tone={llm ? "teal" : "gray"}>{d.provider_label ?? "Offline rules"}</Chip>
+        {d.schema_valid === true && <Chip tone="teal">Schema valid</Chip>}
+        {d.schema_valid === false && <Chip tone="amber">Schema invalid</Chip>}
+        {d.cached && <Chip tone="gray">Cached reply</Chip>}
+      </div>
+      <div className="lab" style={{ marginTop: 12 }}>Suspected component</div>
+      <div className="mono" style={{ fontSize: 20 }}>{d.affected_node}</div>
+      <div className="lab" style={{ marginTop: 10 }}>Probable fault</div>
+      <h1 style={{ fontSize: 20, fontWeight: 500, margin: 0 }} data-testid="root-cause">{d.root_cause}</h1>
+      {inc.prediction && (
+        <div className="row" style={{ gap: 6, marginTop: 8, flexWrap: "wrap" }} data-testid="diagnosis-risk">
+          <Chip tone="vio" mono>{inc.prediction.mechanism}</Chip>
+          <Chip tone="gray">{`Risk ${inc.prediction.score.toFixed(2)}`}</Chip>
+          <CalibrationChip pred={inc.prediction} />
+          {intervalText(inc.prediction) && <span className="mono sub">{intervalText(inc.prediction)}</span>}
+        </div>
+      )}
+      <div className="lab" style={{ marginTop: 12 }}>Reasoning from evidence</div>
+      <div className="note" data-testid="reasoning">{reasoningText(d)}</div>
+      <div className="row" style={{ gap: 6, marginTop: 10, flexWrap: "wrap" }}>
+        <Chip tone="gray">{`Confidence ${d.confidence.toFixed(2)}, not calibrated`}</Chip>
+        <Chip tone="vio" mono>{`Action: ${d.recommended_action}`}</Chip>
+        <Chip tone="teal">In approved catalogue</Chip>
+        {d.requires_human_review && <Chip tone="amber">Human review requested</Chip>}
+      </div>
+      <div className="t2" style={{ marginTop: 12, fontSize: 13 }}>Supporting evidence</div>
+      <table className="tbl" data-testid="evidence">
+        <tbody>
+          {(d.supporting_evidence ?? []).map((e) => {
+            const x = splitEvidence(e);
+            return (
+              <tr key={e}>
+                <td style={{ overflowWrap: "anywhere" }}>{x.text}</td>
+                <td>{x.source && <Chip tone="vio">{x.source}</Chip>}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </GlassCard>
+  );
+}
+
+/** What happens when the model cannot answer; an amber banner when that is what happened here. */
+function FallbackCard({ d }: { d: DiagnosisRecord }) {
+  const failed = !!d.fallback_reason;
+  const invalid = d.schema_valid === false;
+  return (
+    <DenseCard style={failed ? { borderColor: "rgba(252,211,77,.55)" } : undefined} data-testid="llm-fallback">
+      <div className="row between center">
+        <span className="t">{failed ? "The LLM failed here" : "If the LLM fails"}</span>
+        <Chip tone="gray">Offline rules</Chip>
+      </div>
+      <div className="note" style={{ marginTop: 4 }}>
+        Ollama unreachable, a timeout, or output that fails validation: the deterministic offline rules answer instead, the diagnosis is marked as requiring human review, and the reason is shown.
+      </div>
+      {failed && (
+        <div role="status" style={{ marginTop: 8 }} data-testid="llm-fallback-banner">
+          <Chip tone="amber">{invalid ? "LLM output rejected, showing Offline rules" : "LLM unavailable, showing Offline rules"}</Chip>
+          <div className="note warn" style={{ marginTop: 6 }}>{d.reasoner_model ?? "Model"}: {d.fallback_reason}</div>
+        </div>
+      )}
+    </DenseCard>
+  );
+}
+
+function RetrievedCard({ inc, d }: { inc: Incident; d: DiagnosisRecord }) {
+  const rag = d.retrieved_context;
+  return (
+    <GlassCard data-testid="retrieved-context">
+      <div className="row between">
+        <span className="t">Retrieved context · GraphRAG</span>
+        <span className="sub" style={{ textAlign: "right", maxWidth: 220 }}>Similar incidents, symptoms, actions and topology neighbours</span>
+      </div>
+      {(rag || (inc.graph_context?.neighbours ?? []).length > 0) && (
+        <>
+          <RetrievedGraph incidentId={inc.id} node={d.affected_node} rag={rag ?? { observed_symptoms: [], incidents: [] } as never} ctx={inc.graph_context} />
+          <RetrievedLegend />
+        </>
+      )}
+      {rag && (rag.incidents ?? []).length > 0 ? (
+        <div className="sub" style={{ marginTop: 6 }}>
+          Searched {rag.graph_incidents} historical incidents (written knowledge base and real lab sessions). A dashed link was reached by graph expansion. Supporting evidence, not proof of cause.
+        </div>
+      ) : (
+        <div className="note" style={{ marginTop: 8 }}>No retrieved context is stored with this diagnosis.</div>
+      )}
+      <div className="t2" style={{ marginTop: 10, fontSize: 13 }}>Similar past incidents (written knowledge base, synthetic)</div>
+      <div className="row" style={{ marginTop: 6, gap: 8 }} data-testid="similar">
+        {(d.similar_incidents ?? []).map((s) => (
+          <div className="tile f1" key={s.kb_id} style={{ padding: 8, minWidth: 0 }} title={s.title}>
+            <div className="mono" style={{ fontSize: 12 }}>{s.kb_id}</div>
+            <div className="sub">{Math.round(s.match * 100)}% match</div>
+          </div>
         ))}
-      </g>
-      <g fontSize={12} fontFamily="JetBrains Mono, monospace" textAnchor="middle">
-        {ns.map((n, i) => {
-          const c = tone(n.risk);
-          return (
-            <g key={n.node_id} data-neighbour={n.node_id}>
-              <circle cx={spots[i][0]} cy={spots[i][1]} r={i < 2 ? 36 : 18} fill={c.fill} stroke={c.stroke} />
-              <text x={spots[i][0]} y={spots[i][1] + (i < 2 ? 4 : 36)} fill={c.text}>{n.node_id}</text>
-              <text x={spots[i][0]} y={spots[i][1] + (i < 2 ? 18 : 48)} fill="#b6b1d9" fontSize={10}>{n.relationship}</text>
-            </g>
-          );
-        })}
-        <circle cx={cx} cy={60} r={34} fill="#4a1226" stroke="#fb7185" strokeWidth={2.5} />
-        <text x={cx} y={64} fill="#ffe4e6">{node}</text>
-      </g>
-    </svg>
+      </div>
+    </GlassCard>
+  );
+}
+
+const USED_TONE: Record<string, string> = { yes: "ok", weak: "warn", no: "sub" };
+
+function EvidenceCard({ d }: { d: DiagnosisRecord }) {
+  const items = d.evidence_items ?? [];
+  return (
+    <DenseCard data-testid="evidence-table">
+      <div className="t">Evidence given to the reasoner</div>
+      {items.length ? (
+        <table className="tbl" style={{ marginTop: 4 }}>
+          <thead><tr><th>ID</th><th>Evidence</th><th>Used</th></tr></thead>
+          <tbody>
+            {items.map((x) => (
+              <tr key={x.id} data-evidence={x.id} data-kind={x.kind}>
+                <td className="mono">{x.id}</td>
+                <td style={{ fontSize: 12, overflowWrap: "anywhere" }}>{x.text}</td>
+                <td className={USED_TONE[x.used ?? "no"]}>{x.used === "yes" ? "Yes" : x.used === "weak" ? "Weak" : "No"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div className="note" style={{ marginTop: 6 }}>No numbered evidence is stored with this diagnosis.</div>
+      )}
+      <div className="note" style={{ marginTop: 8 }}>
+        All telemetry and incident text is passed as delimited data. A model can only pick an action from the catalogue and can never execute anything. The safety gate below decides.{d.provider === "llm" ? "" : " The offline rules read the metrics, topology and knowledge base, not the learned edges."}
+      </div>
+    </DenseCard>
+  );
+}
+
+function ReasonerCards({ d }: { d: DiagnosisRecord }) {
+  return (
+    <>
+      <DenseCard style={{ flex: "1 1 320px", minWidth: 0 }} data-testid="reasoner-io">
+        <div className="t">What the reasoner receives and returns</div>
+        <div className="note" style={{ marginTop: 4 }}>
+          <b>In:</b> abnormal metrics, learned edges, topology neighbourhood and retrieved incidents, each numbered, inside a delimited data block.
+          <br />
+          <b>Out:</b> JSON with suspected component, probable fault, evidence IDs, action and confidence. It must validate against the diagnosis schema and the action must be in the approved catalogue.
+        </div>
+      </DenseCard>
+      <DenseCard style={{ flex: "1 1 320px", minWidth: 0 }} data-testid="reasoner-chain">
+        <div className="t">Reasoner chain</div>
+        <div className="row center" style={{ gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+          <Chip tone="teal">LLM · local model</Chip>
+          <span className="sub">timeout or invalid</span>
+          <Chip tone="gray">Offline rules</Chip>
+          <span className="sub">low confidence or failed gate</span>
+          <Chip tone="amber">Human review</Chip>
+        </div>
+        <div className="note" style={{ marginTop: 8 }}>
+          Replies are cached per incident, and a model works off the detection loop with a fixed time budget, so a slow model never blocks the pipeline.
+          {d.latency_s != null && ` This answer took ${d.latency_s.toFixed(1)} s.`}
+        </div>
+      </DenseCard>
+    </>
   );
 }
 
 export default function Diagnosis() {
   const { incidentId, select } = useIncidentId();
   const incidents = useLive((s) => s.incidents);
+  const link = useLive((s) => s.link);
   const lookup = useIncident(incidentId);
   const rerun = useMutation({
     mutationFn: (id: string) => api.diagnose(id),
@@ -125,13 +267,15 @@ export default function Diagnosis() {
     return (
       <GlassCard>
         <div className="col" style={{ minHeight: 240, justifyContent: "center", alignItems: "center", gap: 10 }} data-testid="diagnosis-pending">
-          <Chip tone="gray">{resolved ? "Closed without a diagnosis" : "Diagnosis pending"}</Chip>
+          <Chip tone="gray">{resolved ? "Closed without a diagnosis" : inc.status === "diagnosing" ? "Reasoner is working" : "Diagnosis pending"}</Chip>
           <div className="t2" style={{ textAlign: "center", maxWidth: 520 }}>
             {resolved
               ? `${inc.id} cleared before it was diagnosed.`
-              : `${inc.id} was detected at ${inc.node_id}. The root cause is worked out a few seconds after the first alert, once the source is localised.`}
+              : inc.status === "diagnosing"
+                ? `The model is reading the evidence for ${inc.id}. Detection carries on meanwhile; if it fails or takes too long, the offline rules answer.`
+                : `${inc.id} was detected at ${inc.node_id}. The root cause is worked out a few seconds after the first alert, once the source is localised.`}
           </div>
-          {!resolved && (
+          {!resolved && inc.status !== "diagnosing" && (
             <button className="btn2" onClick={() => rerun.mutate(inc.id)} disabled={rerun.isPending}>
               Run diagnosis now
             </button>
@@ -146,94 +290,21 @@ export default function Diagnosis() {
   const failing = g.checks.filter((c) => !c.passed);
   const sim = inc.simulation;
   const resolved = inc.status === "resolved" || inc.status === "closed";
-  const label = d.provider === "llm" ? "LLM" : "Offline rules";
   return (
-    <div className="row" style={{ alignItems: "stretch" }} data-testid="diagnosis-page" data-decision={g.decision}>
-      <div className="col" style={{ flex: 1.45, minWidth: 0 }}>
-        <GlassCard>
-          <div className="row between center">
-            <span className="sub">Suspected root cause</span>
-            <div className="row" style={{ gap: 6 }}>
-              <Chip tone="gray">{label}</Chip>
-              <Chip tone="amber">Confidence {d.confidence.toFixed(2)}, not calibrated</Chip>
-              {d.requires_human_review && <Chip tone="amber">Human review requested</Chip>}
-            </div>
-          </div>
-          <h1 style={{ fontSize: 30, fontWeight: 500, marginTop: 6, marginBottom: 0 }} data-testid="root-cause">{d.root_cause}</h1>
-          {inc.prediction && (
-            <div className="row" style={{ gap: 6, marginTop: 8 }} data-testid="diagnosis-risk">
-              <Chip tone="vio" mono>{inc.prediction.mechanism}</Chip>
-              <Chip tone="gray">{`Risk ${inc.prediction.score.toFixed(2)}`}</Chip>
-              <CalibrationChip pred={inc.prediction} />
-              {intervalText(inc.prediction) && <span className="mono sub">{intervalText(inc.prediction)}</span>}
-            </div>
-          )}
-          <div className="t2" style={{ marginTop: 14, fontSize: 13 }}>Supporting evidence</div>
-          <table className="tbl" data-testid="evidence">
-            <tbody>
-              {(d.supporting_evidence ?? []).map((e) => {
-                const at = e.lastIndexOf("|");
-                const text = at >= 0 ? e.slice(0, at) : e;
-                const src = at >= 0 ? e.slice(at + 1) : "";
-                return (
-                  <tr key={e}>
-                    <td>{text}</td>
-                    <td>{src && <Chip tone="vio">{src}</Chip>}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </GlassCard>
-
-        <DenseCard>
-          <div className="row between"><span className="t">Similar past incidents</span><span className="sub">Synthetic knowledge base. Supporting evidence, not proof of cause</span></div>
-          <div className="row" style={{ marginTop: 10 }} data-testid="similar">
-            {(d.similar_incidents ?? []).map((s) => (
-              <div className="tile f1" key={s.kb_id}>
-                <div className="row between"><span className="mono">{s.kb_id}</span><Chip tone={s.match >= 0.8 ? "teal" : "gray"}>{Math.round(s.match * 100)}% match</Chip></div>
-                <div className="note" style={{ marginTop: 6 }}>{s.title}</div>
-              </div>
-            ))}
-          </div>
-        </DenseCard>
-
-        <DenseCard>
-          <div className="row between"><span className="t">Graph context used</span><span className="sub">Compact neighbourhood, never the full network</span></div>
-          <GraphSketch node={d.affected_node} ctx={inc.graph_context} />
-          {(inc.graph_context?.metric_relationships ?? []).length > 0 && (
-            <div className="note" style={{ marginTop: 4 }}>
-              Plausible relationships: {inc.graph_context!.metric_relationships!.map((r) => `${LABEL[r.cause_metric] ?? r.cause_metric} to ${LABEL[r.effect_metric] ?? r.effect_metric}`).join(", ")}.
-            </div>
-          )}
-        </DenseCard>
-
-        <DenseCard>
-          <div className="row between"><span className="t">Output validation</span><Chip tone={d.validation_passed ? "teal" : "amber"}>{d.validation_passed ? "All checks passed" : d.provider === "llm" ? "Check failed, human review requested" : "Check failed, offline diagnosis used"}</Chip></div>
-          <table className="tbl" style={{ marginTop: 4 }} data-testid="validation">
-            <tbody>
-              {(d.validation_notes ?? []).map((n) => {
-                const ok = n.startsWith("pass:");
-                return (
-                  <tr key={n}>
-                    <td>{n.replace(/^(pass|fail):\s*/, "")}</td>
-                    <td className={ok ? "ok" : "warn"}>{ok ? "✓ Pass" : "✕ Fail"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <div className="note" style={{ marginTop: 6 }}>If output is malformed or unsupported, the offline diagnosis is used and human review is requested. The model never executes actions.</div>
-        </DenseCard>
+    <div className="col" data-testid="diagnosis-page" data-decision={g.decision}>
+      {link === "disconnected" && <div role="status" className="chip amber" style={{ alignSelf: "flex-start" }}>Reconnecting...</div>}
+      <div className="row" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
+        <div className="col" style={{ flex: "1 1 330px", minWidth: 0 }}>
+          <DiagnosisCard inc={inc} d={d} />
+          <FallbackCard d={d} />
+        </div>
+        <div className="col" style={{ flex: "1.5 1 440px", minWidth: 0 }}>
+          <RetrievedCard inc={inc} d={d} />
+        </div>
+        <div className="col" style={{ flex: "1 1 340px", minWidth: 0 }}>
+          <EvidenceCard d={d} />
+        </div>
       </div>
-
-      <div className="col" style={{ flex: 1, minWidth: 0 }}>
-        <DenseCard>
-          <div className="row between center"><span className="t">Candidate action</span><Chip tone="amber">Simulated only</Chip></div>
-          <div className="mono" style={{ fontSize: 20, marginTop: 8, color: "#c4b5fd" }} data-testid="action">{d.recommended_action}</div>
-          <div className="note">{ACTION_LABEL[d.recommended_action] ?? d.recommended_action} · target {d.affected_node} ({inc.slice_id}) · from approved action catalogue</div>
-          {d.action_rationale && <div className="note" style={{ marginTop: 4 }}>{d.action_rationale}</div>}
-        </DenseCard>
 
         <DenseCard style={escalated ? { borderColor: "rgba(252,211,77,.4)" } : undefined} data-testid="safety-gate">
           <div className="row between center">
@@ -263,8 +334,16 @@ export default function Diagnosis() {
           ))}
         </DenseCard>
 
+      <div className="row" style={{ alignItems: "stretch", flexWrap: "wrap" }}>
+        <DenseCard style={{ flex: "1 1 280px", minWidth: 0 }}>
+          <div className="row between center"><span className="t">Candidate action</span><Chip tone="amber">Simulated only</Chip></div>
+          <div className="mono" style={{ fontSize: 20, marginTop: 8, color: "#c4b5fd" }} data-testid="action">{d.recommended_action}</div>
+          <div className="note">{ACTION_LABEL[d.recommended_action] ?? d.recommended_action} · target {d.affected_node} ({inc.slice_id}) · from approved action catalogue</div>
+          {d.action_rationale && <div className="note" style={{ marginTop: 4 }}>{d.action_rationale}</div>}
+        </DenseCard>
+
         {!escalated && sim && (
-          <DenseCard data-testid="outcome">
+          <DenseCard style={{ flex: "1.2 1 320px", minWidth: 0 }} data-testid="outcome">
             <div className="row between center"><span className="t">Estimated outcome</span><Chip tone="amber">Simulated, not a real change</Chip></div>
             <table className="tbl" style={{ marginTop: 4 }}>
               <thead><tr><th>Metric</th><th>Before</th><th>After (est.)</th></tr></thead>
@@ -282,7 +361,7 @@ export default function Diagnosis() {
           </DenseCard>
         )}
 
-        <DenseCard style={{ borderColor: "rgba(252,211,77,.4)" }}>
+        <DenseCard style={{ flex: "1 1 260px", minWidth: 0, borderColor: "rgba(252,211,77,.4)" }}>
           <div className="t">If a check fails</div>
           <div className="note" style={{ marginTop: 4 }}>
             {escalated
@@ -290,16 +369,37 @@ export default function Diagnosis() {
               : "Example: blast radius 9 exceeds 4. The gate stops, names the check, and recommends human review. Nothing is simulated."}
           </div>
         </DenseCard>
-
-        <div className="row">
-          <Link className="btn" to={`/audit?incident=${inc.id}`}>Open audit record</Link>
-          <button className="btn2" onClick={() => exportEvidence(inc)}>Export evidence</button>
-          {!resolved && (
-            <button className="btn2" onClick={() => rerun.mutate(inc.id)} disabled={rerun.isPending}>Re-run diagnosis</button>
-          )}
-        </div>
-        {rerun.isError && <div className="bad" role="alert">{(rerun.error as Error).message}</div>}
       </div>
+
+      <div className="row" style={{ alignItems: "stretch", flexWrap: "wrap" }}>
+        <DenseCard style={{ flex: "1 1 320px", minWidth: 0 }}>
+          <div className="row between"><span className="t">Output validation</span><Chip tone={d.validation_passed ? "teal" : "amber"}>{d.validation_passed ? "All checks passed" : d.provider === "llm" ? "Check failed, human review requested" : "Check failed, offline diagnosis used"}</Chip></div>
+          <table className="tbl" style={{ marginTop: 4 }} data-testid="validation">
+            <tbody>
+              {(d.validation_notes ?? []).map((n) => {
+                const ok = n.startsWith("pass:");
+                return (
+                  <tr key={n}>
+                    <td>{n.replace(/^(pass|fail):\s*/, "")}</td>
+                    <td className={ok ? "ok" : "warn"}>{ok ? "✓ Pass" : "✕ Fail"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div className="note" style={{ marginTop: 6 }}>If output is malformed or unsupported, the offline diagnosis is used and human review is requested. The model never executes actions.</div>
+        </DenseCard>
+        <ReasonerCards d={d} />
+      </div>
+
+      <div className="row" style={{ flexWrap: "wrap" }}>
+        <Link className="btn" to={`/audit?incident=${inc.id}`}>Open audit record</Link>
+        <button className="btn2" onClick={() => exportEvidence(inc)}>Export evidence</button>
+        {!resolved && (
+          <button className="btn2" onClick={() => rerun.mutate(inc.id)} disabled={rerun.isPending}>Re-run diagnosis</button>
+        )}
+      </div>
+      {rerun.isError && <div className="bad" role="alert">{(rerun.error as Error).message}</div>}
     </div>
   );
 }

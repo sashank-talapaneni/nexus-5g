@@ -25,6 +25,9 @@ SOURCE = {
 }
 
 
+MAX_INCIDENTS = 4  # keeps the prompt, and so the model's latency, bounded
+
+
 def fmt_change(metric: str, baseline: float | None, current: float | None) -> str:
     if baseline is None or current is None:
         return "not available"
@@ -47,6 +50,17 @@ def build_evidence(ctx: DiagnosisContext) -> list[EvidenceItem]:
                 f" ({phrase(m.metric, m.z or 0)}, z {m.z:+.1f}) at {ctx.node_id}",
             )
         )
+    normal = [m for m in ctx.abnormal if m.z is not None and abs(m.z) < 3]
+    if normal:
+        items.append(
+            (
+                "metric",
+                f"Within normal range at {ctx.node_id}: "
+                + ", ".join(
+                    f"{METRIC_LABEL.get(m.metric, m.metric)} (z {m.z:+.1f})" for m in normal
+                ),
+            )
+        )
     for r in ctx.graph.metric_relationships:
         weight = (
             f"weight {r.weight:+.2f}, stability {r.stability:.2f}" if r.weight is not None else ""
@@ -59,14 +73,15 @@ def build_evidence(ctx: DiagnosisContext) -> list[EvidenceItem]:
                 "plausible, not proven causal",
             )
         )
-    for i in ctx.rag.incidents if ctx.rag else []:
+    for i in ctx.rag.incidents[:MAX_INCIDENTS] if ctx.rag else []:
+        had = ", ".join(i.symptoms) or "none"
         shared = ", ".join(i.shared_symptoms) or "none"
         done = f"; action taken: {i.action}" if i.action else ""
         items.append(
             (
                 "incident",
                 f"{i.id} {i.title} (similarity {i.similarity:.2f}): fault {i.fault_type}; "
-                f"symptoms shared with now: {shared}{done}",
+                f"it had: {had}; shared with now: {shared}{done}",
             )
         )
     if ctx.graph.neighbours:

@@ -348,7 +348,10 @@ export const sourcesOf = () => [
 
 export const llmOf = (selected = "offline") => ({
   selected,
-  active_label: selected === "offline" ? "Offline rules" : "LLM",
+  active_label: selected === "offline" ? "Offline rules" : `LLM: ${selected}/model`,
+  available: true,
+  automatic: false,
+  budget_s: 60,
   options: [
     { name: "offline", label: "Offline rules", enabled: true, reason: null, model: null },
     { name: "anthropic", label: "Anthropic", enabled: false, reason: "Set ANTHROPIC_API_KEY in .env and restart.", model: "claude-haiku-5-5" },

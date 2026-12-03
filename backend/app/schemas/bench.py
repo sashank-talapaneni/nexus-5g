@@ -34,6 +34,7 @@ class BenchmarkReport(ApiModel):
     forecast: dict[str, Any] = Field(default_factory=dict)
     calibration: dict[str, Any] = Field(default_factory=dict)
     lab: dict[str, Any] | None = None  # results/lab_eval.json, kept apart from simulation
+    diagnosis_llm: dict[str, Any] | None = None  # results/diagnosis_llm.json (reasoner benchmark)
 
 
 class ResultFile(ApiModel):

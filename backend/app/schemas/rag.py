@@ -30,6 +30,7 @@ class RetrievedIncident(ApiModel):
     fault_type: str
     similarity: float = Field(ge=0, le=1)
     seed: bool  # found by similarity; false = reached by graph expansion
+    symptoms: list[str] = Field(default_factory=list)  # all abnormal symptoms it had
     shared_symptoms: list[str] = Field(default_factory=list)
     corrective_action: str | None = None
     action: str | None = None

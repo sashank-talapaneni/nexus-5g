@@ -36,6 +36,14 @@ const NEW_ELEMENTS = {
   "performance-table": ["/audit", "Live monitoring"],
   "coverage-card": ["/audit", "Live monitoring"],
   "audit-table": ["/audit", "Incident audit"],
+  // Stage 10
+  "ablation-llm": ["/audit", "Ablations"],
+  "causal-graph-card": ["/intelligence", "Causal evidence"],
+  "causal-edges": ["/intelligence", "Causal evidence"],
+  "retrieved-context": ["/diagnosis", null],
+  "evidence-table": ["/diagnosis", null],
+  "llm-fallback": ["/diagnosis", null],
+  "reasoner-chain": ["/diagnosis", null],
   // Stage 9
   "fault-injection": ["/", null],
   "fault-plan": ["/", null],

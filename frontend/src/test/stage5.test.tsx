@@ -414,7 +414,7 @@ describe("Data sources page", () => {
     renderAt("/sources");
     const card = await screen.findByTestId("llm-card");
     await user.selectOptions(await within(card).findByRole("combobox", { name: "Provider" }), "anthropic");
-    await waitFor(() => expect(within(card).getByText("LLM", { selector: ".chip" })).toBeInTheDocument());
+    await waitFor(() => expect(within(card).getByText("LLM: anthropic/model", { selector: ".chip" })).toBeInTheDocument());
   });
 });
 

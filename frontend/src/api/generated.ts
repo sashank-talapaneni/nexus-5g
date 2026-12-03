@@ -992,6 +992,8 @@ export interface components {
             detection?: Record<string, never>;
             /** Diagnosis */
             diagnosis?: Record<string, never>;
+            /** Diagnosis Llm */
+            diagnosis_llm?: Record<string, never> | null;
             /** Environment */
             environment?: Record<string, never>;
             /** Forecast */
@@ -1247,6 +1249,11 @@ export interface components {
             action_rationale: string;
             /** Affected Node */
             affected_node: string;
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
             /** Confidence */
             confidence: number;
             /**
@@ -1254,22 +1261,51 @@ export interface components {
              * @default confidence, not calibrated
              */
             confidence_label: string;
+            /** Evidence Items */
+            evidence_items?: components["schemas"]["EvidenceItem"][];
+            /**
+             * Fallback Reason
+             * @default null
+             */
+            fallback_reason: string | null;
             /** @default null */
             fault_type: components["schemas"]["FaultType"] | null;
             /** Incident Id */
             incident_id: string;
+            /**
+             * Latency S
+             * @default null
+             */
+            latency_s: number | null;
             provider: components["schemas"]["DiagnosisProvider"];
             /**
              * Provider Label
              * @default Offline rules
              */
             provider_label: string;
+            /**
+             * Reasoner Model
+             * @default null
+             */
+            reasoner_model: string | null;
+            /**
+             * Reasoning
+             * @default
+             */
+            reasoning: string;
             recommended_action: components["schemas"]["ActionName"];
             /** Requires Human Review */
             requires_human_review: boolean;
+            /** @default null */
+            retrieved_context: components["schemas"]["RetrievedContext"] | null;
             risk_classification: components["schemas"]["RiskClass"];
             /** Root Cause */
             root_cause: string;
+            /**
+             * Schema Valid
+             * @default null
+             */
+            schema_valid: boolean | null;
             /** Similar Incidents */
             similar_incidents?: components["schemas"]["SimilarIncident"][];
             /** Supporting Evidence */
@@ -1326,6 +1362,24 @@ export interface components {
              * @constant
              */
             type: "event";
+        };
+        /** EvidenceItem */
+        EvidenceItem: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "metric" | "causal" | "incident" | "topology";
+            /** Text */
+            text: string;
+            /**
+             * Used
+             * @default no
+             * @enum {string}
+             */
+            used: "yes" | "weak" | "no";
         };
         /** Explanation */
         Explanation: {
@@ -1698,6 +1752,42 @@ export interface components {
         InjectResponse: {
             ground_truth: components["schemas"]["GroundTruth"];
         };
+        /** KgEdge */
+        KgEdge: {
+            /** Dst */
+            dst: string;
+            /** Kind */
+            kind: string;
+            /** Src */
+            src: string;
+        };
+        /** KgNode */
+        KgNode: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "incident" | "fault" | "component" | "symptom" | "action" | "node";
+            /** Label */
+            label: string;
+            /**
+             * Observed
+             * @default false
+             */
+            observed: boolean;
+            /**
+             * Origin
+             * @default null
+             */
+            origin: string | null;
+            /**
+             * Similarity
+             * @default null
+             */
+            similarity: number | null;
+        };
         /**
          * LabJob
          * @description One run of an allow-listed lab script.
@@ -1835,11 +1925,20 @@ export interface components {
         };
         /** LlmSetting */
         LlmSetting: {
+            /** Active Label */
+            active_label: string;
             /**
-             * Active Label
-             * @enum {string}
+             * Automatic
+             * @default false
              */
-            active_label: "LLM" | "Offline rules";
+            automatic: boolean;
+            /**
+             * Available
+             * @default true
+             */
+            available: boolean;
+            /** Budget S */
+            budget_s?: number | null;
             /** Note */
             note: string;
             /** Options */
@@ -2359,6 +2458,56 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** RetrievedContext */
+        RetrievedContext: {
+            /** Edges */
+            edges?: components["schemas"]["KgEdge"][];
+            /**
+             * Graph Incidents
+             * @default 0
+             */
+            graph_incidents: number;
+            /** Incidents */
+            incidents?: components["schemas"]["RetrievedIncident"][];
+            /** Neighbourhood */
+            neighbourhood?: string[];
+            /** Nodes */
+            nodes?: components["schemas"]["KgNode"][];
+            /** Observed Symptoms */
+            observed_symptoms?: string[];
+        };
+        /** RetrievedIncident */
+        RetrievedIncident: {
+            /**
+             * Action
+             * @default null
+             */
+            action: string | null;
+            /**
+             * Corrective Action
+             * @default null
+             */
+            corrective_action: string | null;
+            /** Fault Type */
+            fault_type: string;
+            /** Id */
+            id: string;
+            /**
+             * Origin
+             * @default knowledge base
+             */
+            origin: string;
+            /** Seed */
+            seed: boolean;
+            /** Shared Symptoms */
+            shared_symptoms?: string[];
+            /** Similarity */
+            similarity: number;
+            /** Symptoms */
+            symptoms?: string[];
+            /** Title */
+            title: string;
         };
         /**
          * RiskClass

@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-haiku-5-5"
     openai_model: str = "gpt-4o-mini"
     ollama_model: str = "qwen2.5:3b"
-    llm_budget_s: float = Field(default=60.0, gt=0)  # per diagnosis, one retry included
+    llm_budget_s: float = Field(default=90.0, gt=0)  # per diagnosis, one retry included
     prometheus_url: str = "http://localhost:9090"
     session_path: Path = REPO_ROOT / "fixtures" / "open5gs_session.jsonl"  # recorded session (T20)
     lab_agent_url: str = "http://localhost:9200"  # scripts/lab/agent.py inside WSL
