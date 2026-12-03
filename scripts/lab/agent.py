@@ -453,7 +453,8 @@ class Status:
         # dead, so only data coming back proves the whole path (UE, gNB, router, UPF, app) works
         total, now = links[0]["stats64"]["rx"]["bytes"], time.monotonic()
         prev = self.rx.get(n)
-        if prev is None or now - prev[0] < 1:
+        # measured over 1 to 10 s: averaging over a long gap would hide a link that has just died
+        if prev is None or not 1 <= now - prev[0] <= 10:
             time.sleep(1)
             self.rx[n] = (now, total)
             return self.traffic_mbps(n, device)

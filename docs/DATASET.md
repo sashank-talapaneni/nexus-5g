@@ -55,4 +55,6 @@ Real captures from the Open5GS + UERANSIM lab (docs/LAB_SETUP.md): software 5G w
 
 **Labels** (T73, `app/lab/dataset.py`): positive is the injected node while the fault is on, after its first sample; the first fault sample, other nodes the fault is expected to reach (severity x topology factor >= 0.05) and 4 recovery samples are excluded; the rest are negative. Windows start after the engine's 24-sample warm-up.
 
+**A fault can outlast its injection.** Loss on a gNB's radio side can drop the UE, and traffic then stays at zero past the end of the session (LAB-018). The healthy lead-in of every session was checked for user traffic (T79); the tail was not required to recover.
+
 **Limits.** 45 short sessions, one machine, one traffic pattern, one fault at a time; each fault type appears on only two test nodes. Numbers from it have wide uncertainty.
