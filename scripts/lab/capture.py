@@ -225,7 +225,10 @@ def main() -> int:
                 # a sleeping machine or a stalled lab shows up as a session that took too long
                 gap = longest_gap(rows)
                 slow = took > (LEAD + FAULT + TAIL) * INTERVAL_S * 1.15
-                if slow or gap > MAX_GAP_S or not lab_healthy(agent):
+                # a fault may leave a UE off the radio (a real effect, kept); with no fault the
+                # lab must still be working at the end. The next session restarts it either way.
+                broken = s["fault"] is None and not lab_healthy(agent)
+                if slow or gap > MAX_GAP_S or broken:
                     raise RuntimeError(f"session disturbed ({took:.0f} s, longest gap {gap:.0f} s)")
                 silent = silent_upfs(rows[:LEAD])
                 if silent:
