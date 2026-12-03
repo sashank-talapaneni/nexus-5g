@@ -32,3 +32,5 @@ RUN RULES (apply to this whole run)
 - Commit after each working milestone (small commits, imperative messages, no secrets, do not push). Never leave the repo broken.
 - If you are running low on context or hit a usage limit, first update docs/PROGRESS.md (done, in progress, next step, exact commands to resume) and commit.
 - When finished: update docs/PROGRESS.md and the session log, then reply in at most 10 lines: what works, test results with numbers, anything not done, and which prompt to run next.
+
+LAB DATA (added by Stage 9): also include the lab-captured sessions (train and calibration splits only) when retraining, and report lab-set metrics next to the easy and hard simulated sets. The lab test split (`data/lab/`, docs/DATASET.md) stays held out; `scripts/eval_lab.py` produces its numbers, and the earlier lab results in docs/EVALUATION_LOG.md are kept with their dates.

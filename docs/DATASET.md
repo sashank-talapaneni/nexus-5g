@@ -37,3 +37,22 @@ Total 561 scenarios. Test seeds are the Stage 2 held-out seeds (T43) and were ne
 
 ## Limits
 The same 60 (kind, node) pairs recur in every split with different severity, timing and noise, so the test set does not contain unseen fault kinds or an unseen topology. The simulator is easy and deterministic in structure, so scores are higher than real data would give.
+
+## Lab data (Stage 9): `data/lab/`
+
+Real captures from the Open5GS + UERANSIM lab (docs/LAB_SETUP.md): software 5G with a simulated radio on one laptop, not a physical network. Faults are real processes and link settings with ground truth. Record with `powershell -File scripts\lab\capture.ps1` (about 3.5 hours, resumable).
+
+**Files.** One `LAB-<nnn>-<fault>-<node>.jsonl.gz` per session (format 2, docs/OPEN5GS_METRICS.md; the header holds `session_id`, `split`, `ground_truth`) and `manifest.json` with the plan. 48 samples at 5 s: 30 healthy, 12 with the fault, 6 recovery. Healthy sessions have no ground truth.
+
+**Splits** are whole sessions, fixed by seed 42 before recording (T72), so no window of a session is in two splits.
+
+| Split | Sessions | Use |
+|---|---|---|
+| train | 16 (15 faulted, 1 healthy) | fine-tune the GRU |
+| val | 6 (5, 1) | early stopping and choosing which model serves lab sources |
+| calibration | 11 (10, 1) | split conformal |
+| test | 12 (10, 2) | reported once; never used to choose anything |
+
+**Labels** (T73, `app/lab/dataset.py`): positive is the injected node while the fault is on, after its first sample; the first fault sample, other nodes the fault is expected to reach (severity x topology factor >= 0.05) and 4 recovery samples are excluded; the rest are negative. Windows start after the engine's 24-sample warm-up.
+
+**Limits.** 45 short sessions, one machine, one traffic pattern, one fault at a time; each fault type appears on only two test nodes. Numbers from it have wide uncertainty.

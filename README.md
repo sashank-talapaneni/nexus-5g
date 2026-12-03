@@ -29,7 +29,7 @@ copy .env.example .env                                     # optional; the defau
 
 `.env` (see `.env.example`): `DATA_SOURCE` (`simulation` default, `open5gs_recorded`, `open5gs_live`),
 `SIM_SEED` (42), `LLM_PROVIDER` (`offline` default), optional `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,
-`OLLAMA_URL` for hosted diagnosis, `PROMETHEUS_URL` for the Open5GS lab. `SCORER=heuristic` forces the
+`OLLAMA_URL` for hosted diagnosis, `PROMETHEUS_URL` and `LAB_AGENT_URL` for the Open5GS lab. `SCORER=heuristic` forces the
 heuristic fallback instead of the GRU. Thresholds live in `config/` (`safety.yaml`, `scoring.yaml`,
 `sla.yaml`, `effects.yaml`, `topology.json`, `incidents.json`). Never commit a real key.
 
@@ -41,6 +41,18 @@ python scripts/dev.py
 
 Open http://127.0.0.1:5173. Backend health: http://127.0.0.1:8000/api/health, API docs at
 http://127.0.0.1:8000/docs. The backend binds to 127.0.0.1 only.
+
+## The real 5G lab (optional)
+
+One command, on Windows with WSL2 Ubuntu (the first run installs everything, about 10 minutes):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\lab\up.ps1
+```
+
+Then `python scripts/dev.py`, open Data sources and click **Open5GS live**. Stop with
+`scripts\lab\down.ps1`. Details, faults and troubleshooting: [docs/LAB_SETUP.md](docs/LAB_SETUP.md). Without a
+lab, the **Open5GS recorded session** card replays a real capture, labelled as recorded.
 
 ## What you get
 
@@ -94,12 +106,13 @@ final checklist mapped to evidence: [docs/COMPLETION.md](docs/COMPLETION.md).
 All headline numbers are from a seeded simulator, which is far easier than a real network. The system
 classifies current faults and scores risk; it does not predict future faults. Confidence is not
 calibrated, intervals cover the model's own score, relationships between metrics are plausible rather than
-causal, and remediation is simulated only. The live Open5GS lab has not been run on this machine; the
-committed recorded session is a labelled placeholder.
+causal, and remediation is simulated only. The Open5GS lab is software on one laptop with a simulated
+radio (UERANSIM), and its labelled dataset is small; lab results are reported beside the simulator's in
+[the evaluation report](docs/EVALUATION_REPORT.md).
 
 ## Layout
 
 `backend/` API, simulator, detection, ML, diagnosis, benchmarks, tests. `frontend/` React + Vite +
 TypeScript. `config/` thresholds, topology, incident knowledge base. `scenarios/` seeded scenario files with
-expected outputs. `results/` committed evaluation outputs. `fixtures/` recorded session. `scripts/` dev,
+expected outputs. `results/` committed evaluation outputs. `fixtures/` recorded real lab capture. `data/lab/` labelled lab sessions. `scripts/` dev,
 check, evaluation and demo scripts. `docs/` everything else.

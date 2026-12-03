@@ -1,108 +1,81 @@
-# Open5GS lab on WSL2 (optional, time-boxed)
+# The 5G lab: Open5GS + UERANSIM on WSL2
 
-The demo never needs this (T20): simulation is the default and the recorded session replays without any lab. Use this guide only if you want live Open5GS data. Budget half a day; stop if it is not working by then and use the recorded session.
+Simulation stays the default and the recorded real capture replays without any lab (T20). This page is for running the real lab. Everything is scripted; nothing is typed by hand inside Linux.
 
-**What only you can do** (Claude Code cannot do these on your machine): enable WSL2 and reboot, run `sudo` commands inside Ubuntu, start the long-running processes (core, gNB, UE, Prometheus), and judge whether traffic really flows. The helper scripts in `scripts/lab/` automate the repeatable parts; none has been run against a real lab by Claude, so report any failure and we fix the script.
+## What you need
+- Windows 11 with WSL2 and an Ubuntu distribution named `Ubuntu` (built on Ubuntu 26.04, systemd on). If WSL is missing: `powershell -ExecutionPolicy Bypass -File scripts\lab\install_wsl.ps1`, then reboot.
+- About 8 GB of free memory and a laptop on mains power (a sleeping laptop stops the lab and spoils a recording).
 
-Everything below runs in **Ubuntu 22.04 under WSL2** unless it says PowerShell. Open5GS and UERANSIM are not installed natively on Windows.
-
-## 1. Install WSL2 and Ubuntu (PowerShell, administrator, once)
+## One command
 ```powershell
-wsl --install -d Ubuntu-22.04
-wsl --set-default-version 2
+powershell -ExecutionPolicy Bypass -File scripts\lab\up.ps1
 ```
-Reboot if asked, create the Linux user, then check `wsl -l -v` shows `Ubuntu-22.04` at VERSION 2.
+The first run installs MongoDB 8.0 (the Ubuntu 24.04 packages), Open5GS from the `open5gs/latest` PPA, UERANSIM v3.2.7 built in `/opt/UERANSIM`, Prometheus, node_exporter, process-exporter, iperf3 and stress-ng (`scripts/lab/install.sh`, about 10 minutes). Every run then builds the network, writes the configs and starts everything (`scripts/lab/up.sh`). It is safe to run again.
 
-Open Ubuntu and get the repo (`/mnt/c/Users/<you>/nexus-5g`). Optional shortcut for steps 2 to 8: `bash /mnt/c/Users/<you>/nexus-5g/scripts/lab/wsl_install_all.sh`.
+| Script | What it does |
+|---|---|
+| `scripts\lab\up.ps1` | install if needed, start the whole lab, print its status |
+| `scripts\lab\status.ps1` | services, UE registration, PDU sessions and core counters per slice |
+| `scripts\lab\check_lab.ps1` | pass/fail checks from Windows: WSL, Prometheus, agent, sessions, traffic, 12 probes |
+| `scripts\lab\faults.ps1` | `-Type congestion -Node upf_1 -Severity 0.7 -Duration 60`, or `-Clear` |
+| `scripts\lab\capture.ps1` | record the labelled sessions (about 3.5 hours, resumable); `-Fixture` records the short demo capture |
+| `scripts\lab\down.ps1` | stop the lab and let WSL shut down |
 
-## 2. MongoDB (Open5GS subscriber store)
-```bash
-sudo apt update && sudo apt install -y gnupg curl
-curl -fsSL https://pgp.mongodb.com/server-6.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-6.0.gpg --dearmor
-echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-6.0.gpg ] https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/6.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-6.0.list
-sudo apt update && sudo apt install -y mongodb-org
-sudo systemctl start mongod || sudo mongod --fork --logpath /var/log/mongod.log --dbpath /var/lib/mongodb
+The Data sources page has Start lab, Stop lab and Check lab buttons that run `up.ps1`, `down.ps1` and `check_lab.ps1`: a fixed table, no arguments from the browser (T75).
+
+## What is built
+One network namespace per topology node and per UE; veth links follow `config/topology.json`.
+
 ```
-(`systemctl` needs systemd in WSL: add `[boot]` / `systemd=true` to `/etc/wsl.conf` and run `wsl --shutdown` from PowerShell. The `mongod --fork` fallback works without it.)
-
-## 3. Open5GS core
-```bash
-sudo add-apt-repository -y ppa:open5gs/latest
-sudo apt update && sudo apt install -y open5gs
-```
-This installs and starts AMF, SMF, UPF and the other functions (`systemctl status open5gs-amfd`). Without systemd, start each daemon by hand: `sudo open5gs-amfd &` and so on (see `scripts/lab/wsl_start_core.sh`).
-
-## 4. Enable metrics on AMF, SMF and UPF
-In `/etc/open5gs/amf.yaml`, `smf.yaml` and `upf.yaml` make sure each has a `metrics:` block (defaults: AMF 127.0.0.5, SMF 127.0.0.4, UPF 127.0.0.7, all port 9090):
-```yaml
-amf:
-  metrics:
-    - addr: 127.0.0.5
-      port: 9090
-```
-Restart: `sudo systemctl restart open5gs-amfd open5gs-smfd open5gs-upfd`. Check: `curl -s http://127.0.0.5:9090/metrics | grep fivegs_amffunction_rm_registeredsubnbr`.
-
-## 5. Add a test subscriber
-```bash
-sudo apt install -y python3-pip && pip3 install --user pymongo
-python3 /mnt/c/Users/<you>/nexus-5g/scripts/lab/add_subscriber.py
-```
-(Or use the Open5GS WebUI on port 9999.) It creates IMSI `999700000000001` with the key, OPc and DNN `internet` used by `ueransim-ue.yaml` below. These are public test values; never reuse them on a real SIM.
-
-## 6. UERANSIM gNB and UE
-```bash
-sudo apt install -y make gcc g++ libsctp-dev lksctp-tools iproute2 cmake git
-git clone https://github.com/aligungr/UERANSIM ~/UERANSIM && cd ~/UERANSIM && make
-```
-Config: copy `config/open5gs-gnb.yaml` and `config/open5gs-ue.yaml` from the UERANSIM repo, and set in the UE file `supi: 'imsi-999700000000001'`, `key: '465B5CE8B199B49FAA5F0A2EE238A6BC'`, `op: 'E8ED289DEBA952E4283B54E88E6183CA'`, `opType: 'OP'`, and the `internet` session. `scripts/lab/wsl_ueransim.sh` does this and builds.
-
-Start (two terminals):
-```bash
-~/UERANSIM/build/nr-gnb -c ~/UERANSIM/config/open5gs-gnb.yaml
-sudo ~/UERANSIM/build/nr-ue  -c ~/UERANSIM/config/open5gs-ue.yaml
+ue_n -- radio0 -- gnb_n -- acc0 -- router_n -- core0 -- upf_n -- svc0 -- app_n      (n = 1, 2, 3)
+router_1, router_2, router_3 are joined pairwise (the router fabric)
+br-mgmt 10.200.0.1/24 carries N2, N4 and metric scrapes, never user data
 ```
 
-## 7. Confirm registration and the PDU session
-In the UE terminal look for `Registration is successful` and `PDU Session establishment is successful`, and `TUN interface[uesimtun0, 10.45.0.2]`. Then:
-```bash
-ip addr show uesimtun0
-ip addr show ogstun
-curl -s http://127.0.0.5:9090/metrics | grep registeredsubnbr   # expect 1
-curl -s http://127.0.0.4:9090/metrics | grep sm_sessionnbr      # expect 1
-```
+| Slice | S-NSSAI (SST / SD) | DNN | UE subnet | Link capacity |
+|---|---|---|---|---|
+| 1 eMBB | 1 / 000001 | embb | 10.45.0.0/16 | 100 Mbit/s |
+| 2 URLLC | 2 / 000002 | urllc | 10.46.0.0/16 | 40 Mbit/s |
+| 3 mMTC | 3 / 000003 | mmtc | 10.47.0.0/16 | 12 Mbit/s |
 
-## 8. Send traffic through the tunnel
-```bash
-ping -I uesimtun0 -c 20 8.8.8.8
-sudo apt install -y iperf3 && iperf3 -s &        # then, in another shell:
-iperf3 -c 127.0.0.1 -B 10.45.0.2 -t 30            # use the UE tunnel address from step 7
-```
-Keep a background `ping -I uesimtun0 10.45.0.1` running while you demo, so `ogstun` always has traffic. If `ping` answers nothing, enable forwarding and NAT: `sudo sysctl -w net.ipv4.ip_forward=1; sudo iptables -t nat -A POSTROUTING -s 10.45.0.0/16 ! -o ogstun -j MASQUERADE`.
+PLMN 999/70. Each slice has its own UPF, gNB and UE (tunnel `uesimtun0` inside `ue_n`). The AMF, SMF, NRF and the other control functions are shared. Subscribers use the public Open5GS test keys, written by `scripts/lab/configure.py`; never use them on a real SIM.
 
-## 9. node_exporter, Prometheus and the optional probe
-```bash
-sudo apt install -y prometheus prometheus-node-exporter prometheus-blackbox-exporter
-sudo cp /mnt/c/Users/<you>/nexus-5g/scripts/lab/prometheus.yml /etc/prometheus/prometheus.yml
-sudo systemctl restart prometheus prometheus-node-exporter prometheus-blackbox-exporter
-```
-Check in a browser on Windows (WSL2 forwards localhost): <http://localhost:9090/targets> should show the `open5gs-*`, `node` and `nexus-probe` jobs UP. Then run this expression in the Prometheus UI: `fivegs_amffunction_rm_registeredsubnbr`.
+Each node has a cgroup with a CPU quota (gNB 1.0, router 0.25, UPF 0.5, app 0.5 cores) and a memory limit. Netem on the links gives each slice a base delay and a rate limit.
 
-Note: Prometheus itself defaults to port 9090 on 127.0.0.1, and the Open5GS functions use 9090 on *other* loopback addresses, so there is no clash.
+**Traffic** (`scripts/lab/lab_node.py`): each UE exchanges real traffic with its app node through the tunnel (down/up target eMBB 30/10, URLLC 8/3, mMTC 2/1 Mbit/s).
 
-## 10. Point NEXUS-5G at it (PowerShell, repo root)
+**Lab agent** (`scripts/lab/agent.py`, `127.0.0.1:9200`): UDP echo latency probes, interface and queue counters, cgroup usage, `/metrics` for Prometheus (`127.0.0.1:9090`), `/status`, `/faults`, `/ground-truth`. Requests that change anything need the header `X-Nexus-Lab`.
+
+## Is it working?
+`docs/evidence/lab_registration.txt` is the output of `status.ps1` from this lab: three UEs `RM-REGISTERED`, three PDU sessions `PS-ACTIVE`, and the AMF, SMF and UPF counters at 1 per slice.
+
 ```powershell
-powershell -File scripts\lab\check_lab.ps1          # WSL, Prometheus, registration, PDU session
-$env:DATA_SOURCE = "open5gs_live"; python scripts\dev.py
+powershell -ExecutionPolicy Bypass -File scripts\lab\check_lab.ps1
 ```
-Or start normally and press "Use this source" on Open5GS live in Data sources. If Prometheus is down the card turns red, the header pill turns amber ("Open5GS live: disconnected"), and a button offers simulation (labelled "not live").
 
-## 11. Record a real session for the demo (replaces the placeholder)
+## Use it in NEXUS-5G
 ```powershell
-powershell -File scripts\lab\capture.ps1 -Minutes 10
+python scripts\dev.py
 ```
-This writes `fixtures/open5gs_session.jsonl` (the old file is kept if the capture fails). Generate some activity while it records (a ping, an iperf3 run, ideally a stress burst: `stress-ng --cpu 4 --timeout 60s`). Commit the file only if you are happy to publish it; it contains metric values and timestamps only, no subscriber keys.
+On Data sources click the **Open5GS live** card. On the Dashboard the injection panel then says "Acting on: Open5GS live lab", lists what will run, and injects a real fault. To start directly on the lab: `$env:DATA_SOURCE = "open5gs_live"; python scripts\dev.py`. Without a lab, click the **Open5GS recorded session** card (or `powershell -File scripts\lab\run_recorded.ps1`).
+
+## Real faults
+All are applied by the lab agent inside the lab and clear themselves after the duration. `backend/app/lab/plan.py` holds the numbers; the Dashboard shows the same text before you inject.
+
+| Fault | What runs |
+|---|---|
+| congestion | iperf3 TCP flood from the slice's UE plus a netem rate limit of 45% to 20% of capacity |
+| packet_loss | netem loss 3% to 20% on the node's data interfaces |
+| latency_spike | netem delay 15 to 100 ms |
+| cpu_overload | stress-ng inside the node's cgroup, so it competes for the node's CPU quota |
+| vnf_degradation | the node's processes frozen for part of every 200 ms (routers: link throttled for part of every second) |
+
+Each injection writes a ground-truth record in the simulator's format (`/var/log/nexus-lab/ground_truth.jsonl`, and the app's database when injected from the Dashboard).
+
+The system never acts on the lab: remediation stays simulated.
 
 ## Troubleshooting
-- `Prometheus at ... is unreachable` on the card: WSL2 localhost forwarding is off or Prometheus is down; run `check_lab.ps1`.
-- Frames arrive but throughput stays unavailable: node_exporter is not in the namespace with `ogstun` / `uesimtun0` (no such device label), or no traffic in the last 30 s.
-- The UE does not register: IMSI, key or OPc mismatch (step 5 against step 6), or the AMF NGAP address differs from the gNB `linkIp`/`ngapIp`.
+- **Card says the lab is down**: run `up.ps1`, then `check_lab.ps1`.
+- **A UE does not register**: `wsl -d Ubuntu -u root -- tail -40 /var/log/nexus-lab/nexus-ue1.log` (and `nexus-amf.log`). `up.ps1` restarts everything cleanly.
+- **WSL stops by itself**: `up.ps1` leaves a hidden `wsl ... sleep` process to keep the distribution running; `down.ps1` ends it.
+- **After the laptop slept**: run `check_lab.ps1`; if anything fails, `up.ps1`.

@@ -1,0 +1,66 @@
+# Output of scripts/lab/status.ps1 on the running lab, 2026-12-03 07:03 UTC.
+# Public Open5GS test subscriber identities only.
+
+mongod             active
+nexus-amf          active
+nexus-smf          active
+nexus-upf1         active
+nexus-upf2         active
+nexus-upf3         active
+nexus-gnb1         active
+nexus-gnb2         active
+nexus-gnb3         active
+nexus-ue1          active
+nexus-ue2          active
+nexus-ue3          active
+nexus-prometheus   active
+nexus-agent        active
+--- slice 1 (S-NSSAI 1/000001)
+cm-state: CM-IDLE
+rm-state: RM-REGISTERED
+current-cell: 2
+ state: PS-ACTIVE
+ apn: embb
+  sst: 0x01
+  sd: 0x000001
+ address: 10.45.0.2
+  tunnel uesimtun0 10.45.0.2/24
+[2026-12-03 05:53:28.818] [nas] [info] Initial Registration is successful
+[2026-12-03 05:53:29.037] [nas] [info] PDU Session establishment is successful PSI[1]
+[2026-12-03 05:53:29.049] [app] [info] Connection setup for PDU session[1] is successful, TUN interface[uesimtun0, 10.45.0.2] is up.
+--- slice 2 (S-NSSAI 2/000002)
+cm-state: CM-IDLE
+rm-state: RM-REGISTERED
+current-cell: 2
+ state: PS-ACTIVE
+ apn: urllc
+  sst: 0x02
+  sd: 0x000002
+ address: 10.46.0.2
+  tunnel uesimtun0 10.46.0.2/24
+[2026-12-03 05:53:28.818] [nas] [info] Initial Registration is successful
+[2026-12-03 05:53:29.037] [nas] [info] PDU Session establishment is successful PSI[1]
+[2026-12-03 05:53:29.049] [app] [info] Connection setup for PDU session[1] is successful, TUN interface[uesimtun0, 10.46.0.2] is up.
+--- slice 3 (S-NSSAI 3/000003)
+cm-state: CM-IDLE
+rm-state: RM-REGISTERED
+current-cell: 2
+ state: PS-ACTIVE
+ apn: mmtc
+  sst: 0x03
+  sd: 0x000003
+ address: 10.47.0.2
+  tunnel uesimtun0 10.47.0.2/24
+[2026-12-03 05:53:28.887] [nas] [info] Initial Registration is successful
+[2026-12-03 05:53:29.110] [nas] [info] PDU Session establishment is successful PSI[1]
+[2026-12-03 05:53:29.124] [app] [info] Connection setup for PDU session[1] is successful, TUN interface[uesimtun0, 10.47.0.2] is up.
+--- core metrics
+fivegs_amffunction_rm_registeredsubnbr{plmnid="99970",snssai="2-000002"} 1
+fivegs_amffunction_rm_registeredsubnbr{plmnid="99970",snssai="1-000001"} 1
+fivegs_amffunction_rm_registeredsubnbr{plmnid="99970",snssai="3-000003"} 1
+fivegs_smffunction_sm_sessionnbr{plmnid="99970",snssai="2-000002"} 1
+fivegs_smffunction_sm_sessionnbr{plmnid="99970",snssai="1-000001"} 1
+fivegs_smffunction_sm_sessionnbr{plmnid="99970",snssai="3-000003"} 1
+upf1 fivegs_upffunction_upf_sessionnbr 1
+upf2 fivegs_upffunction_upf_sessionnbr 1
+upf3 fivegs_upffunction_upf_sessionnbr 1
