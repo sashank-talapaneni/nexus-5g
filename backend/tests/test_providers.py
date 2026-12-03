@@ -92,6 +92,7 @@ def good(**over):
         "risk_classification": "low",
         "requires_human_review": False,
         "confidence": 0.8,
+        "fault_type": "congestion",
     }
     out.update(over)
     return out
@@ -151,3 +152,11 @@ def test_no_signature_means_review_requested():
         m.z = 0.0
     out = OFFLINE.diagnose(ctx)
     assert out["requires_human_review"] is True
+
+
+def test_answer_that_contradicts_the_telemetry_fails_validation_and_goes_to_review(ctx_upf):
+    # the metrics show congestion; a well-formed answer claiming CPU overload must not pass
+    d = resolve_diagnosis(ctx_upf, Fake(good(fault_type="cpu_overload")), OFFLINE)
+    assert d.validation_passed is False and d.requires_human_review is True
+    assert d.fault_type == FaultType.CPU_OVERLOAD and d.provider_label == "LLM"
+    assert any(n.startswith("fail: Evidence consistent with telemetry") for n in d.validation_notes)

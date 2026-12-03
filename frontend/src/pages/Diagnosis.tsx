@@ -59,7 +59,7 @@ function GraphSketch({ node, ctx }: { node: string; ctx: GraphContext | null | u
     [485, 130],
   ];
   return (
-    <svg viewBox="0 0 700 176" width="100%" role="img" aria-label={`Compact graph around ${node}`} data-testid="graph-context">
+    <svg viewBox="0 0 700 188" width="100%" role="img" aria-label={`Compact graph around ${node}`} data-testid="graph-context">
       <g stroke="#8b7fd6" strokeWidth={2}>
         {ns.map((n, i) => (
           <line key={n.node_id} x1={cx} y1={60} x2={spots[i][0]} y2={spots[i][1]} strokeDasharray={n.hops > 1 ? "4 4" : undefined} stroke={n.risk != null && n.risk >= 0.6 ? "#fb7185" : "#8b7fd6"} />
@@ -209,7 +209,7 @@ export default function Diagnosis() {
         </DenseCard>
 
         <DenseCard>
-          <div className="row between"><span className="t">Output validation</span><Chip tone={d.validation_passed ? "teal" : "amber"}>{d.validation_passed ? "All checks passed" : "Check failed, offline diagnosis used"}</Chip></div>
+          <div className="row between"><span className="t">Output validation</span><Chip tone={d.validation_passed ? "teal" : "amber"}>{d.validation_passed ? "All checks passed" : d.provider === "llm" ? "Check failed, human review requested" : "Check failed, offline diagnosis used"}</Chip></div>
           <table className="tbl" style={{ marginTop: 4 }} data-testid="validation">
             <tbody>
               {(d.validation_notes ?? []).map((n) => {

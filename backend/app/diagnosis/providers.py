@@ -3,7 +3,8 @@
 A provider turns a compact `DiagnosisContext` into a proposed diagnosis. Whatever it returns is
 untrusted: it is validated with Pydantic against the roadmap 11.3/11.4 fields, the action must be in
 the approved catalogue, and anything malformed is replaced by the offline diagnosis with
-`requires_human_review` set. Nothing a provider returns is ever executed.
+`requires_human_review` set. A well-formed answer whose fault type contradicts the telemetry is
+kept but fails validation, so the safety gate escalates it. Nothing a provider returns is ever executed.
 """
 
 from dataclasses import dataclass
@@ -253,10 +254,28 @@ def resolve_diagnosis(
         except Exception:  # noqa: BLE001
             problems = ["output is not a JSON object with the required fields"]
     if out is not None:
+        # Roadmap 11.4: a well-formed answer must also agree with the telemetry. A contradicting
+        # one is kept as the provider gave it (so it is seen and scored as wrong), but it fails
+        # validation, which fails the safety gate's "Action valid" check and asks for a person.
+        cls = classify(ctx)
+        consistent = not cls.matched or out.fault_type == cls.fault
+        if not cls.matched:
+            evidence_note = (
+                "pass: No clear metric signature to check against; human review requested"
+            )
+        elif consistent:
+            evidence_note = "pass: Evidence consistent with telemetry"
+        else:
+            said = out.fault_type.value if out.fault_type else "no fault type"
+            evidence_note = (
+                f"fail: Evidence consistent with telemetry (answer says {said}, the metrics "
+                f"show {cls.fault.value}: {cls.rule})"
+            )
         notes = [
             "pass: Required fields present and typed",
             "pass: Action belongs to the approved catalogue",
             "pass: Confidence between 0 and 1",
+            evidence_note,
             f"pass: Diagnosis source labelled {provider.label}",
         ]
         return _diagnosis(
@@ -265,8 +284,8 @@ def resolve_diagnosis(
             kind=provider.kind,
             label=provider.label,
             notes=notes,
-            passed=True,
-            force_review=False,
+            passed=consistent,
+            force_review=not (cls.matched and consistent),
         )
     fallback = ProviderOutput.model_validate(offline.diagnose(ctx))
     notes = [f"fail: {p}" for p in problems] + [
