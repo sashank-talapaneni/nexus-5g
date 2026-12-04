@@ -162,6 +162,15 @@ def test_interval_wider_than_limit_is_a_violation(width):
     assert not check(r, "Uncertainty").passed and "Uncertainty" in r.failed_checks
 
 
+def test_a_wide_interval_injected_into_an_otherwise_safe_case_escalates_it():
+    """Stage 8: the live intervals are almost points, so the check is exercised by injection."""
+    narrow = gate().evaluate(diag(), interval_width=0.001)
+    wide = gate().evaluate(diag(), interval_width=0.62)
+    assert narrow.decision == SafetyDecision.PERMITTED and narrow.failed_checks == []
+    assert wide.decision == SafetyDecision.ESCALATED and wide.failed_checks == ["Uncertainty"]
+    assert "Interval width 0.62 exceeds 0.30" in wide.summary
+
+
 @pytest.mark.parametrize("width", [0.0, 0.1, 0.29, 0.30])
 def test_interval_within_limit_passes(width):
     assert check(gate().evaluate(diag(), interval_width=width), "Uncertainty").passed

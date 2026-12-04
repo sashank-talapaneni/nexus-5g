@@ -131,6 +131,32 @@ def classify(ctx: DiagnosisContext) -> Classification:
     return Classification(FaultType.LATENCY_SPIKE, "no clear metric signature", 0.0, False)
 
 
+# Provisional diagnosis (T95): thresholds fixed on development seeds 7101-7160, never on the
+# held-out incidents. A signal at or above them could still grow into another fault.
+HOLD_PRB, HOLD_MEMORY, HOLD_CPU, HOLD_LOSS = 0.75, 1.5, 3.0, Z_PRB
+
+
+def provisional_ready(ctx: DiagnosisContext) -> bool:
+    """True when the early signature cannot be another fault that is still ramping up.
+
+    Congestion starts out looking like a latency spike or packet loss because PRB use rises more
+    slowly than its symptoms, so those two are held while PRB (or memory, CPU, loss) is moving.
+    """
+    cls = classify(ctx)
+    if not cls.matched:
+        return False
+    if cls.fault in (FaultType.CONGESTION, FaultType.VNF_DEGRADATION):
+        return True
+    z = ctx.z
+    if z("prb_utilization") >= HOLD_PRB:
+        return False
+    if cls.fault == FaultType.CPU_OVERLOAD:
+        return True
+    if z("memory") >= HOLD_MEMORY or z("cpu") >= HOLD_CPU:
+        return False
+    return cls.fault == FaultType.PACKET_LOSS or z("packet_loss") < HOLD_LOSS
+
+
 class OfflineProvider:
     kind = ProviderKind.OFFLINE
     label = "Offline rules"

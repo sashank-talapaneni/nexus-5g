@@ -310,6 +310,28 @@
           "action": {
             "$ref": "#/components/schemas/ActionName"
           },
+          "amends": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amends"
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes"
+          },
           "constraints": {
             "items": {
               "$ref": "#/components/schemas/SafetyCheck"
@@ -383,6 +405,16 @@
           "source": {
             "default": "simulation",
             "title": "Source",
+            "type": "string"
+          },
+          "stage": {
+            "default": "single",
+            "enum": [
+              "single",
+              "provisional",
+              "confirmed"
+            ],
+            "title": "Stage",
             "type": "string"
           },
           "timestamp": {
@@ -619,6 +651,10 @@
             "title": "Calibration",
             "type": "object"
           },
+          "calibration_hard": {
+            "title": "Calibration Hard",
+            "type": "object"
+          },
           "detection": {
             "title": "Detection",
             "type": "object"
@@ -707,6 +743,27 @@
             "title": "Evidence",
             "type": "string"
           },
+          "hard_status": {
+            "default": "not_measured",
+            "enum": [
+              "pass",
+              "fail",
+              "not_measured"
+            ],
+            "title": "Hard Status",
+            "type": "string"
+          },
+          "hard_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hard Value"
+          },
           "lab_status": {
             "default": "not_measured",
             "enum": [
@@ -745,6 +802,17 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "status_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Label"
           },
           "target": {
             "title": "Target",
@@ -2448,6 +2516,18 @@
               }
             ],
             "default": null
+          },
+          "provisional_decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Provisional Decision Id"
           },
           "risk": {
             "anyOf": [

@@ -178,7 +178,7 @@ def one_run(c: httpx.Client, pid: int) -> dict:
 
     t_inj_sim = parse(injected_at)
     alert_s = None
-    diag_ms = audit_s = e2e_ms = None
+    diag_ms = audit_s = e2e_ms = first_s = None
     for _ in range(MAX_STEPS):
         ts = time.perf_counter()
         step = c.post("/api/sim/step", json={"steps": 1}).json()
@@ -190,11 +190,12 @@ def one_run(c: httpx.Client, pid: int) -> dict:
             # at which the alert first exists
             if any(a["node_id"] == "upf_1" and a["id"] not in old_alerts for a in alerts):
                 alert_s = (now_sim - t_inj_sim).total_seconds()
-        fresh = [
-            i
-            for i in c.get("/api/incidents").json()["incidents"]
-            if i["id"] not in known and i.get("safety_result")
-        ]
+        new = [i for i in c.get("/api/incidents").json()["incidents"] if i["id"] not in known]
+        if first_s is None and any(
+            c.get(f"/api/audit/decisions?incident={i['id']}").json()["decisions"] for i in new
+        ):
+            first_s = (now_sim - t_inj_sim).total_seconds()  # provisional record, nothing executed
+        fresh = [i for i in new if i.get("safety_result")]
         if fresh:
             inc = fresh[0]
             rec = c.get(f"/api/audit/decisions?incident={inc['id']}").json()["decisions"]
@@ -202,15 +203,16 @@ def one_run(c: httpx.Client, pid: int) -> dict:
                 e2e_ms = (time.perf_counter() - t_inject) * 1000
                 diag_ms = max(0.0, tick_ms - plain_med * 1000)
                 audit_s = (now_sim - t_inj_sim).total_seconds()
-                decision = rec[0]["decision"]
+                decision = rec[-1]["decision"]  # the decision after the re-check
                 break
     cpu, rss = sampler.finish()
-    if None in (alert_s, diag_ms, audit_s, e2e_ms):
+    if None in (alert_s, diag_ms, first_s, audit_s, e2e_ms):
         raise SystemExit("a run did not reach an audit record; nothing recorded")
     return {
         "ingestion_fps": fps,
         "fault_to_alert_s": alert_s,
         "diagnosis_ms": diag_ms,
+        "injection_to_first_record_s": first_s,
         "injection_to_audit_s": audit_s,
         "end_to_end_ms": e2e_ms,
         "cpu_percent": cpu,
@@ -284,7 +286,9 @@ def main() -> int:
                 runs.append(r)
                 print(
                     f"run {i + 1}: {r['ingestion_fps']:.0f} fps, alert {r['fault_to_alert_s']:.0f} s, "
-                    f"diagnosis {r['diagnosis_ms']:.0f} ms, audit {r['injection_to_audit_s']:.0f} s, "
+                    f"diagnosis {r['diagnosis_ms']:.0f} ms, "
+                    f"first record {r['injection_to_first_record_s']:.0f} s, "
+                    f"decision {r['injection_to_audit_s']:.0f} s, "
                     f"end-to-end {r['end_to_end_ms']:.0f} ms, cpu {r['cpu_percent']:.0f}%, "
                     f"rss {r['rss_mb']:.0f} MB, {r['decision']}",
                     flush=True,
@@ -300,6 +304,7 @@ def main() -> int:
         "ingestion_fps": 1,
         "fault_to_alert_s": 1,
         "diagnosis_ms": 0,
+        "injection_to_first_record_s": 1,
         "injection_to_audit_s": 1,
         "end_to_end_ms": 0,
         "cpu_percent": 1,
@@ -314,7 +319,9 @@ def main() -> int:
         "metrics": {k: summary([r[k] for r in runs], d) for k, d in keys.items()},
         "decisions": sorted({r["decision"] for r in runs}),
         "notes": [
-            "Latencies in simulated seconds follow the 5 s tick and the 15 s diagnosis dwell (T45, T66); "
+            "Latencies in simulated seconds follow the 5 s tick and the 15 s diagnosis dwell (T45, T66). "
+            "A provisional record (T95) can be written before the dwell ends; the decision that "
+            "may be acted on is written after it; "
             "wall times show compute cost with the clock stepped as fast as the machine allows.",
             "Fault-to-alert of 0 s means the alert exists after the first faulty tick, which matches "
             "the offline GRU evaluation (median 0.0 s, p95 5.0 s over 180 scenarios); the "

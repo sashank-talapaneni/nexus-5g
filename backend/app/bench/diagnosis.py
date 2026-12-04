@@ -31,6 +31,7 @@ from ..diagnosis.providers import METRIC_LABEL, OfflineProvider
 from ..diagnosis.safety import SafetyGate
 from ..schemas.enums import ActionName, FaultType
 from ..sim.engine import Simulator
+from ..sim.hard import HardProfile, HardSimulator
 from ..topology.graph import DependencyGraph
 
 INTERVAL_S = 5.0
@@ -78,6 +79,16 @@ def make_cases(node_ids: list[str]) -> list[BenchCase]:
     return cases
 
 
+def hard_profile(seed: int) -> HardProfile:
+    """The measurement degradation of the hard variant of an incident (Stage 8), from its seed."""
+    rng = random.Random(f"hard-diag|{seed}")
+    return HardProfile(
+        noise=rng.choice((2.0, 3.0)),
+        drift=round(rng.uniform(0.05, 0.20), 3),
+        burst_rate=round(rng.uniform(0.01, 0.04), 3),
+    )
+
+
 def _build(topology, scoring):
     graph = DependencyGraph(topology)
     catalogue = ActionCatalogue(load_effects(), graph)
@@ -93,9 +104,15 @@ def run_case(
     *,
     provider=None,
     diagnose_after_s: float = 15.0,
+    provisional_after_s: float | None = 0.0,
+    hard: HardProfile | None = None,
 ) -> dict:
     graph, catalogue, offline = _build(topology, scoring)
-    sim = Simulator(topology, seed=case.seed, interval_s=INTERVAL_S)
+    sim = (
+        Simulator(topology, seed=case.seed, interval_s=INTERVAL_S)
+        if hard is None
+        else HardSimulator(topology, profile=hard, seed=case.seed, interval_s=INTERVAL_S)
+    )
     engine = DetectionEngine(graph, scoring, interval_s=INTERVAL_S)
     orch = IncidentOrchestrator(
         engine=engine,
@@ -105,6 +122,7 @@ def run_case(
         catalogue=catalogue,
         gate=SafetyGate(load_safety(), catalogue),
         diagnose_after_s=diagnose_after_s,
+        provisional_after_s=provisional_after_s,
     )
     for _ in range(WARM_TICKS):
         engine.process_tick(sim.step())
@@ -117,11 +135,15 @@ def run_case(
         downstream_gain=case.gain,
         scenario_id=f"SCN-diagbench-{case.seed}",
     )
-    outcome = None
+    outcome = early = None
+    early_at = None
     for _ in range(60):
         engine.process_tick(sim.step())
         now = sim.clock.now()
         for inc in engine.incidents.live():
+            if early is None and orch.provisional_due(inc, now):
+                early = orch.run_provisional(inc)
+                early_at = now if early else None
             if orch.due(inc, now):
                 outcome = orch.run(inc)
                 decided_at = now
@@ -165,6 +187,18 @@ def run_case(
         "schema_valid": d.validation_passed,
         "provider_label": d.provider_label,
         "injection_to_audit_s": (decided_at - injected_at).total_seconds(),
+        # the first record of any kind: the provisional one when there is one, else the decision
+        "injection_to_first_record_s": ((early_at or decided_at) - injected_at).total_seconds(),
+        "provisional": None
+        if early is None
+        else {
+            "fault": early.diagnosis.fault_type.value if early.diagnosis.fault_type else None,
+            "node": early.diagnosis.affected_node,
+            "correct": early.diagnosis.fault_type == case.fault
+            and early.diagnosis.affected_node == case.node,
+            "amended": early.diagnosis.fault_type != d.fault_type
+            or early.diagnosis.affected_node != d.affected_node,
+        },
         "cause": cause,
         "evidence": evidence,
         "action": action,
@@ -192,7 +226,14 @@ def summarise(rows: list[dict]) -> dict:
         b["cause"] += int(r["cause"])
         b["passed"] += int(r["passed"])
     times = sorted(r["injection_to_audit_s"] for r in rows if r.get("diagnosed"))
-    p95 = times[min(len(times) - 1, int(0.95 * len(times)))] if times else None
+    first = sorted(r["injection_to_first_record_s"] for r in rows if r.get("diagnosed"))
+
+    def p95_of(values: list[float]) -> float | None:
+        return values[min(len(values) - 1, int(0.95 * len(values)))] if values else None
+
+    p95 = p95_of(times)
+    early = [r for r in rows if r.get("provisional")]
+    congestion = [r for r in early if r["fault"] == FaultType.CONGESTION.value]
     return {
         "n": n,
         "diagnosed": sum(int(r["diagnosed"]) for r in rows),
@@ -203,6 +244,15 @@ def summarise(rows: list[dict]) -> dict:
         "by_fault": by_fault,
         "injection_to_audit_median_s": times[len(times) // 2] if times else None,
         "injection_to_audit_p95_s": p95,
+        "injection_to_first_record_median_s": first[len(first) // 2] if first else None,
+        "injection_to_first_record_p95_s": p95_of(first),
+        "provisional": {
+            "n": len(early),
+            "correct": sum(int(r["provisional"]["correct"]) for r in early),
+            "amended": sum(int(r["provisional"]["amended"]) for r in early),
+            "congestion_n": len(congestion),
+            "congestion_correct": sum(int(r["provisional"]["correct"]) for r in congestion),
+        },
     }
 
 
@@ -212,13 +262,24 @@ def run(
     kb: KnowledgeBase | None = None,
     cases: list[BenchCase] | None = None,
     diagnose_after_s: float = 15.0,
+    provisional_after_s: float | None = 0.0,
+    hard: bool = False,
 ) -> dict:
     topology = load_topology()
     scoring = load_scoring()
     kb = kb or KnowledgeBase()
     cases = cases or make_cases([n.id for n in topology.nodes])
     rows = [
-        run_case(c, topology, scoring, kb, provider=provider, diagnose_after_s=diagnose_after_s)
+        run_case(
+            c,
+            topology,
+            scoring,
+            kb,
+            provider=provider,
+            diagnose_after_s=diagnose_after_s,
+            provisional_after_s=provisional_after_s,
+            hard=hard_profile(c.seed) if hard else None,
+        )
         for c in cases
     ]
     out = summarise(rows)

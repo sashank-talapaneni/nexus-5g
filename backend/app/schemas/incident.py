@@ -31,3 +31,4 @@ class Incident(ApiModel):
     safety_result: SafetyResult | None = None
     simulation: ActionSimulation | None = None
     audit: list[AuditEvent] = Field(default_factory=list)
+    provisional_decision_id: str | None = None  # set until (and after) the re-check, T95

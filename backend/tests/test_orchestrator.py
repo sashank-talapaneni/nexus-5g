@@ -21,6 +21,12 @@ def inject(client, kind, node, severity=0.8):
 
 
 def decisions(client, **params):
+    """Decisions that were acted on; the early provisional records (T95) are tested separately."""
+    rows = client.get("/api/audit/decisions", params=params).json()["decisions"]
+    return [r for r in rows if r["stage"] != "provisional"]
+
+
+def everything(client, **params):
     return client.get("/api/audit/decisions", params=params).json()["decisions"]
 
 
@@ -56,7 +62,10 @@ def test_golden_path_upf_congestion_ends_in_a_stored_audit_record(client: TestCl
     rows = decisions(client, incident="INC-001")
     assert len(rows) == 1
     rec = rows[0]
-    assert rec["id"] == "AUD-0001" and rec["incident_id"] == "INC-001"
+    assert rec["incident_id"] == "INC-001" and rec["stage"] == "confirmed"
+    early = [r for r in everything(client, incident="INC-001") if r["stage"] == "provisional"]
+    assert [r["id"] for r in early] == ["AUD-0001"] and rec["amends"] == "AUD-0001"
+    assert rec["id"] == "AUD-0002" and early[0]["simulation"] is None
     assert rec["action"] == "scale_capacity" and rec["decision"] == "permitted"
     assert rec["reason"] and rec["timestamp"].endswith("Z") and len(rec["constraints"]) == 6
     assert rec["diagnosis"]["root_cause"] == d["root_cause"]
@@ -148,12 +157,12 @@ def test_audit_survives_a_restart_and_is_append_only(settings: Settings):
     r = c1.post("/api/incidents/INC-001/diagnose")
     assert r.status_code == 200 and r.json()["status"] == "simulated"
     after = decisions(c1)
-    assert [d["id"] for d in after] == ["AUD-0002", "AUD-0001"]
-    assert after[1] == first[0]
+    assert [d["id"] for d in after] == ["AUD-0003", "AUD-0002"]  # AUD-0001 is the provisional one
+    assert after[1] == first[0] and after[0]["stage"] == "single"
 
     c2 = TestClient(create_app(settings))  # a new server process on the same database
     again = decisions(c2)
-    assert [d["id"] for d in again] == ["AUD-0002", "AUD-0001"] and again[1] == first[0]
+    assert [d["id"] for d in again] == ["AUD-0003", "AUD-0002"] and again[1] == first[0]
     inc = c2.get("/api/incidents/INC-001").json()
     assert inc["diagnosis"]["recommended_action"] == "scale_capacity"
     assert len(inc["audit"]) >= 5
@@ -162,7 +171,7 @@ def test_audit_survives_a_restart_and_is_append_only(settings: Settings):
     inject(c2, "cpu_overload", "app_2")
     step(c2, 14)
     ids = [d["id"] for d in decisions(c2)]
-    assert ids[0] == "AUD-0003"
+    assert int(ids[0].removeprefix("AUD-")) > 3
 
 
 def test_audit_export_contains_decisions_and_events(client: TestClient):
@@ -171,7 +180,8 @@ def test_audit_export_contains_decisions_and_events(client: TestClient):
     step(client, 14)
     exp = client.get("/api/audit/export").json()
     assert exp["source_label"] == "Simulation data" and exp["exported_at"].endswith("Z")
-    assert len(exp["decisions"]) == 1 and len(exp["events"]) >= 5
+    stages = sorted(d["stage"] for d in exp["decisions"])
+    assert stages == ["confirmed", "provisional"] and len(exp["events"]) >= 5
     json.dumps(exp)  # serialisable
     assert client.get("/api/audit/export?incident=INC-009").json()["decisions"] == []
 

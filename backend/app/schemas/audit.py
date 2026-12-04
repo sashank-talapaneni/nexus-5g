@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -36,3 +36,8 @@ class AuditDecision(ApiModel):
     diagnosis: Diagnosis
     simulation: ActionSimulation | None = None  # only when permitted; always simulated
     source: str = "simulation"
+    # T95: "provisional" is an early diagnosis on which nothing was done; "confirmed" is the
+    # re-check that follows it (`amends` names the provisional record, `changes` what differs)
+    stage: Literal["single", "provisional", "confirmed"] = "single"
+    amends: str | None = None
+    changes: str | None = None

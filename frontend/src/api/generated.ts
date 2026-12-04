@@ -873,6 +873,10 @@ export interface components {
          */
         AuditDecision: {
             action: components["schemas"]["ActionName"];
+            /** Amends */
+            amends?: string | null;
+            /** Changes */
+            changes?: string | null;
             /** Constraints */
             constraints: components["schemas"]["SafetyCheck"][];
             decision: components["schemas"]["SafetyDecision"];
@@ -897,6 +901,12 @@ export interface components {
              * @default simulation
              */
             source: string;
+            /**
+             * Stage
+             * @default single
+             * @enum {string}
+             */
+            stage: "single" | "provisional" | "confirmed";
             /**
              * Timestamp
              * Format: date-time
@@ -988,6 +998,8 @@ export interface components {
             available: boolean;
             /** Calibration */
             calibration?: Record<string, never>;
+            /** Calibration Hard */
+            calibration_hard?: Record<string, never>;
             /** Detection */
             detection?: Record<string, never>;
             /** Diagnosis */
@@ -1024,6 +1036,14 @@ export interface components {
             /** Evidence */
             evidence: string;
             /**
+             * Hard Status
+             * @default not_measured
+             * @enum {string}
+             */
+            hard_status: "pass" | "fail" | "not_measured";
+            /** Hard Value */
+            hard_value?: string | null;
+            /**
              * Lab Status
              * @default not_measured
              * @enum {string}
@@ -1043,6 +1063,8 @@ export interface components {
              * @enum {string}
              */
             status: "pass" | "fail" | "not_measured";
+            /** Status Label */
+            status_label?: string | null;
             /** Target */
             target: string;
             /** Value */
@@ -1689,6 +1711,11 @@ export interface components {
             peak_score: number | null;
             /** @default null */
             prediction: components["schemas"]["Prediction"] | null;
+            /**
+             * Provisional Decision Id
+             * @default null
+             */
+            provisional_decision_id: string | null;
             /** @default null */
             risk: components["schemas"]["RiskClass"] | null;
             /** @default null */

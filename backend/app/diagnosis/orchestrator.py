@@ -19,7 +19,7 @@ from .actions import ActionCatalogue
 from .context import DiagnosisContext, build_context
 from .graphrag import GraphRetriever
 from .kb import KnowledgeBase
-from .providers import DiagnosisProvider, OfflineProvider, resolve_diagnosis
+from .providers import DiagnosisProvider, OfflineProvider, provisional_ready, resolve_diagnosis
 from .safety import SafetyGate
 from .simulator import simulate_action
 
@@ -59,7 +59,10 @@ class IncidentOrchestrator:
         start_event: int = 1,
         causal: CausalGraphResponse | None = None,
         retriever: GraphRetriever | None = None,
+        provisional_after_s: float | None = None,
     ) -> None:
+        self.provisional_after_s = provisional_after_s
+        self._provisional: dict[str, Diagnosis] = {}
         self.engine = engine
         self.causal = causal
         self.retriever = retriever
@@ -80,6 +83,148 @@ class IncidentOrchestrator:
         if inc.localisation is None or not inc.localisation.ranked:
             return False
         return (now - inc.opened_at).total_seconds() >= self.diagnose_after_s
+
+    def provisional_due(self, inc: Incident, now: datetime) -> bool:
+        """Between the earliest point and the re-check, until one provisional record exists."""
+        if self.provisional_after_s is None or self.provisional_after_s < 0:
+            return False
+        if inc.diagnosis is not None or inc.status != IncidentStatus.OPEN:
+            return False
+        if inc.provisional_decision_id or not (inc.localisation and inc.localisation.ranked):
+            return False
+        age = (now - inc.opened_at).total_seconds()
+        return self.provisional_after_s <= age < self.diagnose_after_s
+
+    def run_provisional(self, inc: Incident) -> Outcome | None:
+        """Record an early offline diagnosis, if the signature is clear. Nothing is acted on.
+
+        The incident stays open and undiagnosed; `complete` re-checks it later and appends a second
+        record. The gate is evaluated and stored, but no action is simulated.
+        """
+        prepared = self.prepare(inc)
+        if not provisional_ready(prepared.ctx):
+            return None
+        diagnosis = resolve_diagnosis(prepared.ctx, self.offline, self.offline)
+        safety = self.gate.evaluate(
+            diagnosis,
+            node_id=diagnosis.affected_node,
+            interval_width=prepared.interval_widths.get(diagnosis.affected_node),
+        )
+        wait_s = self.diagnose_after_s
+        reason = (
+            f"Provisional: no action until the re-check {wait_s:g} s after the incident opened. "
+            f"Gate on this early evidence: {safety.summary}"
+        )
+        first = not inc.audit
+        now = utcnow()
+        decision = self._decision(
+            prepared, inc, diagnosis, safety, None, reason, now, "provisional"
+        )
+        events: list[AuditEvent] = []
+        add = self._adder(inc, events, now)
+        if first:
+            self._opening_events(inc, add)
+        add(
+            AuditEventType.DIAGNOSIS_CREATED,
+            "offline_rules",
+            f"Provisional diagnosis: {diagnosis.root_cause}",
+            stage="provisional",
+            decision_id=decision.id,
+            confidence=diagnosis.confidence,
+            confidence_label=diagnosis.confidence_label,
+        )
+        add(
+            AuditEventType.SAFETY_EVALUATED,
+            "system",
+            reason,
+            stage="provisional",
+            action=safety.action.value,
+            action_taken=False,
+            failed_checks=safety.failed_checks,
+        )
+        inc.audit.extend(events)
+        inc.provisional_decision_id = decision.id
+        self._provisional[inc.id] = diagnosis
+        return Outcome(inc, diagnosis, safety, None, decision, events)
+
+    def _decision(
+        self, prepared, inc, diagnosis, safety, simulation, reason, now, stage, **extra
+    ) -> AuditDecision:
+        decision = AuditDecision(
+            id=f"AUD-{self.next_decision:04d}",
+            timestamp=now,
+            incident_id=inc.id,
+            fault_type=diagnosis.fault_type,
+            node_id=diagnosis.affected_node,
+            mechanism=prepared.ctx.mechanism,
+            diagnosis_label=diagnosis.provider_label,
+            action=diagnosis.recommended_action,
+            decision=safety.decision,
+            reason=reason,
+            failed_checks=safety.failed_checks,
+            constraints=safety.checks,
+            diagnosis=diagnosis,
+            simulation=simulation,
+            source=inc.source.value,
+            stage=stage,
+            **extra,
+        )
+        self.next_decision += 1
+        return decision
+
+    def _adder(self, inc: Incident, events: list[AuditEvent], now: datetime):
+        def add(kind: AuditEventType, actor: str, summary: str, **details) -> None:
+            events.append(
+                AuditEvent(
+                    id=f"EVT-{self.next_event:06d}",
+                    timestamp=now,
+                    incident_id=inc.id,
+                    event_type=kind,
+                    actor=actor,
+                    summary=summary,
+                    details=details,
+                )
+            )
+            self.next_event += 1
+
+        return add
+
+    @staticmethod
+    def _opening_events(inc: Incident, add) -> None:
+        for a in inc.alerts:
+            add(
+                AuditEventType.ALERT_RAISED,
+                "system",
+                a.message,
+                alert_id=a.id,
+                node_id=a.node_id,
+                data_timestamp=a.timestamp.isoformat(),
+            )
+        add(
+            AuditEventType.INCIDENT_OPENED,
+            "system",
+            f"{inc.id} opened at {inc.node_id}",
+            data_timestamp=inc.opened_at.isoformat(),
+        )
+
+    @staticmethod
+    def _changes(before: Diagnosis | None, after: Diagnosis) -> str:
+        if before is None:
+            return "provisional diagnosis not held in memory; not compared"
+        parts = [
+            f"{label} {old} -> {new}"
+            for label, old, new in (
+                (
+                    "fault",
+                    getattr(before.fault_type, "value", None),
+                    getattr(after.fault_type, "value", None),
+                ),
+                ("node", before.affected_node, after.affected_node),
+                ("action", before.recommended_action.value, after.recommended_action.value),
+            )
+            if old != new
+        ]
+        return "; ".join(parts) or "unchanged"
 
     # ---- the pipeline -----------------------------------------------------------------------
     def run(self, inc: Incident) -> Outcome:
@@ -108,6 +253,7 @@ class IncidentOrchestrator:
         if inc.status in TERMINAL:
             raise ValueError(f"{inc.id} is {inc.status.value}; it can no longer be diagnosed")
         first = not inc.audit
+        recheck_done = inc.diagnosis is not None  # a later operator re-run is its own record
         ctx = prepared.ctx
         width = prepared.interval_widths.get(diagnosis.affected_node)
         safety = self.gate.evaluate(
@@ -135,62 +281,35 @@ class IncidentOrchestrator:
             if permitted
             else safety.summary
         )
-        decision = AuditDecision(
-            id=f"AUD-{self.next_decision:04d}",
-            timestamp=now,
-            incident_id=inc.id,
-            fault_type=diagnosis.fault_type,
-            node_id=diagnosis.affected_node,
-            mechanism=ctx.mechanism,
-            diagnosis_label=diagnosis.provider_label,
-            action=diagnosis.recommended_action,
-            decision=safety.decision,
-            reason=reason,
-            failed_checks=safety.failed_checks,
-            constraints=safety.checks,
-            diagnosis=diagnosis,
-            simulation=simulation,
-            source=inc.source.value,
+        amends = None if recheck_done else inc.provisional_decision_id
+        changes = self._changes(self._provisional.pop(inc.id, None), diagnosis) if amends else None
+        stage = "confirmed" if amends else "single"
+        decision = self._decision(
+            prepared,
+            inc,
+            diagnosis,
+            safety,
+            simulation,
+            reason,
+            now,
+            stage,
+            amends=amends,
+            changes=changes,
         )
-        self.next_decision += 1
 
         events: list[AuditEvent] = []
-
-        def add(kind: AuditEventType, actor: str, summary: str, **details) -> None:
-            events.append(
-                AuditEvent(
-                    id=f"EVT-{self.next_event:06d}",
-                    timestamp=now,
-                    incident_id=inc.id,
-                    event_type=kind,
-                    actor=actor,
-                    summary=summary,
-                    details=details,
-                )
-            )
-            self.next_event += 1
-
+        add = self._adder(inc, events, now)
         if first:
-            for a in inc.alerts:
-                add(
-                    AuditEventType.ALERT_RAISED,
-                    "system",
-                    a.message,
-                    alert_id=a.id,
-                    node_id=a.node_id,
-                    data_timestamp=a.timestamp.isoformat(),
-                )
-            add(
-                AuditEventType.INCIDENT_OPENED,
-                "system",
-                f"{inc.id} opened at {inc.node_id}",
-                data_timestamp=inc.opened_at.isoformat(),
-            )
+            self._opening_events(inc, add)
         actor = "llm" if diagnosis.provider.value == "llm" else "offline_rules"
         add(
             AuditEventType.DIAGNOSIS_CREATED,
             actor,
-            diagnosis.root_cause,
+            diagnosis.root_cause
+            if not amends
+            else f"Re-check of {amends} ({changes}): {diagnosis.root_cause}",
+            stage=stage,
+            decision_id=decision.id,
             confidence=diagnosis.confidence,
             confidence_label=diagnosis.confidence_label,
             validation_passed=diagnosis.validation_passed,

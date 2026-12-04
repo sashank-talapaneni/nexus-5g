@@ -114,7 +114,8 @@ def test_lab_cells_use_the_same_pass_marks_and_report_misses():
     cells = lab_cells(LAB)
     assert cells["F1, temporal GRU"] == ("0.700", False)
     assert cells["GRU vs best baseline"] == ("-0.050", False)
-    assert cells["Top-1 source node"] == ("0.90 / 0.40", True)
+    assert cells["Localisation beats"][1] is True
+    assert cells["Localisation Top-1 / Top-3"][0].startswith("0.90 / ")
     assert cells["Correct cause"] == ("6/10", False)
     assert cells["Empirical coverage"] == ("95.0%", False)
     assert cells["Injection to audit"] == ("30 s", False)

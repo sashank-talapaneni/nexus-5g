@@ -219,7 +219,8 @@ def test_a_slow_model_never_blocks_detection(tmp_path):
         rt.wait_for_diagnoses(30)
         inc = c.get("/api/incidents/INC-001").json()
         assert inc["diagnosis"]["provider"] == "llm" and inc["safety_result"]
-        assert len(c.get("/api/audit/decisions").json()["decisions"]) == 1
+        rows = c.get("/api/audit/decisions").json()["decisions"]
+        assert sorted(r["stage"] for r in rows) == ["confirmed", "provisional"]
 
 
 def test_the_safety_gate_still_decides_over_a_confident_model(tmp_path):

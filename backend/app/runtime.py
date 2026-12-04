@@ -155,6 +155,7 @@ class Runtime:
             catalogue=self.catalogue,
             gate=SafetyGate(load_safety(settings.config_dir), self.catalogue),
             diagnose_after_s=settings.diagnose_after_s,
+            provisional_after_s=settings.provisional_after_s,
             start_decision=decision_n + 1,
             start_event=event_n + 1,
             causal=self.intelligence.causal,
@@ -296,6 +297,13 @@ class Runtime:
         """Diagnose, gate, simulate and audit every incident whose localisation has settled."""
         outcomes = []
         for inc in self.engine.incidents.live():
+            if self.orchestrator.provisional_due(inc, result.timestamp):
+                early = self.orchestrator.run_provisional(inc)  # offline rules: milliseconds
+                if early is not None:
+                    with self.session_factory() as s:
+                        storage.save_audit(s, inc, early.decision, early.events)
+                    self._note_lab_audit(inc.id)
+                    result.incident_events.append(IncidentEvent("updated", inc))
             if self.orchestrator.due(inc, result.timestamp):
                 if self.orchestrator.provider.kind == DiagnosisProvider.LLM:
                     self._diagnose_later(inc)

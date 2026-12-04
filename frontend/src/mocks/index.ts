@@ -29,6 +29,7 @@ export const incident001: Incident = {
   risk: "low",
   localisation: null,
   peak_score: null,
+  provisional_decision_id: null,
   source: "simulation",
   alerts: alerts001,
   prediction: {

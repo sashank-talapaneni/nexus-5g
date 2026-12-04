@@ -485,6 +485,7 @@ export const performanceOf = (available = true) =>
             ingestion_fps: stat(278.8, 322.8),
             fault_to_alert_s: stat(0, 0),
             diagnosis_ms: stat(10, 19),
+            injection_to_first_record_s: stat(5, 10),
             injection_to_audit_s: stat(15, 15),
             end_to_end_ms: stat(220, 390),
             cpu_percent: stat(122, 143),
