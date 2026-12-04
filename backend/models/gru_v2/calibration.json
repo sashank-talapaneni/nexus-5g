@@ -5,8 +5,11 @@
   "target_coverage": 0.9,
   "fitted_at": "2026-12-04T16:50:54.261584Z",
   "method": "split conformal on |label - score|",
-  "measured_coverage": null,
-  "test_windows": null,
-  "coverage_by_class": {},
-  "mean_width": null
+  "measured_coverage": 0.9510976605658836,
+  "test_windows": 145719,
+  "coverage_by_class": {
+    "fault": 0.9747416762342136,
+    "clean": 0.9446149541372647
+  },
+  "mean_width": 0.0013703386764659258
 }
