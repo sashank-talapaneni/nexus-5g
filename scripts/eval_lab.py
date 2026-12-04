@@ -153,6 +153,7 @@ def diagnose(sessions, scorer, topo, cfg, graph) -> dict:
             catalogue=catalogue,
             gate=SafetyGate(load_safety(), catalogue),
             diagnose_after_s=15.0,
+            provisional_after_s=0.0,
         )
         row = {
             "session": s.id,
@@ -164,6 +165,16 @@ def diagnose(sessions, scorer, topo, cfg, graph) -> dict:
             engine.process_tick(frames)
             if t < s.start:
                 continue
+            for inc in engine.incidents.live():
+                if "provisional" not in row and orch.provisional_due(inc, frames[0].timestamp):
+                    early = orch.run_provisional(inc)
+                    if early is not None:
+                        e = early.diagnosis
+                        row["provisional"] = {
+                            "correct": getattr(e.fault_type, "value", None) == row["fault"]
+                            and e.affected_node == row["node"],
+                            "after_s": (t - s.start) * INTERVAL_S,
+                        }
             due = [i for i in engine.incidents.live() if orch.due(i, frames[0].timestamp)]
             if not due:
                 continue
@@ -189,6 +200,12 @@ def diagnose(sessions, scorer, topo, cfg, graph) -> dict:
         rows.append(row)
     n = len(rows)
     times = sorted(r["injection_to_audit_s"] for r in rows if r["diagnosed"])
+    first = sorted(
+        r.get("provisional", {}).get("after_s", r.get("injection_to_audit_s"))
+        for r in rows
+        if r["diagnosed"]
+    )
+    early = [r["provisional"] for r in rows if "provisional" in r]
     return {
         "n": n,
         "diagnosed": sum(r["diagnosed"] for r in rows),
@@ -200,6 +217,10 @@ def diagnose(sessions, scorer, topo, cfg, graph) -> dict:
         "injection_to_audit_p95_s": times[min(len(times) - 1, int(0.95 * len(times)))]
         if times
         else None,
+        "injection_to_first_record_p95_s": first[min(len(first) - 1, int(0.95 * len(first)))]
+        if first
+        else None,
+        "provisional": {"n": len(early), "correct": sum(e["correct"] for e in early)},
         "cases": rows,
     }
 
@@ -222,7 +243,7 @@ def markdown(res: dict) -> str:
         return f"| {label} | " + " | ".join(fn(m[k]) for k in cols) + " |"
 
     lines = [
-        f"### Lab evaluation (Stage 9), {datetime.now(UTC):%Y-%m-%d %H:%M} UTC",
+        f"### Lab evaluation (Stages 9 and 8), {datetime.now(UTC):%Y-%m-%d %H:%M} UTC",
         "",
         f"Held-out lab test split: {res['test_sessions']} real sessions ({res['test_faults']} "
         f"faults, {res['test_sessions'] - res['test_faults']} healthy). Tick level through the "
@@ -262,7 +283,15 @@ def markdown(res: dict) -> str:
             lambda v: f"{v['diagnosis']['fault_type_correct']} / {v['diagnosis']['node_correct']}",
         ),
         row(
-            "Injection to audit p95 (s)",
+            "First (provisional) record p95 (s)",
+            lambda v: num(v["diagnosis"]["injection_to_first_record_p95_s"], 0),
+        ),
+        row(
+            "Provisional diagnoses correct",
+            lambda v: f"{v['diagnosis']['provisional']['correct']}/{v['diagnosis']['provisional']['n']}",
+        ),
+        row(
+            "Confirmed decision p95 (s)",
             lambda v: num(v["diagnosis"]["injection_to_audit_p95_s"], 0),
         ),
         "",

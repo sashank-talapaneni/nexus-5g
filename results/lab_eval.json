@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T13:36:52+00:00",
+  "generated_at": "2026-12-04T17:11:16+00:00",
   "sessions_recorded": 45,
   "splits": {
     "train": 16,
@@ -14,7 +14,7 @@
   "live_method": "lab_gru",
   "training": {
     "epochs_max": 40,
-    "best_epoch": 33,
+    "best_epoch": 6,
     "batch": 128,
     "lr": 0.0003,
     "pos_weight": 14.242774566473988,
@@ -35,221 +35,221 @@
         "positive": 114
       }
     },
-    "val_f1_simulation_model": 0.7719298245614035,
-    "val_f1_lab_model": 0.8270676691729323,
+    "val_f1_simulation_model": 0.8524590163934426,
+    "val_f1_lab_model": 0.8244274809160306,
     "val_alerts_simulation_model": {
-      "f1": 0.8,
-      "fpr": 0.037037037037037035
+      "f1": 0.905982905982906,
+      "fpr": 0.05555555555555555
     },
     "val_alerts_lab_model": {
-      "f1": 0.9411764705882353,
-      "fpr": 0.037037037037037035
+      "f1": 0.9243697478991597,
+      "fpr": 0.05555555555555555
     },
     "bias_correction": 2.6562497301556314,
     "history": [
       {
         "epoch": 0,
-        "val_loss": 1.0344207286834717
+        "val_loss": 0.31598716974258423
       },
       {
         "epoch": 1,
-        "train_loss": 0.6885732307713683,
-        "val_loss": 0.3338596224784851
+        "train_loss": 0.20861738166960073,
+        "val_loss": 0.2537240982055664
       },
       {
         "epoch": 2,
-        "train_loss": 0.40773021249234065,
-        "val_loss": 0.23736166954040527
+        "train_loss": 0.17052916890440406,
+        "val_loss": 0.2570071220397949
       },
       {
         "epoch": 3,
-        "train_loss": 0.29043021723684553,
-        "val_loss": 0.23005245625972748
+        "train_loss": 0.10347620138469737,
+        "val_loss": 0.2589588761329651
       },
       {
         "epoch": 4,
-        "train_loss": 0.28617572201261204,
-        "val_loss": 0.2211296111345291
+        "train_loss": 0.10595416909689066,
+        "val_loss": 0.2580489218235016
       },
       {
         "epoch": 5,
-        "train_loss": 0.2460861595197071,
-        "val_loss": 0.22268258035182953
+        "train_loss": 0.08959555033358449,
+        "val_loss": 0.2587321102619171
       },
       {
         "epoch": 6,
-        "train_loss": 0.22146595210390738,
-        "val_loss": 0.21291983127593994
+        "train_loss": 0.06371332580067576,
+        "val_loss": 0.23418524861335754
       },
       {
         "epoch": 7,
-        "train_loss": 0.2503588952189103,
-        "val_loss": 0.21693067252635956
+        "train_loss": 0.08649551357641663,
+        "val_loss": 0.24460728466510773
       },
       {
         "epoch": 8,
-        "train_loss": 0.21619963166182088,
-        "val_loss": 0.22193089127540588
+        "train_loss": 0.04919699505734362,
+        "val_loss": 0.23534947633743286
       },
       {
         "epoch": 9,
-        "train_loss": 0.17676139153451134,
-        "val_loss": 0.2299552857875824
+        "train_loss": 0.05911904196227538,
+        "val_loss": 0.24920304119586945
       },
       {
         "epoch": 10,
-        "train_loss": 0.2609656674304965,
-        "val_loss": 0.19976691901683807
+        "train_loss": 0.057307556850760104,
+        "val_loss": 0.2523779273033142
       },
       {
         "epoch": 11,
-        "train_loss": 0.1772278871332148,
-        "val_loss": 0.2058652937412262
+        "train_loss": 0.0477860429028249,
+        "val_loss": 0.2382977306842804
       },
       {
         "epoch": 12,
-        "train_loss": 0.18354461415839277,
-        "val_loss": 0.19155313074588776
+        "train_loss": 0.03451132942287758,
+        "val_loss": 0.26047518849372864
       },
       {
         "epoch": 13,
-        "train_loss": 0.14869802015994957,
-        "val_loss": 0.19717702269554138
+        "train_loss": 0.034375199668779034,
+        "val_loss": 0.2614534795284271
       },
       {
         "epoch": 14,
-        "train_loss": 0.14053993373152163,
-        "val_loss": 0.19552403688430786
+        "train_loss": 0.03427743093319612,
+        "val_loss": 0.2561919391155243
       },
       {
         "epoch": 15,
-        "train_loss": 0.18532009995717288,
-        "val_loss": 0.1919870525598526
+        "train_loss": 0.02213292012265207,
+        "val_loss": 0.2601111829280853
       },
       {
         "epoch": 16,
-        "train_loss": 0.10339713124943291,
-        "val_loss": 0.19210894405841827
+        "train_loss": 0.03135354752829994,
+        "val_loss": 0.2652517259120941
       },
       {
         "epoch": 17,
-        "train_loss": 0.08349146421752929,
-        "val_loss": 0.19653668999671936
+        "train_loss": 0.013693441707771295,
+        "val_loss": 0.25910723209381104
       },
       {
         "epoch": 18,
-        "train_loss": 0.08793688273346238,
-        "val_loss": 0.19818326830863953
+        "train_loss": 0.020909432529806978,
+        "val_loss": 0.26367050409317017
       },
       {
         "epoch": 19,
-        "train_loss": 0.09110430881729266,
-        "val_loss": 0.19515690207481384
+        "train_loss": 0.06267694097293408,
+        "val_loss": 0.27115926146507263
       },
       {
         "epoch": 20,
-        "train_loss": 0.07377092117019164,
-        "val_loss": 0.1885165125131607
+        "train_loss": 0.02401335972333366,
+        "val_loss": 0.25059691071510315
       },
       {
         "epoch": 21,
-        "train_loss": 0.11233295609100531,
-        "val_loss": 0.18563774228096008
+        "train_loss": 0.061790224997422795,
+        "val_loss": 0.25233250856399536
       },
       {
         "epoch": 22,
-        "train_loss": 0.044064039290290374,
-        "val_loss": 0.1858215034008026
+        "train_loss": 0.03391013571771429,
+        "val_loss": 0.27298593521118164
       },
       {
         "epoch": 23,
-        "train_loss": 0.052470928462325345,
-        "val_loss": 0.1813485473394394
+        "train_loss": 0.0030586926953829643,
+        "val_loss": 0.25963056087493896
       },
       {
         "epoch": 24,
-        "train_loss": 0.0538579998737442,
-        "val_loss": 0.1860845386981964
+        "train_loss": 0.016804582501709433,
+        "val_loss": 0.2808704376220703
       },
       {
         "epoch": 25,
-        "train_loss": 0.07783952914037101,
-        "val_loss": 0.1811775118112564
+        "train_loss": 0.01322609207082655,
+        "val_loss": 0.282543808221817
       },
       {
         "epoch": 26,
-        "train_loss": 0.04923541044726668,
-        "val_loss": 0.18233586847782135
+        "train_loss": 0.00876925898250369,
+        "val_loss": 0.28605127334594727
       },
       {
         "epoch": 27,
-        "train_loss": 0.047362776291102825,
-        "val_loss": 0.1750851720571518
+        "train_loss": 0.012744058720334815,
+        "val_loss": 0.2760549783706665
       },
       {
         "epoch": 28,
-        "train_loss": 0.05048257414344098,
-        "val_loss": 0.17911283671855927
+        "train_loss": 0.0038940477493030305,
+        "val_loss": 0.2794427275657654
       },
       {
         "epoch": 29,
-        "train_loss": 0.029619803312412932,
-        "val_loss": 0.17706367373466492
+        "train_loss": 0.058447774998062,
+        "val_loss": 0.2846773564815521
       },
       {
         "epoch": 30,
-        "train_loss": 0.037816119575601076,
-        "val_loss": 0.17608274519443512
+        "train_loss": 0.02955700874317775,
+        "val_loss": 0.2625269293785095
       },
       {
         "epoch": 31,
-        "train_loss": 0.026723850440082256,
-        "val_loss": 0.1764487475156784
+        "train_loss": 0.0018480040665322496,
+        "val_loss": 0.27948197722435
       },
       {
         "epoch": 32,
-        "train_loss": 0.05671797598124816,
-        "val_loss": 0.18541587889194489
+        "train_loss": 0.0021929571031548464,
+        "val_loss": 0.287758469581604
       },
       {
         "epoch": 33,
-        "train_loss": 0.0397091955398582,
-        "val_loss": 0.17299766838550568
+        "train_loss": 0.004298734605298838,
+        "val_loss": 0.2753845155239105
       },
       {
         "epoch": 34,
-        "train_loss": 0.021324556750189943,
-        "val_loss": 0.18081481754779816
+        "train_loss": 0.011790018781424206,
+        "val_loss": 0.29468512535095215
       },
       {
         "epoch": 35,
-        "train_loss": 0.033379437967566795,
-        "val_loss": 0.17324109375476837
+        "train_loss": 0.006738723030517234,
+        "val_loss": 0.30783775448799133
       },
       {
         "epoch": 36,
-        "train_loss": 0.07687388156647704,
-        "val_loss": 0.17573267221450806
+        "train_loss": 0.054434511188445396,
+        "val_loss": 0.28717678785324097
       },
       {
         "epoch": 37,
-        "train_loss": 0.030544189680092232,
-        "val_loss": 0.18267013132572174
+        "train_loss": 0.004925127498932931,
+        "val_loss": 0.280457466840744
       },
       {
         "epoch": 38,
-        "train_loss": 0.020575118309661574,
-        "val_loss": 0.1737060248851776
+        "train_loss": 0.015544561582760519,
+        "val_loss": 0.2764573097229004
       },
       {
         "epoch": 39,
-        "train_loss": 0.029170778546458307,
-        "val_loss": 0.18261784315109253
+        "train_loss": 0.016176879225569117,
+        "val_loss": 0.28656381368637085
       },
       {
         "epoch": 40,
-        "train_loss": 0.015807034768858412,
-        "val_loss": 0.1793295294046402
+        "train_loss": 0.0014180124314345558,
+        "val_loss": 0.28319185972213745
       }
     ]
   },
@@ -284,6 +284,11 @@
         "action_valid": 8,
         "schema_valid": 10,
         "injection_to_audit_p95_s": 30.0,
+        "injection_to_first_record_p95_s": 25.0,
+        "provisional": {
+          "n": 8,
+          "correct": 6
+        },
         "cases": [
           {
             "session": "LAB-003-cpu_overload-upf_2",
@@ -304,6 +309,10 @@
             "fault": "cpu_overload",
             "node": "gnb_2",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 20.0
+            },
             "diagnosed_fault": "cpu_overload",
             "diagnosed_node": "gnb_2",
             "action": "scale_capacity",
@@ -318,6 +327,10 @@
             "fault": "congestion",
             "node": "gnb_2",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 5.0
+            },
             "diagnosed_fault": "congestion",
             "diagnosed_node": "gnb_2",
             "action": "reroute_slice",
@@ -332,6 +345,10 @@
             "fault": "packet_loss",
             "node": "gnb_3",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 5.0
+            },
             "diagnosed_fault": "packet_loss",
             "diagnosed_node": "gnb_3",
             "action": "alternate_path",
@@ -346,6 +363,10 @@
             "fault": "vnf_degradation",
             "node": "router_1",
             "diagnosed": true,
+            "provisional": {
+              "correct": false,
+              "after_s": 0.0
+            },
             "diagnosed_fault": "congestion",
             "diagnosed_node": "router_1",
             "action": "alternate_path",
@@ -360,6 +381,10 @@
             "fault": "latency_spike",
             "node": "gnb_3",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 5.0
+            },
             "diagnosed_fault": "latency_spike",
             "diagnosed_node": "gnb_3",
             "action": "low_latency_route",
@@ -374,6 +399,10 @@
             "fault": "packet_loss",
             "node": "app_3",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 10.0
+            },
             "diagnosed_fault": "packet_loss",
             "diagnosed_node": "app_3",
             "action": "reroute_slice",
@@ -388,6 +417,10 @@
             "fault": "congestion",
             "node": "upf_3",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 0.0
+            },
             "diagnosed_fault": "congestion",
             "diagnosed_node": "upf_3",
             "action": "scale_capacity",
@@ -402,6 +435,10 @@
             "fault": "vnf_degradation",
             "node": "gnb_2",
             "diagnosed": true,
+            "provisional": {
+              "correct": false,
+              "after_s": 0.0
+            },
             "diagnosed_fault": "latency_spike",
             "diagnosed_node": "gnb_2",
             "action": "low_latency_route",
@@ -430,213 +467,24 @@
     },
     "sim_gru": {
       "tick": {
-        "precision": 0.9805825242718447,
-        "recall": 0.8145161290322581,
-        "f1": 0.8898678414096918,
-        "fpr": 0.018518518518518517,
-        "roc_auc": 0.9457138590203107,
-        "tp": 101,
-        "fp": 2,
-        "fn": 23,
-        "tn": 106,
-        "scenarios_missed": 1,
+        "precision": 0.957983193277311,
+        "recall": 0.9193548387096774,
+        "f1": 0.9382716049382716,
+        "fpr": 0.046296296296296294,
+        "roc_auc": 0.9666218637992832,
+        "tp": 114,
+        "fp": 5,
+        "fn": 10,
+        "tn": 103,
+        "scenarios_missed": 0,
         "fault_to_alert_median_s": 5.0
       },
       "localisation": {
         "scenarios": 10,
-        "no_incident": 1,
-        "method_top1": 0.8,
-        "method_top3": 0.9,
-        "highest_risk_top1": 0.4
-      },
-      "diagnosis": {
-        "n": 10,
-        "diagnosed": 9,
-        "cause_correct": 6,
-        "fault_type_correct": 7,
-        "node_correct": 8,
-        "action_valid": 7,
-        "schema_valid": 9,
-        "injection_to_audit_p95_s": 35.0,
-        "cases": [
-          {
-            "session": "LAB-003-cpu_overload-upf_2",
-            "fault": "cpu_overload",
-            "node": "upf_2",
-            "diagnosed": true,
-            "diagnosed_fault": "cpu_overload",
-            "diagnosed_node": "upf_2",
-            "action": "scale_capacity",
-            "schema_valid": true,
-            "action_valid": true,
-            "decision": "permitted",
-            "injection_to_audit_s": 35.0,
-            "cause_correct": true
-          },
-          {
-            "session": "LAB-014-cpu_overload-gnb_2",
-            "fault": "cpu_overload",
-            "node": "gnb_2",
-            "diagnosed": false,
-            "cause_correct": false
-          },
-          {
-            "session": "LAB-020-congestion-gnb_2",
-            "fault": "congestion",
-            "node": "gnb_2",
-            "diagnosed": true,
-            "diagnosed_fault": "congestion",
-            "diagnosed_node": "gnb_2",
-            "action": "reroute_slice",
-            "schema_valid": true,
-            "action_valid": true,
-            "decision": "escalated",
-            "injection_to_audit_s": 15.0,
-            "cause_correct": true
-          },
-          {
-            "session": "LAB-021-packet_loss-gnb_3",
-            "fault": "packet_loss",
-            "node": "gnb_3",
-            "diagnosed": true,
-            "diagnosed_fault": "packet_loss",
-            "diagnosed_node": "gnb_3",
-            "action": "alternate_path",
-            "schema_valid": true,
-            "action_valid": true,
-            "decision": "escalated",
-            "injection_to_audit_s": 25.0,
-            "cause_correct": true
-          },
-          {
-            "session": "LAB-023-vnf_degradation-router_1",
-            "fault": "vnf_degradation",
-            "node": "router_1",
-            "diagnosed": true,
-            "diagnosed_fault": "congestion",
-            "diagnosed_node": "router_1",
-            "action": "alternate_path",
-            "schema_valid": true,
-            "action_valid": false,
-            "decision": "escalated",
-            "injection_to_audit_s": 15.0,
-            "cause_correct": false
-          },
-          {
-            "session": "LAB-025-latency_spike-gnb_3",
-            "fault": "latency_spike",
-            "node": "gnb_3",
-            "diagnosed": true,
-            "diagnosed_fault": "latency_spike",
-            "diagnosed_node": "gnb_3",
-            "action": "low_latency_route",
-            "schema_valid": true,
-            "action_valid": true,
-            "decision": "permitted",
-            "injection_to_audit_s": 20.0,
-            "cause_correct": true
-          },
-          {
-            "session": "LAB-033-packet_loss-app_3",
-            "fault": "packet_loss",
-            "node": "app_3",
-            "diagnosed": true,
-            "diagnosed_fault": "packet_loss",
-            "diagnosed_node": "app_3",
-            "action": "reroute_slice",
-            "schema_valid": true,
-            "action_valid": true,
-            "decision": "escalated",
-            "injection_to_audit_s": 25.0,
-            "cause_correct": true
-          },
-          {
-            "session": "LAB-036-congestion-upf_3",
-            "fault": "congestion",
-            "node": "upf_3",
-            "diagnosed": true,
-            "diagnosed_fault": "congestion",
-            "diagnosed_node": "upf_3",
-            "action": "scale_capacity",
-            "schema_valid": true,
-            "action_valid": true,
-            "decision": "permitted",
-            "injection_to_audit_s": 20.0,
-            "cause_correct": true
-          },
-          {
-            "session": "LAB-037-vnf_degradation-gnb_2",
-            "fault": "vnf_degradation",
-            "node": "gnb_2",
-            "diagnosed": true,
-            "diagnosed_fault": "latency_spike",
-            "diagnosed_node": "gnb_2",
-            "action": "low_latency_route",
-            "schema_valid": true,
-            "action_valid": false,
-            "decision": "permitted",
-            "injection_to_audit_s": 15.0,
-            "cause_correct": false
-          },
-          {
-            "session": "LAB-043-latency_spike-upf_1",
-            "fault": "latency_spike",
-            "node": "upf_1",
-            "diagnosed": true,
-            "diagnosed_fault": "latency_spike",
-            "diagnosed_node": "router_1",
-            "action": "low_latency_route",
-            "schema_valid": true,
-            "action_valid": true,
-            "decision": "permitted",
-            "injection_to_audit_s": 20.0,
-            "cause_correct": false
-          }
-        ]
-      },
-      "window": {
-        "windows": 2071,
-        "positive": 114,
-        "precision": 0.9074074074074074,
-        "recall": 0.8596491228070176,
-        "f1": 0.8828828828828829,
-        "fpr": 0.005109862033725089,
-        "roc_auc": 0.9852710468045432,
-        "coverage": {
-          "coverage": 0.1385803959439884,
-          "windows": 2071,
-          "mean_width": 0.0008604430774356522,
-          "by_class": {
-            "fault": 0.4473684210526316,
-            "clean": 0.1205927439959121
-          },
-          "target": 0.9,
-          "calibration_windows": 102969,
-          "q": 0.00043910741806030273
-        }
-      },
-      "model_id": "gru_v1-e51f1fb3"
-    },
-    "lab_gru": {
-      "tick": {
-        "precision": 0.9666666666666667,
-        "recall": 0.9354838709677419,
-        "f1": 0.9508196721311476,
-        "fpr": 0.037037037037037035,
-        "roc_auc": 0.9795400238948626,
-        "tp": 116,
-        "fp": 4,
-        "fn": 8,
-        "tn": 104,
-        "scenarios_missed": 0,
-        "fault_to_alert_median_s": 2.5
-      },
-      "localisation": {
-        "scenarios": 10,
         "no_incident": 0,
-        "method_top1": 0.7,
+        "method_top1": 0.8,
         "method_top3": 1.0,
-        "highest_risk_top1": 1.0
+        "highest_risk_top1": 0.9
       },
       "diagnosis": {
         "n": 10,
@@ -647,6 +495,11 @@
         "action_valid": 7,
         "schema_valid": 10,
         "injection_to_audit_p95_s": 30.0,
+        "injection_to_first_record_p95_s": 25.0,
+        "provisional": {
+          "n": 7,
+          "correct": 5
+        },
         "cases": [
           {
             "session": "LAB-003-cpu_overload-upf_2",
@@ -667,6 +520,10 @@
             "fault": "cpu_overload",
             "node": "gnb_2",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 20.0
+            },
             "diagnosed_fault": "cpu_overload",
             "diagnosed_node": "gnb_2",
             "action": "scale_capacity",
@@ -681,6 +538,10 @@
             "fault": "congestion",
             "node": "gnb_2",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 5.0
+            },
             "diagnosed_fault": "congestion",
             "diagnosed_node": "gnb_2",
             "action": "reroute_slice",
@@ -701,7 +562,7 @@
             "schema_valid": true,
             "action_valid": false,
             "decision": "escalated",
-            "injection_to_audit_s": 10.0,
+            "injection_to_audit_s": 0.0,
             "cause_correct": false
           },
           {
@@ -709,6 +570,10 @@
             "fault": "vnf_degradation",
             "node": "router_1",
             "diagnosed": true,
+            "provisional": {
+              "correct": false,
+              "after_s": 0.0
+            },
             "diagnosed_fault": "congestion",
             "diagnosed_node": "router_1",
             "action": "alternate_path",
@@ -723,13 +588,17 @@
             "fault": "latency_spike",
             "node": "gnb_3",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 5.0
+            },
             "diagnosed_fault": "latency_spike",
             "diagnosed_node": "gnb_3",
             "action": "low_latency_route",
             "schema_valid": true,
             "action_valid": true,
             "decision": "permitted",
-            "injection_to_audit_s": 15.0,
+            "injection_to_audit_s": 20.0,
             "cause_correct": true
           },
           {
@@ -737,13 +606,17 @@
             "fault": "packet_loss",
             "node": "app_3",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 10.0
+            },
             "diagnosed_fault": "packet_loss",
             "diagnosed_node": "app_3",
             "action": "reroute_slice",
             "schema_valid": true,
             "action_valid": true,
             "decision": "escalated",
-            "injection_to_audit_s": 20.0,
+            "injection_to_audit_s": 25.0,
             "cause_correct": true
           },
           {
@@ -751,6 +624,10 @@
             "fault": "congestion",
             "node": "upf_3",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 0.0
+            },
             "diagnosed_fault": "congestion",
             "diagnosed_node": "upf_3",
             "action": "scale_capacity",
@@ -765,6 +642,10 @@
             "fault": "vnf_degradation",
             "node": "gnb_2",
             "diagnosed": true,
+            "provisional": {
+              "correct": false,
+              "after_s": 0.0
+            },
             "diagnosed_fault": "latency_spike",
             "diagnosed_node": "gnb_2",
             "action": "low_latency_route",
@@ -793,25 +674,254 @@
       "window": {
         "windows": 2071,
         "positive": 114,
-        "precision": 0.9256198347107438,
-        "recall": 0.9824561403508771,
-        "f1": 0.9531914893617021,
-        "fpr": 0.004598875830352581,
-        "roc_auc": 0.9997445068983137,
+        "precision": 0.9166666666666666,
+        "recall": 0.9649122807017544,
+        "f1": 0.9401709401709402,
+        "fpr": 0.005109862033725089,
+        "roc_auc": 0.9983280890012461,
         "coverage": {
-          "coverage": 0.8995654273297924,
+          "coverage": 0.5929502655721873,
           "windows": 2071,
-          "mean_width": 0.00020377958908154647,
+          "mean_width": 0.0019380033724351198,
           "by_class": {
-            "fault": 0.0,
-            "clean": 0.9519672968829842
+            "fault": 0.8859649122807017,
+            "clean": 0.5758814512008176
+          },
+          "target": 0.9,
+          "calibration_windows": 216821,
+          "q": 0.0011780490167438984
+        }
+      },
+      "model_id": "gru_v2-4cfb9b65"
+    },
+    "lab_gru": {
+      "tick": {
+        "precision": 0.9590163934426229,
+        "recall": 0.9435483870967742,
+        "f1": 0.951219512195122,
+        "fpr": 0.046296296296296294,
+        "roc_auc": 0.9793906810035843,
+        "tp": 117,
+        "fp": 5,
+        "fn": 7,
+        "tn": 103,
+        "scenarios_missed": 0,
+        "fault_to_alert_median_s": 2.5
+      },
+      "localisation": {
+        "scenarios": 10,
+        "no_incident": 0,
+        "method_top1": 0.7,
+        "method_top3": 1.0,
+        "highest_risk_top1": 1.0
+      },
+      "diagnosis": {
+        "n": 10,
+        "diagnosed": 10,
+        "cause_correct": 6,
+        "fault_type_correct": 7,
+        "node_correct": 8,
+        "action_valid": 7,
+        "schema_valid": 10,
+        "injection_to_audit_p95_s": 25.0,
+        "injection_to_first_record_p95_s": 25.0,
+        "provisional": {
+          "n": 7,
+          "correct": 5
+        },
+        "cases": [
+          {
+            "session": "LAB-003-cpu_overload-upf_2",
+            "fault": "cpu_overload",
+            "node": "upf_2",
+            "diagnosed": true,
+            "diagnosed_fault": "cpu_overload",
+            "diagnosed_node": "upf_2",
+            "action": "scale_capacity",
+            "schema_valid": true,
+            "action_valid": true,
+            "decision": "permitted",
+            "injection_to_audit_s": 25.0,
+            "cause_correct": true
+          },
+          {
+            "session": "LAB-014-cpu_overload-gnb_2",
+            "fault": "cpu_overload",
+            "node": "gnb_2",
+            "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 20.0
+            },
+            "diagnosed_fault": "cpu_overload",
+            "diagnosed_node": "gnb_2",
+            "action": "scale_capacity",
+            "schema_valid": true,
+            "action_valid": true,
+            "decision": "escalated",
+            "injection_to_audit_s": 25.0,
+            "cause_correct": true
+          },
+          {
+            "session": "LAB-020-congestion-gnb_2",
+            "fault": "congestion",
+            "node": "gnb_2",
+            "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 5.0
+            },
+            "diagnosed_fault": "congestion",
+            "diagnosed_node": "gnb_2",
+            "action": "reroute_slice",
+            "schema_valid": true,
+            "action_valid": true,
+            "decision": "escalated",
+            "injection_to_audit_s": 20.0,
+            "cause_correct": true
+          },
+          {
+            "session": "LAB-021-packet_loss-gnb_3",
+            "fault": "packet_loss",
+            "node": "gnb_3",
+            "diagnosed": true,
+            "diagnosed_fault": "latency_spike",
+            "diagnosed_node": "upf_1",
+            "action": "low_latency_route",
+            "schema_valid": true,
+            "action_valid": false,
+            "decision": "escalated",
+            "injection_to_audit_s": 0.0,
+            "cause_correct": false
+          },
+          {
+            "session": "LAB-023-vnf_degradation-router_1",
+            "fault": "vnf_degradation",
+            "node": "router_1",
+            "diagnosed": true,
+            "provisional": {
+              "correct": false,
+              "after_s": 0.0
+            },
+            "diagnosed_fault": "congestion",
+            "diagnosed_node": "router_1",
+            "action": "alternate_path",
+            "schema_valid": true,
+            "action_valid": false,
+            "decision": "escalated",
+            "injection_to_audit_s": 15.0,
+            "cause_correct": false
+          },
+          {
+            "session": "LAB-025-latency_spike-gnb_3",
+            "fault": "latency_spike",
+            "node": "gnb_3",
+            "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 0.0
+            },
+            "diagnosed_fault": "latency_spike",
+            "diagnosed_node": "gnb_3",
+            "action": "low_latency_route",
+            "schema_valid": true,
+            "action_valid": true,
+            "decision": "permitted",
+            "injection_to_audit_s": 15.0,
+            "cause_correct": true
+          },
+          {
+            "session": "LAB-033-packet_loss-app_3",
+            "fault": "packet_loss",
+            "node": "app_3",
+            "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 5.0
+            },
+            "diagnosed_fault": "packet_loss",
+            "diagnosed_node": "app_3",
+            "action": "reroute_slice",
+            "schema_valid": true,
+            "action_valid": true,
+            "decision": "escalated",
+            "injection_to_audit_s": 20.0,
+            "cause_correct": true
+          },
+          {
+            "session": "LAB-036-congestion-upf_3",
+            "fault": "congestion",
+            "node": "upf_3",
+            "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 0.0
+            },
+            "diagnosed_fault": "congestion",
+            "diagnosed_node": "upf_3",
+            "action": "scale_capacity",
+            "schema_valid": true,
+            "action_valid": true,
+            "decision": "permitted",
+            "injection_to_audit_s": 15.0,
+            "cause_correct": true
+          },
+          {
+            "session": "LAB-037-vnf_degradation-gnb_2",
+            "fault": "vnf_degradation",
+            "node": "gnb_2",
+            "diagnosed": true,
+            "provisional": {
+              "correct": false,
+              "after_s": 0.0
+            },
+            "diagnosed_fault": "latency_spike",
+            "diagnosed_node": "gnb_2",
+            "action": "low_latency_route",
+            "schema_valid": true,
+            "action_valid": false,
+            "decision": "permitted",
+            "injection_to_audit_s": 15.0,
+            "cause_correct": false
+          },
+          {
+            "session": "LAB-043-latency_spike-upf_1",
+            "fault": "latency_spike",
+            "node": "upf_1",
+            "diagnosed": true,
+            "diagnosed_fault": "latency_spike",
+            "diagnosed_node": "router_1",
+            "action": "low_latency_route",
+            "schema_valid": true,
+            "action_valid": true,
+            "decision": "permitted",
+            "injection_to_audit_s": 20.0,
+            "cause_correct": false
+          }
+        ]
+      },
+      "window": {
+        "windows": 2071,
+        "positive": 114,
+        "precision": 0.904,
+        "recall": 0.9912280701754386,
+        "f1": 0.9456066945606694,
+        "fpr": 0.0061318344404701075,
+        "roc_auc": 0.9994262611049852,
+        "coverage": {
+          "coverage": 0.8865282472235635,
+          "windows": 2071,
+          "mean_width": 0.0013848388074700231,
+          "by_class": {
+            "fault": 0.6666666666666666,
+            "clean": 0.8993357179356157
           },
           "target": 0.9,
           "calibration_windows": 1819,
-          "q": 0.00017276765720453113
+          "q": 0.001163184642791748
         }
       },
-      "model_id": "gru_lab-715ee524"
+      "model_id": "gru_lab-2b0d3251"
     },
     "threshold": {
       "tick": {
@@ -843,6 +953,11 @@
         "action_valid": 8,
         "schema_valid": 10,
         "injection_to_audit_p95_s": 30.0,
+        "injection_to_first_record_p95_s": 25.0,
+        "provisional": {
+          "n": 8,
+          "correct": 6
+        },
         "cases": [
           {
             "session": "LAB-003-cpu_overload-upf_2",
@@ -863,6 +978,10 @@
             "fault": "cpu_overload",
             "node": "gnb_2",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 20.0
+            },
             "diagnosed_fault": "cpu_overload",
             "diagnosed_node": "gnb_2",
             "action": "scale_capacity",
@@ -877,6 +996,10 @@
             "fault": "congestion",
             "node": "gnb_2",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 5.0
+            },
             "diagnosed_fault": "congestion",
             "diagnosed_node": "gnb_2",
             "action": "reroute_slice",
@@ -891,6 +1014,10 @@
             "fault": "packet_loss",
             "node": "gnb_3",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 5.0
+            },
             "diagnosed_fault": "packet_loss",
             "diagnosed_node": "gnb_3",
             "action": "alternate_path",
@@ -905,6 +1032,10 @@
             "fault": "vnf_degradation",
             "node": "router_1",
             "diagnosed": true,
+            "provisional": {
+              "correct": false,
+              "after_s": 0.0
+            },
             "diagnosed_fault": "congestion",
             "diagnosed_node": "router_1",
             "action": "alternate_path",
@@ -919,6 +1050,10 @@
             "fault": "latency_spike",
             "node": "gnb_3",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 5.0
+            },
             "diagnosed_fault": "latency_spike",
             "diagnosed_node": "gnb_3",
             "action": "low_latency_route",
@@ -933,6 +1068,10 @@
             "fault": "packet_loss",
             "node": "app_3",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 10.0
+            },
             "diagnosed_fault": "packet_loss",
             "diagnosed_node": "app_3",
             "action": "reroute_slice",
@@ -947,6 +1086,10 @@
             "fault": "congestion",
             "node": "upf_3",
             "diagnosed": true,
+            "provisional": {
+              "correct": true,
+              "after_s": 0.0
+            },
             "diagnosed_fault": "congestion",
             "diagnosed_node": "upf_3",
             "action": "scale_capacity",
@@ -961,6 +1104,10 @@
             "fault": "vnf_degradation",
             "node": "gnb_2",
             "diagnosed": true,
+            "provisional": {
+              "correct": false,
+              "after_s": 0.0
+            },
             "diagnosed_fault": "latency_spike",
             "diagnosed_node": "gnb_2",
             "action": "low_latency_route",

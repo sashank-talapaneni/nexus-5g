@@ -1,15 +1,15 @@
 {
-  "q": 0.00017276765720453113,
+  "q": 0.001163184642791748,
   "n": 1819,
   "alpha": 0.1,
   "target_coverage": 0.9,
-  "fitted_at": "2026-12-03T13:28:28.414870Z",
+  "fitted_at": "2026-12-04T16:56:40.706879Z",
   "method": "split conformal on |label - score|",
-  "measured_coverage": 0.8995654273297924,
+  "measured_coverage": 0.8865282472235635,
   "test_windows": 2071,
   "coverage_by_class": {
-    "fault": 0.0,
-    "clean": 0.9519672968829842
+    "fault": 0.6666666666666666,
+    "clean": 0.8993357179356157
   },
-  "mean_width": 0.00020377958908154647
+  "mean_width": 0.0013848388074700231
 }

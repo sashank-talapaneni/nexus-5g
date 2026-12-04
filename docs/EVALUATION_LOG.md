@@ -210,3 +210,85 @@ Model used by the app for lab sources: lab fine-tuned GRU (chosen on the val spl
   (full / no GraphRAG / no topology / no causal), p95 up to 47 s on lab cases.
 - The model is below the rules; reported as measured (EVALUATION_REPORT 18). Run once, on 2026-12-03 and 04.
 - Development cases only (seeds 7101 to 7120): 16/20 with the shipped prompt.
+
+### Model evaluation (easy set), 2026-12-04 17:10 UTC (held-out test split, seeds 9001..9003, 183 scenarios, model `gru_v2-4cfb9b65`)
+
+Tick-level detection through the real engine (hysteresis alerts). Simulator data only; not evidence for real networks.
+
+| Metric | Threshold baseline | Heuristic (`heuristic_fallback`) | GRU (`temporal_gru`) | Target |
+|---|---|---|---|---|
+| F1 | 0.747 | 0.986 | 0.999 | >= 0.85 |
+| Precision / recall | 1.000 / 0.596 | 0.998 / 0.974 | 1.000 / 0.997 | |
+| False-positive rate | 0.000 | 0.005 | 0.001 | <= 0.05 |
+| ROC-AUC (max node score) | 0.798 (binary) | 0.994 | 1.000 | >= 0.95 |
+| Fault-to-alert median / p95 (s, sim time) | 5.000 / 80.000 | 5.000 / 10.000 | 0.000 / 5.000 | <= 5 |
+| Scenarios missed | 58 | 0 | 0 | |
+| Inference latency per window, median / p95 (ms, CPU) | 0.052 / 0.111 | 1.128 / 2.866 | 3.239 / 5.464 | reported |
+
+GRU F1 minus the best baseline's F1: +0.013, FAIL (below the 0.03 the target requires). The heuristic is already near the ceiling on this easy set.
+
+Per fault type (tick-level F1 / recall / FPR within that fault type's scenarios):
+
+| Fault type | Threshold | Heuristic | GRU |
+|---|---|---|---|
+| congestion (36 scenarios) | 0.941 / 0.889 / 0.000 | 0.988 / 0.980 / 0.010 | 1.000 / 1.000 / 0.001 |
+| cpu_overload (36 scenarios) | 0.420 / 0.266 / 0.000 | 0.981 / 0.962 / 0.000 | 0.995 / 0.992 / 0.002 |
+| latency_spike (36 scenarios) | 0.754 / 0.605 / 0.000 | 0.990 / 0.983 / 0.007 | 1.000 / 1.000 / 0.001 |
+| packet_loss (36 scenarios) | 0.997 / 0.993 / 0.000 | 0.991 / 0.981 / 0.000 | 0.999 / 0.998 / 0.000 |
+| vnf_degradation (36 scenarios) | 0.326 / 0.195 / 0.000 | 0.979 / 0.964 / 0.011 | 0.998 / 0.996 / 0.000 |
+
+Window level (GRU, no hysteresis, 145719 labelled test windows): precision 0.999, recall 0.999, F1 0.999, FPR 0.000, ROC-AUC 1.000. By fault type F1: congestion 1.000, cpu_overload 0.998, packet_loss 1.000, vnf_degradation 1.000, latency_spike 0.997.
+
+Localisation with the GRU scorer (top-1 / top-3 / highest-risk baseline top-1): 1.000 / 1.000 / 0.900; with the heuristic: 1.000 / 1.000 / 0.872. Targets: top-1 >= 0.80, top-3 >= 0.95, beat the baseline.
+
+Conformal calibration: 216821 calibration windows (target >= 1,000), 90% target, q = 0.00118, measured coverage on 145719 held-out test windows = 95.1% (target 87 to 93%: FAIL); by class: fault 97.5%, clean 94.5%; mean interval width 0.00137. The interval covers the 0/1 window label.
+
+### Stage 8: easy and hard held-out sets, new `gru_v2-4cfb9b65` against old `gru_v1-e51f1fb3`, 2026-12-04 17:10 UTC
+
+Easy: seeds 9001-9003, 183 scenarios. Hard: seeds 29001-29003, 183 scenarios (noise 2x/3x, missing bursts, drift, slow onsets, overlapping faults). Tick level through the real engine.
+
+| Metric | Easy: threshold | Easy: heuristic | Easy: old GRU | Easy: new GRU | Hard: threshold | Hard: heuristic | Hard: old GRU | Hard: new GRU |
+|---|---|---|---|---|---|---|---|---|
+| F1 | 0.747 | 0.986 | 0.998 | 0.999 | 0.784 | 0.946 | 0.970 | 0.977 |
+| Precision | 1.000 | 0.998 | 1.000 | 1.000 | 1.000 | 0.996 | 0.982 | 0.989 |
+| Recall | 0.596 | 0.974 | 0.997 | 0.997 | 0.645 | 0.900 | 0.958 | 0.965 |
+| False-positive rate | 0.000 | 0.005 | 0.000 | 0.001 | 0.001 | 0.009 | 0.044 | 0.027 |
+| ROC-AUC | 0.798 | 0.994 | 0.999 | 1.000 | 0.822 | 0.974 | 0.979 | 0.989 |
+| Fault-to-alert median (s) | 5.000 | 5.000 | 0.000 | 0.000 | 30.000 | 15.000 | 5.000 | 5.000 |
+| Fault-to-alert p95 (s) | 80.000 | 10.000 | 5.000 | 5.000 | 165.000 | 60.000 | 40.000 | 35.000 |
+| Scenarios missed | 58 | 0 | 0 | 0 | 20 | 3 | 0 | 0 |
+
+New GRU margin over the best baseline: easy +0.013, hard +0.031 (target >= +0.03). Old GRU: easy +0.012, hard +0.024.
+
+Localisation (top-1 / top-3 / highest-risk baseline top-1). Easy, new GRU engine: 1.000 / 1.000 / 0.900; heuristic engine: 1.000 / 1.000 / 0.872. Hard (270 faults), new GRU engine: 0.630 / 0.826 / 0.559; heuristic engine: 0.637 / 0.826 / 0.567; old GRU engine: 0.611 / 0.830 / 0.452.
+
+Conformal coverage, easy: 95.1% of 145719 windows (fault 97.5%, clean 94.5%), mean width 0.0014. Target 87 to 93%: FAIL.
+Conformal coverage, hard: 86.8% of 159268 windows (fault 88.0%, clean 86.2%), mean width 0.0015. Target 87 to 93%: FAIL.
+Window F1 (no hysteresis): easy 0.999, hard 0.988.
+
+### Lab evaluation (Stages 9 and 8), 2026-12-04 17:11 UTC
+
+Held-out lab test split: 12 real sessions (10 faults, 2 healthy). Tick level through the real engine. A small sample: one session moves a rate by about 0.1.
+
+| Metric | Threshold | Heuristic | GRU (simulation-trained) | GRU (lab fine-tuned) |
+|---|---|---|---|---|
+| F1 (tick) | 0.873 | 0.958 | 0.938 | 0.951 |
+| Precision / recall | 0.952 / 0.806 | 1.000 / 0.919 | 0.958 / 0.919 | 0.959 / 0.944 |
+| False-positive rate | 0.046 | 0.000 | 0.046 | 0.046 |
+| ROC-AUC | 0.880 | 0.977 | 0.967 | 0.979 |
+| Sessions missed | 1 | 0 | 0 | 0 |
+| Fault-to-alert median (s) | 5.0 | 5.0 | 5.0 | 2.5 |
+| Localisation Top-1 | 1.00 | 1.00 | 0.80 | 0.70 |
+| Localisation Top-3 | 1.00 | 1.00 | 1.00 | 1.00 |
+| Highest-risk baseline Top-1 | 1.00 | 1.00 | 0.90 | 1.00 |
+| Window F1 | n/a | n/a | 0.940 | 0.946 |
+| Conformal coverage (90% target) | n/a | n/a | 0.593 | 0.887 |
+| Mean interval width | n/a | n/a | 0.002 | 0.001 |
+| Diagnosis correct cause and node | 8/10 | 8/10 | 6/10 | 6/10 |
+| Diagnosis fault type / node | 8 / 10 | 8 / 10 | 7 / 8 | 7 / 8 |
+| First (provisional) record p95 (s) | 25 | 25 | 25 | 25 |
+| Provisional diagnoses correct | 6/8 | 6/8 | 5/7 | 5/7 |
+| Confirmed decision p95 (s) | 30 | 30 | 30 | 25 |
+
+Model used by the app for lab sources: lab fine-tuned GRU (chosen on the val split).
+

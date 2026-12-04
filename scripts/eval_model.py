@@ -1,7 +1,8 @@
-"""Held-out evaluation of the GRU against the threshold baseline and the heuristic (Stage 4).
+"""Held-out evaluation of the GRU against the threshold baseline and the heuristic (Stages 4, 8).
 
 Run (after train_model.py):  cd backend; uv run python ../scripts/eval_model.py
-Uses the test split only: seeds 9001-9003, the same scenarios as the Stage 2 evaluation. Every
+Uses test splits only: the easy set (seeds 9001-9003, the same scenarios as the Stage 2 evaluation)
+and the hard set (seeds 29001-29003). The previous checkpoint (gru_v1) is run on both too. Every
 method runs through the real DetectionEngine (hysteresis alerts included) on identical frames.
 Tick level: positive = a fault is active, ticks in the ramp-down tail are ignored, prediction = an
 alert is active. Writes results/model_eval.json and appends a section to docs/EVALUATION_LOG.md.
@@ -17,6 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
+import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -25,23 +27,30 @@ from app.config_loader import load_scoring, load_sla, load_topology  # noqa: E40
 from app.detect import evalkit as ek  # noqa: E402
 from app.detect.engine import DetectionEngine  # noqa: E402
 from app.detect.scoring import HeuristicScorer, ThresholdScorer  # noqa: E402
-from app.ml.dataset import SPLIT_SEEDS, Arrays  # noqa: E402
+from app.ml.artifacts import DEFAULT_MODEL_DIR  # noqa: E402
+from app.ml.calibration import empirical_coverage  # noqa: E402
+from app.ml.dataset import HARD_SPLIT_SEEDS, SPLIT_SEEDS, Arrays  # noqa: E402
 from app.ml.features import build_batch  # noqa: E402
 from app.ml.scorer import GruScorer, load_model_status, predict_proba  # noqa: E402
 from app.sim.engine import Simulator  # noqa: E402
 from app.topology.graph import DependencyGraph  # noqa: E402
 
 WARM_TICKS = 30
+PREVIOUS_MODEL = DEFAULT_MODEL_DIR.parent / "gru_v1"
 _CTX: dict = {}
 
 
 def _init() -> None:
+    torch.set_num_threads(1)  # one process per core; threads inside each only fight each other
     topo = load_topology()
     cfg = load_scoring()
     status = load_model_status()
     if status.loaded is None:
         raise SystemExit(f"model unavailable: {status.reason}")
+    previous = load_model_status(PREVIOUS_MODEL)
     _CTX.update(
+        old=GruScorer(previous.loaded, previous.calibration, cfg),
+        old_status=previous,
         topo=topo,
         cfg=cfg,
         sla=load_sla(),
@@ -64,7 +73,16 @@ def _run(sc: ek.EvalScenario):
         with_threshold=False,
         scorer=_CTX["gru"],
     )
-    return base, gru
+    old = ek.run_scenario(
+        sc,
+        _CTX["topo"],
+        _CTX["cfg"],
+        _CTX["sla"],
+        _CTX["graph"],
+        with_threshold=False,
+        scorer=_CTX["old"],
+    )
+    return base, gru, old
 
 
 def counts(results, key: str):
@@ -135,6 +153,21 @@ def localisation(results) -> dict:
     }
 
 
+def localisation_per_fault(results) -> dict:
+    """Hard set: every injected fault counts, also the second one of an overlapping pair."""
+    items = [i for r in results for i in r.per_fault]
+    n = len(items)
+    return {
+        "scenarios": sum(bool(r.per_fault) for r in results),
+        "faults": n,
+        "method_top1": sum(i.top1 for i in items) / n,
+        "method_top3": sum(i.top3 for i in items) / n,
+        "highest_risk_top1": sum(i.baseline_top1 for i in items) / n,
+        "highest_risk_top3": sum(i.baseline_top3 for i in items) / n,
+        "never_alerted": sum(i.alerted_tick is None for i in items),
+    }
+
+
 def latency_microbench(topo, cfg, sla, graph, gru, n: int = 600) -> dict:
     """Time each scorer on identical (window, baseline) pairs, single window per call, CPU."""
     pairs = []
@@ -169,9 +202,9 @@ def latency_microbench(topo, cfg, sla, graph, gru, n: int = 600) -> dict:
     return out
 
 
-def window_level(loaded) -> dict:
+def window_level(loaded, split: str = "test") -> dict:
     """Plain per-window metrics of the GRU on the test split (no alert hysteresis)."""
-    test = Arrays.load(ROOT / "results" / "dataset" / "test.npz").usable()
+    test = Arrays.load(ROOT / "results" / "dataset" / f"{split}.npz").usable()
     x = build_batch(test.x, test.base_mean, test.base_std, loaded.scaler)
     p = np.concatenate([predict_proba(loaded, x[i : i + 4096]) for i in range(0, len(x), 4096)])
     y = test.y
@@ -188,6 +221,8 @@ def window_level(loaded) -> dict:
         "roc_auc": ek.auc(list(p), list(y == 1)),
         "by_fault_type": {},
     }
+    if loaded.calibration:
+        out["coverage"] = empirical_coverage(p, y, loaded.calibration)
     from app.ml.dataset import FAULT_KINDS  # noqa: PLC0415
 
     for k, name in enumerate(FAULT_KINDS):
@@ -233,14 +268,14 @@ def markdown(res: dict) -> str:
     cal = res["calibration"]
     best_f1 = max(t["f1"], h["f1"])
     gain = g["f1"] - best_f1
-    verdict = f"The GRU beats the best baseline by {gain:+.3f} F1: " + (
+    verdict = f"GRU F1 minus the best baseline's F1: {gain:+.3f}, " + (
         "PASS (>= 0.03)."
         if gain >= 0.03
-        else "FAIL. The GRU is ahead, but by less than the 0.03 F1 the target requires; the heuristic baseline is already near the ceiling on this easy simulator, so the GRU did not clearly help detection."
+        else "FAIL (below the 0.03 the target requires). The heuristic is already near the ceiling on this easy set."
     )
     loc = res["localisation"]
     lines = [
-        f"### Stage 4 model evaluation, {datetime.now(UTC):%Y-%m-%d %H:%M} UTC (held-out test split, seeds {SPLIT_SEEDS['test'][0]}..{SPLIT_SEEDS['test'][-1]}, {res['scenarios']} scenarios, model `{res['model_id']}`)",
+        f"### Model evaluation (easy set), {datetime.now(UTC):%Y-%m-%d %H:%M} UTC (held-out test split, seeds {SPLIT_SEEDS['test'][0]}..{SPLIT_SEEDS['test'][-1]}, {res['scenarios']} scenarios, model `{res['model_id']}`)",
         "",
         "Tick-level detection through the real engine (hysteresis alerts). Simulator data only; not evidence for real networks.",
         "",
@@ -279,7 +314,105 @@ def markdown(res: dict) -> str:
         "",
         f"Conformal calibration: {cal['n']} calibration windows (target >= 1,000), 90% target, q = {cal['q']:.5f}, measured coverage on {cal['test_windows']} held-out test windows = {cal['measured_coverage']*100:.1f}% (target 87 to 93%: {'PASS' if 0.87 <= cal['measured_coverage'] <= 0.93 else 'FAIL'}); by class: "
         + ", ".join(f"{k} {v*100:.1f}%" for k, v in cal["coverage_by_class"].items())
-        + f"; mean interval width {cal['mean_width']:.5f}. The interval covers the 0/1 window label. The width is tiny because the model is very sharp on this easy simulator; it would widen on harder data.",
+        + f"; mean interval width {cal['mean_width']:.5f}. The interval covers the 0/1 window label.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def run_all(scenarios, workers: int):
+    with ProcessPoolExecutor(max_workers=workers, initializer=_init) as ex:
+        runs = list(ex.map(_run, scenarios, chunksize=2))
+    return [r[0] for r in runs], [r[1] for r in runs], [r[2] for r in runs]
+
+
+def gru_summary(runs) -> dict:
+    return summarise(runs, "alert_active", lambda rec: rec.max_score)
+
+
+def hard_markdown(res: dict) -> str:
+    hard, old = res["hard"], res["previous_model"]
+    easy_loc, hard_loc = res["localisation"], hard["localisation"]
+
+    def cells(block, loc):
+        t, h, g = block["threshold"], block["heuristic"], block["temporal_gru"]
+        return t, h, g, loc
+
+    lines = [
+        f"### Stage 8: easy and hard held-out sets, new `{res['model_id']}` against old "
+        f"`{old['model_id']}`, {datetime.now(UTC):%Y-%m-%d %H:%M} UTC",
+        "",
+        f"Easy: seeds 9001-9003, {res['scenarios']} scenarios. Hard: seeds 29001-29003, "
+        f"{hard['scenarios']} scenarios (noise 2x/3x, missing bursts, drift, slow onsets, "
+        "overlapping faults). Tick level through the real engine.",
+        "",
+        "| Metric | Easy: threshold | Easy: heuristic | Easy: old GRU | Easy: new GRU "
+        "| Hard: threshold | Hard: heuristic | Hard: old GRU | Hard: new GRU |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for label, key in (
+        ("F1", "f1"),
+        ("Precision", "precision"),
+        ("Recall", "recall"),
+        ("False-positive rate", "fpr"),
+        ("ROC-AUC", "roc_auc"),
+        ("Fault-to-alert median (s)", "fault_to_alert_median_s"),
+        ("Fault-to-alert p95 (s)", "fault_to_alert_p95_s"),
+        ("Scenarios missed", "scenarios_missed"),
+    ):
+        row = []
+        for block, prev in ((res, old["easy"]), (hard, old["hard"])):
+            for v in (block["threshold"], block["heuristic"], prev, block["temporal_gru"]):
+                row.append(str(v[key]) if key == "scenarios_missed" else f(v[key]))
+        lines.append(f"| {label} | " + " | ".join(row) + " |")
+    margins = {
+        name: block["temporal_gru"]["f1"] - max(block["heuristic"]["f1"], block["threshold"]["f1"])
+        for name, block in (("easy", res), ("hard", hard))
+    }
+    lines += [
+        "",
+        f"New GRU margin over the best baseline: easy {margins['easy']:+.3f}, hard "
+        f"{margins['hard']:+.3f} (target >= +0.03). Old GRU: easy "
+        f"{old['easy']['f1'] - max(res['heuristic']['f1'], res['threshold']['f1']):+.3f}, hard "
+        f"{old['hard']['f1'] - max(hard['heuristic']['f1'], hard['threshold']['f1']):+.3f}.",
+        "",
+        "Localisation (top-1 / top-3 / highest-risk baseline top-1). Easy, new GRU engine: "
+        + " / ".join(
+            f(easy_loc["gru"][k]) for k in ("method_top1", "method_top3", "highest_risk_top1")
+        )
+        + "; heuristic engine: "
+        + " / ".join(
+            f(easy_loc["heuristic"][k]) for k in ("method_top1", "method_top3", "highest_risk_top1")
+        )
+        + f". Hard ({hard_loc['gru']['faults']} faults), new GRU engine: "
+        + " / ".join(
+            f(hard_loc["gru"][k]) for k in ("method_top1", "method_top3", "highest_risk_top1")
+        )
+        + "; heuristic engine: "
+        + " / ".join(
+            f(hard_loc["heuristic"][k]) for k in ("method_top1", "method_top3", "highest_risk_top1")
+        )
+        + "; old GRU engine: "
+        + " / ".join(
+            f(old["localisation_hard"][k])
+            for k in ("method_top1", "method_top3", "highest_risk_top1")
+        )
+        + ".",
+        "",
+    ]
+    for name, cov in (
+        ("easy", res["window_level"]["coverage"]),
+        ("hard", hard["window_level"]["coverage"]),
+    ):
+        lines.append(
+            f"Conformal coverage, {name}: {cov['coverage'] * 100:.1f}% of {cov['windows']} windows "
+            f"(fault {cov['by_class']['fault'] * 100:.1f}%, clean {cov['by_class']['clean'] * 100:.1f}%), "
+            f"mean width {cov['mean_width']:.4f}. Target 87 to 93%: "
+            f"{'PASS' if 0.87 <= cov['coverage'] <= 0.93 else 'FAIL'}."
+        )
+    lines += [
+        f"Window F1 (no hysteresis): easy {f(res['window_level']['f1'])}, hard "
+        f"{f(hard['window_level']['f1'])}.",
         "",
     ]
     return "\n".join(lines)
@@ -292,10 +425,11 @@ def main() -> int:
     args = ap.parse_args()
     _init()
     scenarios = ek.make_scenarios(SPLIT_SEEDS["test"], _CTX["topo"], healthy_per_seed=1)
-    with ProcessPoolExecutor(max_workers=args.workers, initializer=_init) as ex:
-        pairs = list(ex.map(_run, scenarios, chunksize=4))
-    base = [p[0] for p in pairs]
-    gru = [p[1] for p in pairs]
+    base, gru, old = run_all(scenarios, args.workers)
+    hard_scenarios = ek.make_hard_scenarios(
+        HARD_SPLIT_SEEDS["test"], _CTX["topo"], healthy_per_seed=1
+    )
+    hard_base, hard_gru, hard_old = run_all(hard_scenarios, args.workers)
     loaded = _CTX["status"].loaded
     cal = loaded.calibration.to_dict()
     faults_base = [r for r in base if r.ground_truth]
@@ -324,9 +458,30 @@ def main() -> int:
             "calibration_windows": 1000,
         },
     }
+    res["hard"] = {
+        "seeds": HARD_SPLIT_SEEDS["test"],
+        "scenarios": len(hard_scenarios),
+        "threshold": summarise(
+            hard_base, "threshold_breach", lambda rec: float(rec.threshold_breach)
+        ),
+        "heuristic": gru_summary(hard_base),
+        "temporal_gru": gru_summary(hard_gru),
+        "localisation": {
+            "gru": localisation_per_fault(hard_gru),
+            "heuristic": localisation_per_fault(hard_base),
+        },
+        "window_level": window_level(loaded, "hard_test"),
+    }
+    res["previous_model"] = {
+        "model_id": _CTX["old_status"].loaded.model_id,
+        "easy": gru_summary(old),
+        "hard": gru_summary(hard_old),
+        "localisation_easy": localisation([r for r in old if r.ground_truth]),
+        "localisation_hard": localisation_per_fault(hard_old),
+    }
     (ROOT / "results").mkdir(exist_ok=True)
     (ROOT / "results" / "model_eval.json").write_text(json.dumps(res, indent=2))
-    text = markdown(res)
+    text = markdown(res) + "\n" + hard_markdown(res)
     print(text)
     if not args.no_log:
         log = ROOT / "docs" / "EVALUATION_LOG.md"
