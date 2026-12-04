@@ -195,6 +195,25 @@ def test_query_filters_and_since_semantics(db) -> None:
         assert len(storage.recent_ticks(s, "simulation", 2)) == 24
 
 
+def test_a_tick_arriving_during_a_latest_tick_read_is_not_mixed_in(db) -> None:
+    svc = IngestionService(db, TOPO, source="simulation")
+    adapter = SimulationAdapter(Simulator(TOPO))
+    svc.ingest(adapter.poll())
+    with db() as s:
+        query, calls = s.scalars, []
+
+        def scalars(stmt):
+            rows = list(query(stmt))
+            if not calls:  # the collector stores the next tick between the two reads
+                svc.ingest(adapter.poll())
+            calls.append(1)
+            return rows
+
+        s.scalars = scalars
+        frames = storage.recent_ticks(s, "simulation", 1)
+    assert len(frames) == 12 and len({f.node_id for f in frames}) == 12
+
+
 def test_ground_truth_and_topology_round_trip(db) -> None:
     sim = Simulator(TOPO)
     gt = sim.inject(FaultType.PACKET_LOSS, "gnb_1", 0.5, 60)

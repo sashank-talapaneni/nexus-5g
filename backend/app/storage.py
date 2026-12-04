@@ -131,7 +131,7 @@ def recent_ticks(session: Session, source: str, ticks: int) -> list[TelemetryFra
         return []
     rows = session.scalars(
         select(TelemetryRow)
-        .where(TelemetryRow.source == source, TelemetryRow.timestamp >= min(stamps))
+        .where(TelemetryRow.source == source, TelemetryRow.timestamp.in_(stamps))
         .order_by(TelemetryRow.timestamp, TelemetryRow.id)
     )
     return [row_to_frame(r) for r in rows]
