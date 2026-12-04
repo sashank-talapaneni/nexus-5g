@@ -1,27 +1,27 @@
 {
-  "total": 96.3,
+  "total": 95.2,
   "groups": {
     "ingestion": {
-      "percent": 94.4,
-      "statements": 698,
+      "percent": 94.2,
+      "statements": 736,
       "target": 90,
       "met": true
     },
     "rest": {
-      "percent": 97.1,
-      "statements": 3332,
+      "percent": 95.7,
+      "statements": 4848,
       "target": 70,
       "met": true
     },
     "safety": {
       "percent": 100.0,
-      "statements": 72,
+      "statements": 73,
       "target": 90,
       "met": true
     },
     "scoring": {
-      "percent": 95.4,
-      "statements": 1575,
+      "percent": 94.1,
+      "statements": 1701,
       "target": 90,
       "met": true
     }
@@ -44,9 +44,9 @@
     {
       "group": "ingestion",
       "file": "app/ingest/open5gs.py",
-      "percent": 97.8,
-      "statements": 225,
-      "missing": 5
+      "percent": 96.6,
+      "statements": 263,
+      "missing": 9
     },
     {
       "group": "ingestion",
@@ -71,6 +71,13 @@
     },
     {
       "group": "rest",
+      "file": "app/causal/graph.py",
+      "percent": 43.8,
+      "statements": 96,
+      "missing": 54
+    },
+    {
+      "group": "rest",
       "file": "app/db.py",
       "percent": 71.4,
       "statements": 28,
@@ -78,17 +85,24 @@
     },
     {
       "group": "rest",
-      "file": "app/provenance.py",
-      "percent": 89.3,
-      "statements": 56,
-      "missing": 6
+      "file": "app/lab/control.py",
+      "percent": 86.0,
+      "statements": 57,
+      "missing": 8
     },
     {
       "group": "rest",
-      "file": "app/demo.py",
-      "percent": 90.8,
+      "file": "app/provenance.py",
+      "percent": 89.2,
       "statements": 65,
-      "missing": 6
+      "missing": 7
+    },
+    {
+      "group": "rest",
+      "file": "app/diagnosis/llm.py",
+      "percent": 90.8,
+      "statements": 229,
+      "missing": 21
     },
     {
       "group": "rest",
@@ -99,10 +113,24 @@
     },
     {
       "group": "rest",
+      "file": "app/demo.py",
+      "percent": 91.8,
+      "statements": 73,
+      "missing": 6
+    },
+    {
+      "group": "rest",
+      "file": "app/lab/client.py",
+      "percent": 92.5,
+      "statements": 40,
+      "missing": 3
+    },
+    {
+      "group": "rest",
       "file": "app/api.py",
-      "percent": 93.2,
-      "statements": 338,
-      "missing": 23
+      "percent": 93.1,
+      "statements": 404,
+      "missing": 28
     },
     {
       "group": "rest",
@@ -114,16 +142,30 @@
     {
       "group": "rest",
       "file": "app/observatory.py",
-      "percent": 93.5,
-      "statements": 93,
+      "percent": 93.8,
+      "statements": 96,
       "missing": 6
     },
     {
       "group": "rest",
-      "file": "app/diagnosis/llm.py",
-      "percent": 94.7,
-      "statements": 114,
+      "file": "app/lab/dataset.py",
+      "percent": 95.0,
+      "statements": 119,
       "missing": 6
+    },
+    {
+      "group": "rest",
+      "file": "app/runtime.py",
+      "percent": 95.3,
+      "statements": 491,
+      "missing": 23
+    },
+    {
+      "group": "rest",
+      "file": "app/bench/diagnosis.py",
+      "percent": 95.4,
+      "statements": 109,
+      "missing": 5
     },
     {
       "group": "rest",
@@ -134,20 +176,6 @@
     },
     {
       "group": "rest",
-      "file": "app/collector.py",
-      "percent": 96.0,
-      "statements": 50,
-      "missing": 2
-    },
-    {
-      "group": "rest",
-      "file": "app/monitoring.py",
-      "percent": 96.1,
-      "statements": 51,
-      "missing": 2
-    },
-    {
-      "group": "rest",
       "file": "app/sim/scenarios.py",
       "percent": 96.2,
       "statements": 53,
@@ -155,44 +183,51 @@
     },
     {
       "group": "rest",
-      "file": "app/diagnosis/providers.py",
-      "percent": 96.4,
-      "statements": 111,
-      "missing": 4
+      "file": "app/collector.py",
+      "percent": 96.6,
+      "statements": 59,
+      "missing": 2
     },
     {
       "group": "rest",
-      "file": "app/bench/diagnosis.py",
+      "file": "app/monitoring.py",
       "percent": 96.9,
-      "statements": 96,
-      "missing": 3
+      "statements": 64,
+      "missing": 2
     },
     {
       "group": "rest",
       "file": "app/storage.py",
-      "percent": 97.5,
-      "statements": 161,
+      "percent": 97.6,
+      "statements": 164,
       "missing": 4
     },
     {
       "group": "rest",
-      "file": "app/runtime.py",
-      "percent": 97.7,
-      "statements": 309,
-      "missing": 7
+      "file": "app/diagnosis/providers.py",
+      "percent": 98.0,
+      "statements": 149,
+      "missing": 3
+    },
+    {
+      "group": "rest",
+      "file": "app/diagnosis/orchestrator.py",
+      "percent": 98.1,
+      "statements": 155,
+      "missing": 3
+    },
+    {
+      "group": "rest",
+      "file": "app/diagnosis/evidence.py",
+      "percent": 98.2,
+      "statements": 56,
+      "missing": 1
     },
     {
       "group": "rest",
       "file": "app/diagnosis/kb.py",
       "percent": 98.5,
       "statements": 65,
-      "missing": 1
-    },
-    {
-      "group": "rest",
-      "file": "app/diagnosis/context.py",
-      "percent": 98.7,
-      "statements": 79,
       "missing": 1
     },
     {
@@ -204,10 +239,17 @@
     },
     {
       "group": "rest",
-      "file": "app/diagnosis/orchestrator.py",
+      "file": "app/diagnosis/context.py",
       "percent": 98.8,
-      "statements": 82,
+      "statements": 85,
       "missing": 1
+    },
+    {
+      "group": "rest",
+      "file": "app/diagnosis/graphrag.py",
+      "percent": 98.9,
+      "statements": 188,
+      "missing": 2
     },
     {
       "group": "rest",
@@ -239,6 +281,20 @@
     },
     {
       "group": "rest",
+      "file": "app/causal/__init__.py",
+      "percent": 100.0,
+      "statements": 0,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/causal/notears.py",
+      "percent": 100.0,
+      "statements": 92,
+      "missing": 0
+    },
+    {
+      "group": "rest",
       "file": "app/diagnosis/__init__.py",
       "percent": 100.0,
       "statements": 0,
@@ -253,6 +309,27 @@
     },
     {
       "group": "rest",
+      "file": "app/lab/__init__.py",
+      "percent": 100.0,
+      "statements": 0,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/lab/plan.py",
+      "percent": 100.0,
+      "statements": 51,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/lab/report.py",
+      "percent": 100.0,
+      "statements": 41,
+      "missing": 0
+    },
+    {
+      "group": "rest",
       "file": "app/logging_config.py",
       "percent": 100.0,
       "statements": 3,
@@ -262,7 +339,7 @@
       "group": "rest",
       "file": "app/models.py",
       "percent": 100.0,
-      "statements": 109,
+      "statements": 121,
       "missing": 0
     },
     {
@@ -290,14 +367,21 @@
       "group": "rest",
       "file": "app/schemas/audit.py",
       "percent": 100.0,
-      "statements": 30,
+      "statements": 33,
       "missing": 0
     },
     {
       "group": "rest",
       "file": "app/schemas/bench.py",
       "percent": 100.0,
-      "statements": 29,
+      "statements": 37,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/causal.py",
+      "percent": 100.0,
+      "statements": 44,
       "missing": 0
     },
     {
@@ -318,7 +402,7 @@
       "group": "rest",
       "file": "app/schemas/diagnosis.py",
       "percent": 100.0,
-      "statements": 32,
+      "statements": 41,
       "missing": 0
     },
     {
@@ -339,21 +423,28 @@
       "group": "rest",
       "file": "app/schemas/forecast.py",
       "percent": 100.0,
-      "statements": 30,
+      "statements": 31,
       "missing": 0
     },
     {
       "group": "rest",
       "file": "app/schemas/graph.py",
       "percent": 100.0,
-      "statements": 22,
+      "statements": 24,
       "missing": 0
     },
     {
       "group": "rest",
       "file": "app/schemas/incident.py",
       "percent": 100.0,
-      "statements": 30,
+      "statements": 31,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/lab.py",
+      "percent": 100.0,
+      "statements": 55,
       "missing": 0
     },
     {
@@ -368,6 +459,13 @@
       "file": "app/schemas/prediction.py",
       "percent": 100.0,
       "statements": 27,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/schemas/rag.py",
+      "percent": 100.0,
+      "statements": 38,
       "missing": 0
     },
     {
@@ -395,7 +493,7 @@
       "group": "rest",
       "file": "app/schemas/stage5.py",
       "percent": 100.0,
-      "statements": 132,
+      "statements": 141,
       "missing": 0
     },
     {
@@ -409,7 +507,7 @@
       "group": "rest",
       "file": "app/settings.py",
       "percent": 100.0,
-      "statements": 36,
+      "statements": 41,
       "missing": 0
     },
     {
@@ -423,7 +521,7 @@
       "group": "rest",
       "file": "app/sim/baseline.py",
       "percent": 100.0,
-      "statements": 35,
+      "statements": 37,
       "missing": 0
     },
     {
@@ -431,6 +529,13 @@
       "file": "app/sim/faults.py",
       "percent": 100.0,
       "statements": 65,
+      "missing": 0
+    },
+    {
+      "group": "rest",
+      "file": "app/sim/hard.py",
+      "percent": 100.0,
+      "statements": 49,
       "missing": 0
     },
     {
@@ -458,15 +563,15 @@
       "group": "safety",
       "file": "app/diagnosis/safety.py",
       "percent": 100.0,
-      "statements": 52,
+      "statements": 53,
       "missing": 0
     },
     {
       "group": "scoring",
       "file": "app/ml/metric_graph.py",
-      "percent": 81.5,
+      "percent": 75.9,
       "statements": 54,
-      "missing": 10
+      "missing": 13
     },
     {
       "group": "scoring",
@@ -478,23 +583,37 @@
     {
       "group": "scoring",
       "file": "app/ml/service.py",
-      "percent": 90.1,
-      "statements": 131,
+      "percent": 90.2,
+      "statements": 133,
       "missing": 13
     },
     {
       "group": "scoring",
-      "file": "app/detect/engine.py",
-      "percent": 93.4,
-      "statements": 213,
+      "file": "app/detect/evalkit.py",
+      "percent": 92.1,
+      "statements": 178,
       "missing": 14
     },
     {
       "group": "scoring",
       "file": "app/ml/dataset.py",
-      "percent": 94.3,
-      "statements": 106,
-      "missing": 6
+      "percent": 92.5,
+      "statements": 107,
+      "missing": 8
+    },
+    {
+      "group": "scoring",
+      "file": "app/detect/engine.py",
+      "percent": 93.1,
+      "statements": 216,
+      "missing": 15
+    },
+    {
+      "group": "scoring",
+      "file": "app/ml/forecast.py",
+      "percent": 93.8,
+      "statements": 193,
+      "missing": 12
     },
     {
       "group": "scoring",
@@ -516,13 +635,6 @@
       "percent": 96.9,
       "statements": 97,
       "missing": 3
-    },
-    {
-      "group": "scoring",
-      "file": "app/ml/forecast.py",
-      "percent": 97.1,
-      "statements": 137,
-      "missing": 4
     },
     {
       "group": "scoring",
@@ -561,13 +673,6 @@
     },
     {
       "group": "scoring",
-      "file": "app/detect/evalkit.py",
-      "percent": 100.0,
-      "statements": 116,
-      "missing": 0
-    },
-    {
-      "group": "scoring",
       "file": "app/detect/localise.py",
       "percent": 100.0,
       "statements": 97,
@@ -584,7 +689,7 @@
       "group": "scoring",
       "file": "app/ml/scorer.py",
       "percent": 100.0,
-      "statements": 69,
+      "statements": 71,
       "missing": 0
     }
   ]

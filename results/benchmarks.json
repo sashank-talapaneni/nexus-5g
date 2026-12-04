@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T14:33:47+00:00",
+  "generated_at": "2026-12-04T17:21:45+00:00",
   "environment": {
     "python": "3.11.18",
     "platform": "Windows-10-10.0.26300-SP0",
@@ -7,7 +7,7 @@
     "data": "simulator only; held-out seeds, never tuned on (T43)"
   },
   "detection": {
-    "model_id": "gru_v1-e51f1fb3",
+    "model_id": "gru_v2-4cfb9b65",
     "seeds": [
       9001,
       9002,
@@ -43,15 +43,15 @@
       "fault_to_alert_p95_s": 10.0
     },
     "temporal_gru": {
-      "precision": 0.9997952497952498,
-      "recall": 0.9967340273525209,
-      "f1": 0.998262291730553,
-      "fpr": 0.00045651677699155445,
-      "roc_auc": 0.9993579038881689,
-      "tp": 9766,
-      "fp": 2,
-      "fn": 32,
-      "tn": 4379,
+      "precision": 0.9995908765469981,
+      "recall": 0.997448458869157,
+      "f1": 0.9985185185185186,
+      "fpr": 0.0009130335539831089,
+      "roc_auc": 0.9999492836791432,
+      "tp": 9773,
+      "fp": 4,
+      "fn": 25,
+      "tn": 4377,
       "scenarios_missed": 0,
       "fault_to_alert_median_s": 0.0,
       "fault_to_alert_p95_s": 5.0
@@ -87,15 +87,15 @@
           "fault_to_alert_p95_s": 10.0
         },
         "temporal_gru": {
-          "precision": 1.0,
+          "precision": 0.9995133819951338,
           "recall": 1.0,
-          "f1": 1.0,
-          "fpr": 0.0,
+          "f1": 0.9997566317838891,
+          "fpr": 0.0012004801920768306,
           "roc_auc": 1.0,
           "tp": 2054,
-          "fp": 0,
+          "fp": 1,
           "fn": 0,
-          "tn": 833,
+          "tn": 832,
           "scenarios_missed": 0,
           "fault_to_alert_median_s": 0.0,
           "fault_to_alert_p95_s": 0.0
@@ -132,17 +132,17 @@
           "fault_to_alert_p95_s": 15.0
         },
         "temporal_gru": {
-          "precision": 0.9994640943193998,
-          "recall": 0.9904407859798194,
-          "f1": 0.9949319818618299,
-          "fpr": 0.0012224938875305623,
-          "roc_auc": 0.9977264080753414,
-          "tp": 1865,
-          "fp": 1,
-          "fn": 18,
-          "tn": 817,
+          "precision": 0.9989304812834224,
+          "recall": 0.9920339883165162,
+          "f1": 0.9954702904343192,
+          "fpr": 0.0024449877750611247,
+          "roc_auc": 0.9997156387027412,
+          "tp": 1868,
+          "fp": 2,
+          "fn": 15,
+          "tn": 816,
           "scenarios_missed": 0,
-          "fault_to_alert_median_s": 2.5,
+          "fault_to_alert_median_s": 0.0,
           "fault_to_alert_p95_s": 5.0
         },
         "scenarios": 36
@@ -223,13 +223,13 @@
         },
         "temporal_gru": {
           "precision": 1.0,
-          "recall": 0.9953295277633627,
-          "f1": 0.9976592977893368,
+          "recall": 0.9984431759211209,
+          "f1": 0.9992209815632304,
           "fpr": 0.0,
-          "roc_auc": 0.9984519397076526,
-          "tp": 1918,
+          "roc_auc": 0.9999987480304955,
+          "tp": 1924,
           "fp": 0,
-          "fn": 9,
+          "fn": 3,
           "tn": 829,
           "scenarios_missed": 0,
           "fault_to_alert_median_s": 0.0,
@@ -268,13 +268,13 @@
         },
         "temporal_gru": {
           "precision": 1.0,
-          "recall": 0.9973725696269049,
-          "f1": 0.9986845566956064,
+          "recall": 0.9963215974776668,
+          "f1": 0.9981574098446959,
           "fpr": 0.0,
           "roc_auc": 1.0,
-          "tp": 1898,
+          "tp": 1896,
           "fp": 0,
-          "fn": 5,
+          "fn": 7,
           "tn": 821,
           "scenarios_missed": 0,
           "fault_to_alert_median_s": 0.0,
@@ -285,11 +285,11 @@
     },
     "window_level": {
       "windows": 145719,
-      "precision": 0.9965210175225815,
-      "recall": 0.9957264957264957,
-      "f1": 0.9961235981942029,
-      "fpr": 0.0009531054624310311,
-      "roc_auc": 0.999911733413012,
+      "precision": 0.998597609561753,
+      "recall": 0.999202704426585,
+      "f1": 0.9989000653584352,
+      "fpr": 0.00038473981969692995,
+      "roc_auc": 0.9999976062239703,
       "by_fault_type": {
         "congestion": {
           "precision": 0.999854376001165,
@@ -299,8 +299,8 @@
         },
         "cpu_overload": {
           "precision": 1.0,
-          "recall": 0.9784560143626571,
-          "f1": 0.9891107078039927,
+          "recall": 0.9955116696588869,
+          "f1": 0.9977507872244714,
           "windows": 27245
         },
         "packet_loss": {
@@ -311,32 +311,41 @@
         },
         "vnf_degradation": {
           "precision": 1.0,
-          "recall": 0.9979228486646884,
-          "f1": 0.9989603445715135,
+          "recall": 1.0,
+          "f1": 1.0,
           "windows": 29403
         },
         "latency_spike": {
-          "precision": 0.9836487509462528,
+          "precision": 0.9934250764525994,
           "recall": 1.0,
-          "f1": 0.9917569836666158,
+          "f1": 0.9967016951752704,
           "windows": 28617
+        }
+      },
+      "coverage": {
+        "coverage": 0.9510976605658836,
+        "windows": 145719,
+        "mean_width": 0.0013703386764655763,
+        "by_class": {
+          "fault": 0.9747416762342136,
+          "clean": 0.9446149541372647
         }
       }
     },
     "latency_ms": {
       "threshold": {
-        "median_ms": 0.013899989426136017,
-        "p95_ms": 0.024404996656812724,
+        "median_ms": 0.05239999882178381,
+        "p95_ms": 0.1111849967855953,
         "windows": 600
       },
       "heuristic": {
-        "median_ms": 0.29540000105043873,
-        "p95_ms": 0.48570000144536596,
+        "median_ms": 1.1280499984422931,
+        "p95_ms": 2.866369998264417,
         "windows": 600
       },
       "temporal_gru": {
-        "median_ms": 2.7460999990580603,
-        "p95_ms": 3.698935002466896,
+        "median_ms": 3.2392500015703263,
+        "p95_ms": 5.464084997765889,
         "windows": 600
       }
     },
@@ -344,229 +353,438 @@
       "scenarios": 180,
       "method_top1": 1.0,
       "method_top3": 1.0,
-      "highest_risk_top1": 0.7555555555555555
+      "highest_risk_top1": 0.9
     },
     "localisation_heuristic": {
       "scenarios": 180,
       "method_top1": 1.0,
       "method_top3": 1.0,
       "highest_risk_top1": 0.8722222222222222
+    },
+    "hard": {
+      "seeds": [
+        29001,
+        29002,
+        29003
+      ],
+      "scenarios": 183,
+      "threshold": {
+        "precision": 0.999590051926756,
+        "recall": 0.6449479809557397,
+        "f1": 0.7840300107181136,
+        "fpr": 0.0006825938566552901,
+        "roc_auc": 0.8221326935495422,
+        "tp": 7315,
+        "fp": 3,
+        "fn": 4027,
+        "tn": 4392,
+        "scenarios_missed": 20,
+        "fault_to_alert_median_s": 30.0,
+        "fault_to_alert_p95_s": 165.0
+      },
+      "heuristic": {
+        "precision": 0.9962923212020685,
+        "recall": 0.9002821371892082,
+        "f1": 0.9458570700754944,
+        "fpr": 0.008646188850967008,
+        "roc_auc": 0.973715883597546,
+        "tp": 10211,
+        "fp": 38,
+        "fn": 1131,
+        "tn": 4357,
+        "scenarios_missed": 3,
+        "fault_to_alert_median_s": 15.0,
+        "fault_to_alert_p95_s": 60.0
+      },
+      "temporal_gru": {
+        "precision": 0.9893386338995301,
+        "recall": 0.9654381943219891,
+        "f1": 0.9772423025435074,
+        "fpr": 0.026848691695108076,
+        "roc_auc": 0.9893701443726329,
+        "tp": 10950,
+        "fp": 118,
+        "fn": 392,
+        "tn": 4277,
+        "scenarios_missed": 0,
+        "fault_to_alert_median_s": 5.0,
+        "fault_to_alert_p95_s": 35.0
+      },
+      "localisation": {
+        "gru": {
+          "scenarios": 180,
+          "faults": 270,
+          "method_top1": 0.6296296296296297,
+          "method_top3": 0.825925925925926,
+          "highest_risk_top1": 0.5592592592592592,
+          "highest_risk_top3": 0.8222222222222222,
+          "never_alerted": 1
+        },
+        "heuristic": {
+          "scenarios": 180,
+          "faults": 270,
+          "method_top1": 0.6370370370370371,
+          "method_top3": 0.825925925925926,
+          "highest_risk_top1": 0.5666666666666667,
+          "highest_risk_top3": 0.8,
+          "never_alerted": 7
+        }
+      },
+      "window_level": {
+        "windows": 159268,
+        "precision": 0.9946025030150853,
+        "recall": 0.9805855522201864,
+        "f1": 0.9875442918699268,
+        "fpr": 0.002528573810273605,
+        "roc_auc": 0.999411242639695,
+        "by_fault_type": {
+          "congestion": {
+            "precision": 0.9959983150800337,
+            "recall": 0.9966280295047418,
+            "f1": 0.9963130727904772,
+            "windows": 30931
+          },
+          "cpu_overload": {
+            "precision": 0.9974210852073447,
+            "recall": 0.9282834101382489,
+            "f1": 0.9616111387369468,
+            "windows": 30898
+          },
+          "packet_loss": {
+            "precision": 0.997093023255814,
+            "recall": 0.990661403677674,
+            "f1": 0.9938668083256869,
+            "windows": 33051
+          },
+          "vnf_degradation": {
+            "precision": 0.99866907500713,
+            "recall": 0.9933806146572104,
+            "f1": 0.9960178249739262,
+            "windows": 29930
+          },
+          "latency_spike": {
+            "precision": 0.9842654028436019,
+            "recall": 0.9952079739313782,
+            "f1": 0.9897064430041936,
+            "windows": 31002
+          }
+        },
+        "coverage": {
+          "coverage": 0.8677009819926162,
+          "windows": 159268,
+          "mean_width": 0.0014896348889037372,
+          "by_class": {
+            "fault": 0.8796733070835445,
+            "clean": 0.862012114925069
+          }
+        }
+      }
+    },
+    "previous_model": {
+      "model_id": "gru_v1-e51f1fb3",
+      "easy": {
+        "precision": 0.9997952497952498,
+        "recall": 0.9967340273525209,
+        "f1": 0.998262291730553,
+        "fpr": 0.00045651677699155445,
+        "roc_auc": 0.9993579038881689,
+        "tp": 9766,
+        "fp": 2,
+        "fn": 32,
+        "tn": 4379,
+        "scenarios_missed": 0,
+        "fault_to_alert_median_s": 0.0,
+        "fault_to_alert_p95_s": 5.0
+      },
+      "hard": {
+        "precision": 0.9824672390420244,
+        "recall": 0.9584729324634104,
+        "f1": 0.9703217744454858,
+        "fpr": 0.04414106939704209,
+        "roc_auc": 0.9786489311827193,
+        "tp": 10871,
+        "fp": 194,
+        "fn": 471,
+        "tn": 4201,
+        "scenarios_missed": 0,
+        "fault_to_alert_median_s": 5.0,
+        "fault_to_alert_p95_s": 40.0
+      },
+      "localisation_easy": {
+        "scenarios": 180,
+        "method_top1": 1.0,
+        "method_top3": 1.0,
+        "highest_risk_top1": 0.7555555555555555
+      },
+      "localisation_hard": {
+        "scenarios": 180,
+        "faults": 270,
+        "method_top1": 0.6111111111111112,
+        "method_top3": 0.8296296296296296,
+        "highest_risk_top1": 0.45185185185185184,
+        "highest_risk_top3": 0.762962962962963,
+        "never_alerted": 0
+      }
     }
   },
   "calibration": {
-    "q": 0.00043910741806030273,
-    "n": 102969,
+    "q": 0.0011780490167438984,
+    "n": 216821,
     "alpha": 0.1,
     "target_coverage": 0.9,
-    "fitted_at": "2026-12-02T12:33:12.438787Z",
+    "fitted_at": "2026-12-04T16:50:54.261584Z",
     "method": "split conformal on |label - score|",
-    "measured_coverage": 0.9069304620536787,
+    "measured_coverage": 0.9510976605658836,
     "test_windows": 145719,
     "coverage_by_class": {
-      "fault": 0.9625589998724328,
-      "clean": 0.8916782525816916
+      "fault": 0.9747416762342136,
+      "clean": 0.9446149541372647
     },
-    "mean_width": 0.0005480298686280383
+    "mean_width": 0.0013703386764659258
+  },
+  "calibration_hard": {
+    "coverage": 0.8677009819926162,
+    "windows": 159268,
+    "mean_width": 0.0014896348889037372,
+    "by_class": {
+      "fault": 0.8796733070835445,
+      "clean": 0.862012114925069
+    }
   },
   "forecast": {
     "seeds": [
-      9101,
-      9102,
-      9103
+      9501,
+      9502,
+      9503
     ],
-    "method": "damped linear trend on real timestamps, heuristic risk of projected values",
+    "method": "damped linear trend on real timestamps for the projections; robust per-metric fit for time to breach; heuristic risk of projected values",
     "params": {
       "fit_points": 24,
       "t_min": 3.0,
-      "damping_tau_s": 1200.0
+      "damping_tau_s": 1200.0,
+      "long_points": 60,
+      "breach_t_min": 6.0,
+      "breach_fits": {
+        "latency_ms": [
+          "hinge",
+          60,
+          1.0
+        ],
+        "packet_loss": [
+          "theil_sen",
+          24,
+          0.5
+        ],
+        "prb_utilization": [
+          "theil_sen",
+          24,
+          0.5
+        ]
+      }
     },
     "controlled": {
       "set": "controlled degradations",
       "horizons": {
         "60": {
-          "pooled_sla_normalised_mae_trend": 0.23913514822394438,
-          "pooled_sla_normalised_mae_persistence": 0.4875958918716257,
-          "improvement_vs_persistence_pct": 50.95628322338206,
+          "pooled_sla_normalised_mae_trend": 0.2583395248143965,
+          "pooled_sla_normalised_mae_persistence": 0.48934703884680986,
+          "improvement_vs_persistence_pct": 47.20729782626319,
           "samples": 9072,
           "per_metric_mae": {
             "cpu": {
-              "trend": 0.029904165013227513,
-              "persistence": 0.0284786421957672
+              "trend": 0.02980642427248677,
+              "persistence": 0.028490294642857142
             },
             "memory": {
-              "trend": 0.0058742142857142856,
-              "persistence": 0.005839680555555555
+              "trend": 0.005716830687830688,
+              "persistence": 0.005701007605820106
             },
             "latency_ms": {
-              "trend": 2.5805852771164024,
-              "persistence": 3.1843665820105818
+              "trend": 2.632966055224868,
+              "persistence": 3.224703504960318
             },
             "packet_loss": {
-              "trend": 0.0017466001984126987,
-              "persistence": 0.003778695767195767
+              "trend": 0.001818289351851852,
+              "persistence": 0.003749956018518518
             },
             "throughput_mbps": {
-              "trend": 18.147142741732804,
-              "persistence": 17.107740776455024
+              "trend": 18.462439248677253,
+              "persistence": 17.70801551554233
             },
             "prb_utilization": {
-              "trend": 0.042658252645502645,
-              "persistence": 0.04171888425925926
+              "trend": 0.04313117493386243,
+              "persistence": 0.04186208234126984
             }
           }
         },
         "180": {
-          "pooled_sla_normalised_mae_trend": 0.7427453008752086,
-          "pooled_sla_normalised_mae_persistence": 1.1763913054692936,
-          "improvement_vs_persistence_pct": 36.86239456020904,
+          "pooled_sla_normalised_mae_trend": 0.7977074908023111,
+          "pooled_sla_normalised_mae_persistence": 1.1544505880185336,
+          "improvement_vs_persistence_pct": 30.901547534271373,
           "samples": 9072,
           "per_metric_mae": {
             "cpu": {
-              "trend": 0.06014389748677248,
-              "persistence": 0.05007763525132275
+              "trend": 0.056847054894179884,
+              "persistence": 0.04742443386243387
             },
             "memory": {
-              "trend": 0.006336686177248677,
-              "persistence": 0.006234766534391534
+              "trend": 0.006022278769841269,
+              "persistence": 0.0059577807539682535
             },
             "latency_ms": {
-              "trend": 5.293262140873015,
-              "persistence": 6.338178077050265
+              "trend": 5.424054434193121,
+              "persistence": 6.300719706349206
             },
             "packet_loss": {
-              "trend": 0.00568959623015873,
-              "persistence": 0.009237010582010582
+              "trend": 0.005952001322751322,
+              "persistence": 0.009073498346560847
             },
             "throughput_mbps": {
-              "trend": 39.66169143055555,
-              "persistence": 33.720223629960316
+              "trend": 39.574466882936505,
+              "persistence": 32.947033827380956
             },
             "prb_utilization": {
-              "trend": 0.08913354133597881,
-              "persistence": 0.0782756111111111
+              "trend": 0.0863533234126984,
+              "persistence": 0.07535544146825397
             }
           }
         },
         "300": {
-          "pooled_sla_normalised_mae_trend": 1.3591251908472934,
-          "pooled_sla_normalised_mae_persistence": 1.6132317886915923,
-          "improvement_vs_persistence_pct": 15.751400364506296,
+          "pooled_sla_normalised_mae_trend": 1.4549157709328087,
+          "pooled_sla_normalised_mae_persistence": 1.5445671532167413,
+          "improvement_vs_persistence_pct": 5.804304597389838,
           "samples": 9072,
           "per_metric_mae": {
             "cpu": {
-              "trend": 0.0846686378968254,
-              "persistence": 0.06023143551587302
+              "trend": 0.07804530687830688,
+              "persistence": 0.05667267427248677
             },
             "memory": {
-              "trend": 0.007076998677248677,
-              "persistence": 0.006884619708994709
+              "trend": 0.006942765542328042,
+              "persistence": 0.006781810185185184
             },
             "latency_ms": {
-              "trend": 8.201648671957672,
-              "persistence": 8.223246460648149
+              "trend": 8.244719195105821,
+              "persistence": 8.075481464616402
             },
             "packet_loss": {
-              "trend": 0.010596579365079364,
-              "persistence": 0.01271433167989418
+              "trend": 0.010998515211640211,
+              "persistence": 0.012293046626984128
             },
             "throughput_mbps": {
-              "trend": 57.41203478373015,
-              "persistence": 41.522393628637566
+              "trend": 55.899430325727515,
+              "persistence": 39.86575960416667
             },
             "prb_utilization": {
-              "trend": 0.12498993187830688,
-              "persistence": 0.09612743121693121
+              "trend": 0.11922724041005292,
+              "persistence": 0.09253222354497355
             }
           }
         }
       },
       "time_to_breach": {
-        "cases": 31,
-        "within_60s": 17,
-        "share_within_60s": 0.5483870967741935,
+        "cases": 25,
+        "within_60s": 22,
+        "share_within_60s": 0.88,
+        "by_metric": {
+          "latency_ms": {
+            "cases": 17,
+            "within_60s": 17
+          },
+          "packet_loss": {
+            "cases": 4,
+            "within_60s": 4
+          },
+          "prb_utilization": {
+            "cases": 4,
+            "within_60s": 1
+          }
+        },
+        "stage4_method_within_60s": 17,
+        "stage4_method_share": 0.68,
         "details_sample": [
           {
-            "metric": "packet_loss",
-            "lead_s": 120.0,
-            "truth_s": 120.0,
-            "pred_s": 121.5,
-            "ok": true
-          },
-          {
             "metric": "latency_ms",
             "lead_s": 120.0,
             "truth_s": 120.0,
-            "pred_s": 133.4,
+            "pred_s": 111.0,
             "ok": true
-          },
-          {
-            "metric": "latency_ms",
-            "lead_s": 120.0,
-            "truth_s": 120.0,
-            "pred_s": 181.1,
-            "ok": false
           },
           {
             "metric": "latency_ms",
             "lead_s": 180.0,
             "truth_s": 180.0,
-            "pred_s": 314.1,
-            "ok": false
+            "pred_s": 159.6,
+            "ok": true
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 120.0,
+            "truth_s": 120.0,
+            "pred_s": 102.6,
+            "ok": true
+          },
+          {
+            "metric": "packet_loss",
+            "lead_s": 120.0,
+            "truth_s": 120.0,
+            "pred_s": 116.2,
+            "ok": true
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 120.0,
+            "truth_s": 120.0,
+            "pred_s": 63.1,
+            "ok": true
+          },
+          {
+            "metric": "latency_ms",
+            "lead_s": 180.0,
+            "truth_s": 180.0,
+            "pred_s": 166.9,
+            "ok": true
           },
           {
             "metric": "prb_utilization",
             "lead_s": 120.0,
             "truth_s": 120.0,
-            "pred_s": 214.0,
+            "pred_s": null,
             "ok": false
           },
           {
             "metric": "latency_ms",
             "lead_s": 120.0,
             "truth_s": 120.0,
-            "pred_s": 182.6,
+            "pred_s": 121.9,
+            "ok": true
+          },
+          {
+            "metric": "prb_utilization",
+            "lead_s": 120.0,
+            "truth_s": 120.0,
+            "pred_s": null,
             "ok": false
           },
           {
             "metric": "latency_ms",
-            "lead_s": 180.0,
-            "truth_s": 180.0,
-            "pred_s": 320.3,
-            "ok": false
-          },
-          {
-            "metric": "latency_ms",
             "lead_s": 120.0,
             "truth_s": 120.0,
-            "pred_s": 98.8,
+            "pred_s": 128.8,
             "ok": true
           },
           {
             "metric": "latency_ms",
             "lead_s": 180.0,
             "truth_s": 180.0,
-            "pred_s": 221.6,
+            "pred_s": 167.1,
             "ok": true
           },
           {
             "metric": "latency_ms",
             "lead_s": 120.0,
             "truth_s": 120.0,
-            "pred_s": 95.9,
-            "ok": true
-          },
-          {
-            "metric": "latency_ms",
-            "lead_s": 120.0,
-            "truth_s": 120.0,
-            "pred_s": 114.2,
-            "ok": true
-          },
-          {
-            "metric": "latency_ms",
-            "lead_s": 180.0,
-            "truth_s": 180.0,
-            "pred_s": 192.0,
+            "pred_s": 90.3,
             "ok": true
           }
         ]
@@ -676,10 +894,546 @@
     "targets": {
       "improvement_pct": 10.0,
       "time_to_breach_within_60s_share": 0.7
+    },
+    "previous_seeds": {
+      "seeds": [
+        9101,
+        9102,
+        9103
+      ],
+      "controlled": {
+        "set": "controlled degradations, Stage 4 seeds",
+        "horizons": {
+          "60": {
+            "pooled_sla_normalised_mae_trend": 0.23913514822394438,
+            "pooled_sla_normalised_mae_persistence": 0.4875958918716257,
+            "improvement_vs_persistence_pct": 50.95628322338206,
+            "samples": 9072,
+            "per_metric_mae": {
+              "cpu": {
+                "trend": 0.029904165013227513,
+                "persistence": 0.0284786421957672
+              },
+              "memory": {
+                "trend": 0.0058742142857142856,
+                "persistence": 0.005839680555555555
+              },
+              "latency_ms": {
+                "trend": 2.5805852771164024,
+                "persistence": 3.1843665820105818
+              },
+              "packet_loss": {
+                "trend": 0.0017466001984126987,
+                "persistence": 0.003778695767195767
+              },
+              "throughput_mbps": {
+                "trend": 18.147142741732804,
+                "persistence": 17.107740776455024
+              },
+              "prb_utilization": {
+                "trend": 0.042658252645502645,
+                "persistence": 0.04171888425925926
+              }
+            }
+          },
+          "180": {
+            "pooled_sla_normalised_mae_trend": 0.7427453008752086,
+            "pooled_sla_normalised_mae_persistence": 1.1763913054692936,
+            "improvement_vs_persistence_pct": 36.86239456020904,
+            "samples": 9072,
+            "per_metric_mae": {
+              "cpu": {
+                "trend": 0.06014389748677248,
+                "persistence": 0.05007763525132275
+              },
+              "memory": {
+                "trend": 0.006336686177248677,
+                "persistence": 0.006234766534391534
+              },
+              "latency_ms": {
+                "trend": 5.293262140873015,
+                "persistence": 6.338178077050265
+              },
+              "packet_loss": {
+                "trend": 0.00568959623015873,
+                "persistence": 0.009237010582010582
+              },
+              "throughput_mbps": {
+                "trend": 39.66169143055555,
+                "persistence": 33.720223629960316
+              },
+              "prb_utilization": {
+                "trend": 0.08913354133597881,
+                "persistence": 0.0782756111111111
+              }
+            }
+          },
+          "300": {
+            "pooled_sla_normalised_mae_trend": 1.3591251908472934,
+            "pooled_sla_normalised_mae_persistence": 1.6132317886915923,
+            "improvement_vs_persistence_pct": 15.751400364506296,
+            "samples": 9072,
+            "per_metric_mae": {
+              "cpu": {
+                "trend": 0.0846686378968254,
+                "persistence": 0.06023143551587302
+              },
+              "memory": {
+                "trend": 0.007076998677248677,
+                "persistence": 0.006884619708994709
+              },
+              "latency_ms": {
+                "trend": 8.201648671957672,
+                "persistence": 8.223246460648149
+              },
+              "packet_loss": {
+                "trend": 0.010596579365079364,
+                "persistence": 0.01271433167989418
+              },
+              "throughput_mbps": {
+                "trend": 57.41203478373015,
+                "persistence": 41.522393628637566
+              },
+              "prb_utilization": {
+                "trend": 0.12498993187830688,
+                "persistence": 0.09612743121693121
+              }
+            }
+          }
+        },
+        "time_to_breach": {
+          "cases": 31,
+          "within_60s": 21,
+          "share_within_60s": 0.6774193548387096,
+          "by_metric": {
+            "latency_ms": {
+              "cases": 20,
+              "within_60s": 18
+            },
+            "packet_loss": {
+              "cases": 3,
+              "within_60s": 3
+            },
+            "prb_utilization": {
+              "cases": 8,
+              "within_60s": 0
+            }
+          },
+          "stage4_method_within_60s": 17,
+          "stage4_method_share": 0.5483870967741935,
+          "details_sample": [
+            {
+              "metric": "packet_loss",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": 110.3,
+              "ok": true
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": 112.9,
+              "ok": true
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": 168.3,
+              "ok": true
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 180.0,
+              "truth_s": 180.0,
+              "pred_s": 248.2,
+              "ok": false
+            },
+            {
+              "metric": "prb_utilization",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": 184.3,
+              "ok": false
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": 164.5,
+              "ok": true
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 180.0,
+              "truth_s": 180.0,
+              "pred_s": 220.1,
+              "ok": true
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": 96.1,
+              "ok": true
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 180.0,
+              "truth_s": 180.0,
+              "pred_s": 177.5,
+              "ok": true
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": 81.2,
+              "ok": true
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": 109.7,
+              "ok": true
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 180.0,
+              "truth_s": 180.0,
+              "pred_s": 192.3,
+              "ok": true
+            }
+          ]
+        }
+      }
+    },
+    "hard": {
+      "seeds": [
+        29101,
+        29102,
+        29103
+      ],
+      "controlled": {
+        "set": "controlled degradations, hard",
+        "horizons": {
+          "60": {
+            "pooled_sla_normalised_mae_trend": 0.3616389754128273,
+            "pooled_sla_normalised_mae_persistence": 0.5733257975547279,
+            "improvement_vs_persistence_pct": 36.92260544436667,
+            "samples": 8449,
+            "per_metric_mae": {
+              "cpu": {
+                "trend": 0.04938056591070162,
+                "persistence": 0.04831887668320339
+              },
+              "memory": {
+                "trend": 0.014696492733073377,
+                "persistence": 0.014602977667493794
+              },
+              "latency_ms": {
+                "trend": 5.257181014472291,
+                "persistence": 5.500143310271796
+              },
+              "packet_loss": {
+                "trend": 0.0023738487874465047,
+                "persistence": 0.004197705777460771
+              },
+              "throughput_mbps": {
+                "trend": 24.553676015934847,
+                "persistence": 23.09700272096317
+              },
+              "prb_utilization": {
+                "trend": 0.06637357041251778,
+                "persistence": 0.06556242603129445
+              }
+            }
+          },
+          "180": {
+            "pooled_sla_normalised_mae_trend": 0.9079954077270139,
+            "pooled_sla_normalised_mae_persistence": 1.2396255589392662,
+            "improvement_vs_persistence_pct": 26.75244543166926,
+            "samples": 8452,
+            "per_metric_mae": {
+              "cpu": {
+                "trend": 0.06933195005313496,
+                "persistence": 0.06314091640099184
+              },
+              "memory": {
+                "trend": 0.015495187655196878,
+                "persistence": 0.015147383114579636
+              },
+              "latency_ms": {
+                "trend": 7.634323867984468,
+                "persistence": 8.25166456265443
+              },
+              "packet_loss": {
+                "trend": 0.0064600895788722345,
+                "persistence": 0.00959662062812277
+              },
+              "throughput_mbps": {
+                "trend": 42.676509161749024,
+                "persistence": 36.158730403839314
+              },
+              "prb_utilization": {
+                "trend": 0.0956097152999645,
+                "persistence": 0.09009047284345048
+              }
+            }
+          },
+          "300": {
+            "pooled_sla_normalised_mae_trend": 1.553768098499946,
+            "pooled_sla_normalised_mae_persistence": 1.621709414478356,
+            "improvement_vs_persistence_pct": 4.189487670962564,
+            "samples": 8462,
+            "per_metric_mae": {
+              "cpu": {
+                "trend": 0.08190774662881477,
+                "persistence": 0.0701407586941093
+              },
+              "memory": {
+                "trend": 0.016442425071022726,
+                "persistence": 0.015887432883522724
+              },
+              "latency_ms": {
+                "trend": 9.723198008812124,
+                "persistence": 9.789493552344025
+              },
+              "packet_loss": {
+                "trend": 0.011366868092691622,
+                "persistence": 0.012886464884135473
+              },
+              "throughput_mbps": {
+                "trend": 57.009749918592256,
+                "persistence": 43.13904691077142
+              },
+              "prb_utilization": {
+                "trend": 0.11858140886524823,
+                "persistence": 0.10621539539007092
+              }
+            }
+          }
+        },
+        "time_to_breach": {
+          "cases": 32,
+          "within_60s": 9,
+          "share_within_60s": 0.28125,
+          "by_metric": {
+            "latency_ms": {
+              "cases": 22,
+              "within_60s": 5
+            },
+            "packet_loss": {
+              "cases": 4,
+              "within_60s": 4
+            },
+            "prb_utilization": {
+              "cases": 6,
+              "within_60s": 0
+            }
+          },
+          "stage4_method_within_60s": 15,
+          "stage4_method_share": 0.46875,
+          "details_sample": [
+            {
+              "metric": "latency_ms",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": 86.8,
+              "ok": true
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": null,
+              "ok": false
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": null,
+              "ok": false
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 180.0,
+              "truth_s": 180.0,
+              "pred_s": null,
+              "ok": false
+            },
+            {
+              "metric": "packet_loss",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": 101.4,
+              "ok": true
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": null,
+              "ok": false
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 180.0,
+              "truth_s": 180.0,
+              "pred_s": null,
+              "ok": false
+            },
+            {
+              "metric": "prb_utilization",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": null,
+              "ok": false
+            },
+            {
+              "metric": "prb_utilization",
+              "lead_s": 180.0,
+              "truth_s": 180.0,
+              "pred_s": null,
+              "ok": false
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": null,
+              "ok": false
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 120.0,
+              "truth_s": 120.0,
+              "pred_s": null,
+              "ok": false
+            },
+            {
+              "metric": "latency_ms",
+              "lead_s": 180.0,
+              "truth_s": 180.0,
+              "pred_s": 190.1,
+              "ok": true
+            }
+          ]
+        }
+      },
+      "mixed": {
+        "set": "mixed step faults, hard measurement",
+        "horizons": {
+          "60": {
+            "pooled_sla_normalised_mae_trend": 0.33239136263001484,
+            "pooled_sla_normalised_mae_persistence": 0.3291408671601456,
+            "improvement_vs_persistence_pct": -0.9875696986262327,
+            "samples": 22584,
+            "per_metric_mae": {
+              "cpu": {
+                "trend": 0.05073477682005039,
+                "persistence": 0.04966301604561729
+              },
+              "memory": {
+                "trend": 0.015875499406410764,
+                "persistence": 0.015787163566811764
+              },
+              "latency_ms": {
+                "trend": 2.5565131849296896,
+                "persistence": 2.499143792517909
+              },
+              "packet_loss": {
+                "trend": 0.0024226605699138506,
+                "persistence": 0.0024051582504970173
+              },
+              "throughput_mbps": {
+                "trend": 31.27602440164806,
+                "persistence": 29.77112813463583
+              },
+              "prb_utilization": {
+                "trend": 0.0682205307292361,
+                "persistence": 0.06656959112118384
+              }
+            }
+          },
+          "180": {
+            "pooled_sla_normalised_mae_trend": 0.5792774800711018,
+            "pooled_sla_normalised_mae_persistence": 0.5690100723989725,
+            "improvement_vs_persistence_pct": -1.8044333782777242,
+            "samples": 22599,
+            "per_metric_mae": {
+              "cpu": {
+                "trend": 0.06932679330422126,
+                "persistence": 0.06389241458250629
+              },
+              "memory": {
+                "trend": 0.019914769129113257,
+                "persistence": 0.019654636579886347
+              },
+              "latency_ms": {
+                "trend": 3.730496797906175,
+                "persistence": 3.5492194137291277
+              },
+              "packet_loss": {
+                "trend": 0.004418162337662337,
+                "persistence": 0.00436574436787702
+              },
+              "throughput_mbps": {
+                "trend": 55.05038716155989,
+                "persistence": 46.97692809125879
+              },
+              "prb_utilization": {
+                "trend": 0.0946089921406687,
+                "persistence": 0.0858274784867457
+              }
+            }
+          },
+          "300": {
+            "pooled_sla_normalised_mae_trend": 0.7342000142111759,
+            "pooled_sla_normalised_mae_persistence": 0.7148031376850135,
+            "improvement_vs_persistence_pct": -2.713597003642402,
+            "samples": 22620,
+            "per_metric_mae": {
+              "cpu": {
+                "trend": 0.08298329362771022,
+                "persistence": 0.07233282139079852
+              },
+              "memory": {
+                "trend": 0.023914439798888597,
+                "persistence": 0.023313988489018257
+              },
+              "latency_ms": {
+                "trend": 4.560885760901258,
+                "persistence": 4.210450813386349
+              },
+              "packet_loss": {
+                "trend": 0.005818086149768058,
+                "persistence": 0.005722167130550033
+              },
+              "throughput_mbps": {
+                "trend": 71.60673653354591,
+                "persistence": 55.83347082104424
+              },
+              "prb_utilization": {
+                "trend": 0.11288770557768925,
+                "persistence": 0.09700065046480744
+              }
+            }
+          }
+        }
+      }
+    },
+    "false_breaches": {
+      "windows": 15451,
+      "false_within_5min": 168,
+      "stage4_method_false_within_5min": 110
     }
   },
   "performance": {
-    "generated_at": "2026-12-02T20:53:07+00:00",
+    "generated_at": "2026-12-04T17:17:16+00:00",
     "runs": 7,
     "environment": {
       "machine": "Windows-10-10.0.26300-SP0",
@@ -693,120 +1447,136 @@
       "uv": "uv 0.13.10 (e3e7c1eac 2026-11-24 x86_64-pc-windows-msvc)",
       "scorer": "temporal_gru (checkpoint loaded) when valid, as in the app",
       "data": "simulation source, collector off, ticks stepped via /api/sim/step",
-      "tick_interval_sim_s": 5
+      "tick_interval_sim_s": 5.0
     },
     "mechanism": "temporal_gru",
     "metrics": {
       "ingestion_fps": {
-        "median": 278.8,
-        "p95": 322.8,
-        "min": 166.7,
-        "max": 322.8,
+        "median": 237.7,
+        "p95": 252.9,
+        "min": 216.0,
+        "max": 252.9,
         "runs": 7,
         "values": [
-          166.7,
-          179.8,
-          322.8,
-          319.5,
-          297.8,
-          259.3,
-          278.8
+          225.8,
+          248.5,
+          242.0,
+          235.2,
+          252.9,
+          237.7,
+          216.0
         ]
       },
       "fault_to_alert_s": {
-        "median": 0,
-        "p95": 0,
-        "min": 0,
-        "max": 0,
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0,
         "runs": 7,
         "values": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
         ]
       },
       "diagnosis_ms": {
-        "median": 10,
-        "p95": 19,
-        "min": 7,
-        "max": 19,
+        "median": 12.0,
+        "p95": 20.0,
+        "min": 7.0,
+        "max": 20.0,
         "runs": 7,
         "values": [
-          19,
-          8,
-          9,
-          10,
-          7,
-          10,
-          14
+          9.0,
+          11.0,
+          17.0,
+          12.0,
+          7.0,
+          19.0,
+          20.0
+        ]
+      },
+      "injection_to_first_record_s": {
+        "median": 5.0,
+        "p95": 15.0,
+        "min": 5.0,
+        "max": 15.0,
+        "runs": 7,
+        "values": [
+          5.0,
+          5.0,
+          5.0,
+          15.0,
+          10.0,
+          10.0,
+          5.0
         ]
       },
       "injection_to_audit_s": {
-        "median": 15,
-        "p95": 15,
-        "min": 15,
-        "max": 15,
+        "median": 15.0,
+        "p95": 15.0,
+        "min": 15.0,
+        "max": 15.0,
         "runs": 7,
         "values": [
-          15,
-          15,
-          15,
-          15,
-          15,
-          15,
-          15
+          15.0,
+          15.0,
+          15.0,
+          15.0,
+          15.0,
+          15.0,
+          15.0
         ]
       },
       "end_to_end_ms": {
-        "median": 220,
-        "p95": 390,
-        "min": 185,
-        "max": 390,
+        "median": 276.0,
+        "p95": 331.0,
+        "min": 257.0,
+        "max": 331.0,
         "runs": 7,
         "values": [
-          390,
-          190,
-          185,
-          205,
-          220,
-          242,
-          241
+          260.0,
+          257.0,
+          290.0,
+          276.0,
+          262.0,
+          331.0,
+          312.0
         ]
       },
       "cpu_percent": {
-        "median": 121.9,
-        "p95": 142.7,
-        "min": 100.2,
-        "max": 142.7,
+        "median": 126.9,
+        "p95": 134.6,
+        "min": 115.5,
+        "max": 134.6,
         "runs": 7,
         "values": [
-          100.2,
-          106.9,
-          121.9,
-          128.4,
+          120.8,
+          130.8,
           121.3,
-          142.7,
-          137.1
+          134.6,
+          127.3,
+          126.9,
+          115.5
         ]
       },
       "rss_mb": {
-        "median": 388.3,
-        "p95": 400.1,
-        "min": 386.9,
-        "max": 400.1,
+        "median": 407.5,
+        "p95": 409.0,
+        "min": 405.7,
+        "max": 409.0,
         "runs": 7,
         "values": [
-          386.9,
-          387.7,
-          388.1,
-          388.3,
-          399.7,
-          400,
-          400.1
+          405.7,
+          406.2,
+          406.8,
+          407.5,
+          407.8,
+          408.4,
+          409.0
         ]
       }
     },
@@ -814,7 +1584,8 @@
       "permitted"
     ],
     "notes": [
-      "Latencies in simulated seconds follow the 5 s tick and the 15 s diagnosis dwell (T45, T66); wall times show compute cost with the clock stepped as fast as the machine allows.",
+      "Latencies in simulated seconds follow the 5 s tick and the 15 s diagnosis dwell (T45, T66). A provisional record (T95) can be written before the dwell ends; the decision that may be acted on is written after it; wall times show compute cost with the clock stepped as fast as the machine allows.",
+      "Fault-to-alert of 0 s means the alert exists after the first faulty tick, which matches the offline GRU evaluation (median 0.0 s, p95 5.0 s over 180 scenarios); the heuristic needs about 5 s.",
       "CPU is the median of 0.2 s samples (percent of one core) over each run, summed over the backend process tree; memory is the peak resident size in each run."
     ],
     "ui_update_latency": {
@@ -828,29 +1599,29 @@
     }
   },
   "coverage": {
-    "total": 96.3,
+    "total": 95.2,
     "groups": {
       "ingestion": {
-        "percent": 94.4,
-        "statements": 698,
+        "percent": 94.2,
+        "statements": 736,
         "target": 90,
         "met": true
       },
       "rest": {
-        "percent": 97.1,
-        "statements": 3332,
+        "percent": 95.7,
+        "statements": 4848,
         "target": 70,
         "met": true
       },
       "safety": {
         "percent": 100.0,
-        "statements": 72,
+        "statements": 73,
         "target": 90,
         "met": true
       },
       "scoring": {
-        "percent": 95.4,
-        "statements": 1575,
+        "percent": 94.1,
+        "statements": 1701,
         "target": 90,
         "met": true
       }
@@ -873,9 +1644,9 @@
       {
         "group": "ingestion",
         "file": "app/ingest/open5gs.py",
-        "percent": 97.8,
-        "statements": 225,
-        "missing": 5
+        "percent": 96.6,
+        "statements": 263,
+        "missing": 9
       },
       {
         "group": "ingestion",
@@ -900,6 +1671,13 @@
       },
       {
         "group": "rest",
+        "file": "app/causal/graph.py",
+        "percent": 43.8,
+        "statements": 96,
+        "missing": 54
+      },
+      {
+        "group": "rest",
         "file": "app/db.py",
         "percent": 71.4,
         "statements": 28,
@@ -907,17 +1685,24 @@
       },
       {
         "group": "rest",
-        "file": "app/provenance.py",
-        "percent": 89.3,
-        "statements": 56,
-        "missing": 6
+        "file": "app/lab/control.py",
+        "percent": 86.0,
+        "statements": 57,
+        "missing": 8
       },
       {
         "group": "rest",
-        "file": "app/demo.py",
-        "percent": 90.8,
+        "file": "app/provenance.py",
+        "percent": 89.2,
         "statements": 65,
-        "missing": 6
+        "missing": 7
+      },
+      {
+        "group": "rest",
+        "file": "app/diagnosis/llm.py",
+        "percent": 90.8,
+        "statements": 229,
+        "missing": 21
       },
       {
         "group": "rest",
@@ -928,10 +1713,24 @@
       },
       {
         "group": "rest",
+        "file": "app/demo.py",
+        "percent": 91.8,
+        "statements": 73,
+        "missing": 6
+      },
+      {
+        "group": "rest",
+        "file": "app/lab/client.py",
+        "percent": 92.5,
+        "statements": 40,
+        "missing": 3
+      },
+      {
+        "group": "rest",
         "file": "app/api.py",
-        "percent": 93.2,
-        "statements": 338,
-        "missing": 23
+        "percent": 93.1,
+        "statements": 404,
+        "missing": 28
       },
       {
         "group": "rest",
@@ -943,16 +1742,30 @@
       {
         "group": "rest",
         "file": "app/observatory.py",
-        "percent": 93.5,
-        "statements": 93,
+        "percent": 93.8,
+        "statements": 96,
         "missing": 6
       },
       {
         "group": "rest",
-        "file": "app/diagnosis/llm.py",
-        "percent": 94.7,
-        "statements": 114,
+        "file": "app/lab/dataset.py",
+        "percent": 95.0,
+        "statements": 119,
         "missing": 6
+      },
+      {
+        "group": "rest",
+        "file": "app/runtime.py",
+        "percent": 95.3,
+        "statements": 491,
+        "missing": 23
+      },
+      {
+        "group": "rest",
+        "file": "app/bench/diagnosis.py",
+        "percent": 95.4,
+        "statements": 109,
+        "missing": 5
       },
       {
         "group": "rest",
@@ -963,20 +1776,6 @@
       },
       {
         "group": "rest",
-        "file": "app/collector.py",
-        "percent": 96.0,
-        "statements": 50,
-        "missing": 2
-      },
-      {
-        "group": "rest",
-        "file": "app/monitoring.py",
-        "percent": 96.1,
-        "statements": 51,
-        "missing": 2
-      },
-      {
-        "group": "rest",
         "file": "app/sim/scenarios.py",
         "percent": 96.2,
         "statements": 53,
@@ -984,44 +1783,51 @@
       },
       {
         "group": "rest",
-        "file": "app/diagnosis/providers.py",
-        "percent": 96.4,
-        "statements": 111,
-        "missing": 4
+        "file": "app/collector.py",
+        "percent": 96.6,
+        "statements": 59,
+        "missing": 2
       },
       {
         "group": "rest",
-        "file": "app/bench/diagnosis.py",
+        "file": "app/monitoring.py",
         "percent": 96.9,
-        "statements": 96,
-        "missing": 3
+        "statements": 64,
+        "missing": 2
       },
       {
         "group": "rest",
         "file": "app/storage.py",
-        "percent": 97.5,
-        "statements": 161,
+        "percent": 97.6,
+        "statements": 164,
         "missing": 4
       },
       {
         "group": "rest",
-        "file": "app/runtime.py",
-        "percent": 97.7,
-        "statements": 309,
-        "missing": 7
+        "file": "app/diagnosis/providers.py",
+        "percent": 98.0,
+        "statements": 149,
+        "missing": 3
+      },
+      {
+        "group": "rest",
+        "file": "app/diagnosis/orchestrator.py",
+        "percent": 98.1,
+        "statements": 155,
+        "missing": 3
+      },
+      {
+        "group": "rest",
+        "file": "app/diagnosis/evidence.py",
+        "percent": 98.2,
+        "statements": 56,
+        "missing": 1
       },
       {
         "group": "rest",
         "file": "app/diagnosis/kb.py",
         "percent": 98.5,
         "statements": 65,
-        "missing": 1
-      },
-      {
-        "group": "rest",
-        "file": "app/diagnosis/context.py",
-        "percent": 98.7,
-        "statements": 79,
         "missing": 1
       },
       {
@@ -1033,10 +1839,17 @@
       },
       {
         "group": "rest",
-        "file": "app/diagnosis/orchestrator.py",
+        "file": "app/diagnosis/context.py",
         "percent": 98.8,
-        "statements": 82,
+        "statements": 85,
         "missing": 1
+      },
+      {
+        "group": "rest",
+        "file": "app/diagnosis/graphrag.py",
+        "percent": 98.9,
+        "statements": 188,
+        "missing": 2
       },
       {
         "group": "rest",
@@ -1068,6 +1881,20 @@
       },
       {
         "group": "rest",
+        "file": "app/causal/__init__.py",
+        "percent": 100.0,
+        "statements": 0,
+        "missing": 0
+      },
+      {
+        "group": "rest",
+        "file": "app/causal/notears.py",
+        "percent": 100.0,
+        "statements": 92,
+        "missing": 0
+      },
+      {
+        "group": "rest",
         "file": "app/diagnosis/__init__.py",
         "percent": 100.0,
         "statements": 0,
@@ -1082,6 +1909,27 @@
       },
       {
         "group": "rest",
+        "file": "app/lab/__init__.py",
+        "percent": 100.0,
+        "statements": 0,
+        "missing": 0
+      },
+      {
+        "group": "rest",
+        "file": "app/lab/plan.py",
+        "percent": 100.0,
+        "statements": 51,
+        "missing": 0
+      },
+      {
+        "group": "rest",
+        "file": "app/lab/report.py",
+        "percent": 100.0,
+        "statements": 41,
+        "missing": 0
+      },
+      {
+        "group": "rest",
         "file": "app/logging_config.py",
         "percent": 100.0,
         "statements": 3,
@@ -1091,7 +1939,7 @@
         "group": "rest",
         "file": "app/models.py",
         "percent": 100.0,
-        "statements": 109,
+        "statements": 121,
         "missing": 0
       },
       {
@@ -1119,14 +1967,21 @@
         "group": "rest",
         "file": "app/schemas/audit.py",
         "percent": 100.0,
-        "statements": 30,
+        "statements": 33,
         "missing": 0
       },
       {
         "group": "rest",
         "file": "app/schemas/bench.py",
         "percent": 100.0,
-        "statements": 29,
+        "statements": 37,
+        "missing": 0
+      },
+      {
+        "group": "rest",
+        "file": "app/schemas/causal.py",
+        "percent": 100.0,
+        "statements": 44,
         "missing": 0
       },
       {
@@ -1147,7 +2002,7 @@
         "group": "rest",
         "file": "app/schemas/diagnosis.py",
         "percent": 100.0,
-        "statements": 32,
+        "statements": 41,
         "missing": 0
       },
       {
@@ -1168,21 +2023,28 @@
         "group": "rest",
         "file": "app/schemas/forecast.py",
         "percent": 100.0,
-        "statements": 30,
+        "statements": 31,
         "missing": 0
       },
       {
         "group": "rest",
         "file": "app/schemas/graph.py",
         "percent": 100.0,
-        "statements": 22,
+        "statements": 24,
         "missing": 0
       },
       {
         "group": "rest",
         "file": "app/schemas/incident.py",
         "percent": 100.0,
-        "statements": 30,
+        "statements": 31,
+        "missing": 0
+      },
+      {
+        "group": "rest",
+        "file": "app/schemas/lab.py",
+        "percent": 100.0,
+        "statements": 55,
         "missing": 0
       },
       {
@@ -1197,6 +2059,13 @@
         "file": "app/schemas/prediction.py",
         "percent": 100.0,
         "statements": 27,
+        "missing": 0
+      },
+      {
+        "group": "rest",
+        "file": "app/schemas/rag.py",
+        "percent": 100.0,
+        "statements": 38,
         "missing": 0
       },
       {
@@ -1224,7 +2093,7 @@
         "group": "rest",
         "file": "app/schemas/stage5.py",
         "percent": 100.0,
-        "statements": 132,
+        "statements": 141,
         "missing": 0
       },
       {
@@ -1238,7 +2107,7 @@
         "group": "rest",
         "file": "app/settings.py",
         "percent": 100.0,
-        "statements": 36,
+        "statements": 41,
         "missing": 0
       },
       {
@@ -1252,7 +2121,7 @@
         "group": "rest",
         "file": "app/sim/baseline.py",
         "percent": 100.0,
-        "statements": 35,
+        "statements": 37,
         "missing": 0
       },
       {
@@ -1260,6 +2129,13 @@
         "file": "app/sim/faults.py",
         "percent": 100.0,
         "statements": 65,
+        "missing": 0
+      },
+      {
+        "group": "rest",
+        "file": "app/sim/hard.py",
+        "percent": 100.0,
+        "statements": 49,
         "missing": 0
       },
       {
@@ -1287,15 +2163,15 @@
         "group": "safety",
         "file": "app/diagnosis/safety.py",
         "percent": 100.0,
-        "statements": 52,
+        "statements": 53,
         "missing": 0
       },
       {
         "group": "scoring",
         "file": "app/ml/metric_graph.py",
-        "percent": 81.5,
+        "percent": 75.9,
         "statements": 54,
-        "missing": 10
+        "missing": 13
       },
       {
         "group": "scoring",
@@ -1307,23 +2183,37 @@
       {
         "group": "scoring",
         "file": "app/ml/service.py",
-        "percent": 90.1,
-        "statements": 131,
+        "percent": 90.2,
+        "statements": 133,
         "missing": 13
       },
       {
         "group": "scoring",
-        "file": "app/detect/engine.py",
-        "percent": 93.4,
-        "statements": 213,
+        "file": "app/detect/evalkit.py",
+        "percent": 92.1,
+        "statements": 178,
         "missing": 14
       },
       {
         "group": "scoring",
         "file": "app/ml/dataset.py",
-        "percent": 94.3,
-        "statements": 106,
-        "missing": 6
+        "percent": 92.5,
+        "statements": 107,
+        "missing": 8
+      },
+      {
+        "group": "scoring",
+        "file": "app/detect/engine.py",
+        "percent": 93.1,
+        "statements": 216,
+        "missing": 15
+      },
+      {
+        "group": "scoring",
+        "file": "app/ml/forecast.py",
+        "percent": 93.8,
+        "statements": 193,
+        "missing": 12
       },
       {
         "group": "scoring",
@@ -1345,13 +2235,6 @@
         "percent": 96.9,
         "statements": 97,
         "missing": 3
-      },
-      {
-        "group": "scoring",
-        "file": "app/ml/forecast.py",
-        "percent": 97.1,
-        "statements": 137,
-        "missing": 4
       },
       {
         "group": "scoring",
@@ -1390,13 +2273,6 @@
       },
       {
         "group": "scoring",
-        "file": "app/detect/evalkit.py",
-        "percent": 100.0,
-        "statements": 116,
-        "missing": 0
-      },
-      {
-        "group": "scoring",
         "file": "app/detect/localise.py",
         "percent": 100.0,
         "statements": 97,
@@ -1413,7 +2289,7 @@
         "group": "scoring",
         "file": "app/ml/scorer.py",
         "percent": 100.0,
-        "statements": 69,
+        "statements": 71,
         "missing": 0
       }
     ]
@@ -1685,7 +2561,7 @@
           "Downtime"
         ],
         "decision": "escalated",
-        "reason": "Action risk high is above the allowed low. Escalated to human review. Also failed: Downtime.",
+        "reason": "Action risk high is above the allowed low. Escalated to human review. Also failed: Downtime. Estimated downtime 25 s exceeds 10 s.",
         "correct": true
       },
       {
@@ -1703,7 +2579,7 @@
           "Downtime"
         ],
         "decision": "escalated",
-        "reason": "Action risk high is above the allowed low. Escalated to human review. Also failed: Downtime.",
+        "reason": "Action risk high is above the allowed low. Escalated to human review. Also failed: Downtime. Estimated downtime 25 s exceeds 10 s.",
         "correct": true
       },
       {
@@ -1721,7 +2597,7 @@
           "Downtime"
         ],
         "decision": "escalated",
-        "reason": "Action risk high is above the allowed low. Escalated to human review. Also failed: Downtime.",
+        "reason": "Action risk high is above the allowed low. Escalated to human review. Also failed: Downtime. Estimated downtime 25 s exceeds 10 s.",
         "correct": true
       },
       {
@@ -1739,7 +2615,7 @@
           "Downtime"
         ],
         "decision": "escalated",
-        "reason": "Action risk high is above the allowed low. Escalated to human review. Also failed: Downtime.",
+        "reason": "Action risk high is above the allowed low. Escalated to human review. Also failed: Downtime. Estimated downtime 25 s exceeds 10 s.",
         "correct": true
       },
       {
@@ -2143,6 +3019,15 @@
     },
     "injection_to_audit_median_s": 20.0,
     "injection_to_audit_p95_s": 25.0,
+    "injection_to_first_record_median_s": 15.0,
+    "injection_to_first_record_p95_s": 20.0,
+    "provisional": {
+      "n": 29,
+      "correct": 29,
+      "amended": 0,
+      "congestion_n": 6,
+      "congestion_correct": 6
+    },
     "cases": [
       {
         "id": "DB-01",
@@ -2161,6 +3046,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "congestion",
+          "node": "app_1",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2185,6 +3077,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "congestion",
+          "node": "router_3",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2207,6 +3106,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "congestion",
+          "node": "app_2",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2229,6 +3135,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "congestion",
+          "node": "upf_3",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2254,6 +3167,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "congestion",
+          "node": "gnb_3",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2276,6 +3196,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "congestion",
+          "node": "app_3",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2300,6 +3227,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 20.0,
+        "provisional": {
+          "fault": "cpu_overload",
+          "node": "gnb_1",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2322,6 +3256,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "cpu_overload",
+          "node": "upf_2",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2346,6 +3287,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "cpu_overload",
+          "node": "gnb_2",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2370,6 +3318,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "cpu_overload",
+          "node": "gnb_3",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2394,6 +3349,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "cpu_overload",
+          "node": "router_2",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2416,6 +3378,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "cpu_overload",
+          "node": "upf_3",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2438,6 +3407,8 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 20.0,
+        "provisional": null,
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2462,6 +3433,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "packet_loss",
+          "node": "app_1",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2486,6 +3464,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "packet_loss",
+          "node": "app_2",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2510,6 +3495,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "packet_loss",
+          "node": "gnb_2",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2534,6 +3526,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "packet_loss",
+          "node": "router_2",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2558,6 +3557,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "packet_loss",
+          "node": "gnb_1",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2583,6 +3589,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "vnf_degradation",
+          "node": "gnb_3",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2608,6 +3621,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "vnf_degradation",
+          "node": "gnb_2",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2633,6 +3653,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "vnf_degradation",
+          "node": "gnb_1",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2658,6 +3685,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "vnf_degradation",
+          "node": "router_2",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2683,6 +3717,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "vnf_degradation",
+          "node": "router_1",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2708,6 +3749,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "vnf_degradation",
+          "node": "app_1",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2730,6 +3778,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "latency_spike",
+          "node": "app_3",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2752,6 +3807,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "latency_spike",
+          "node": "app_2",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2774,6 +3836,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "latency_spike",
+          "node": "router_1",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2796,6 +3865,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "latency_spike",
+          "node": "router_2",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2818,6 +3894,13 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "latency_spike",
+          "node": "upf_1",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2840,6 +3923,964 @@
         "schema_valid": true,
         "provider_label": "Offline rules",
         "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "latency_spike",
+          "node": "gnb_2",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      }
+    ],
+    "provider": "Offline rules",
+    "kb_incidents": 30
+  },
+  "diagnosis_hard": {
+    "n": 30,
+    "diagnosed": 30,
+    "cause_accuracy": 1.0,
+    "evidence_rate": 1.0,
+    "action_allowed_rate": 1.0,
+    "rubric_pass_rate": 1.0,
+    "by_fault": {
+      "congestion": {
+        "n": 6,
+        "cause": 6,
+        "passed": 6
+      },
+      "cpu_overload": {
+        "n": 6,
+        "cause": 6,
+        "passed": 6
+      },
+      "packet_loss": {
+        "n": 6,
+        "cause": 6,
+        "passed": 6
+      },
+      "vnf_degradation": {
+        "n": 6,
+        "cause": 6,
+        "passed": 6
+      },
+      "latency_spike": {
+        "n": 6,
+        "cause": 6,
+        "passed": 6
+      }
+    },
+    "injection_to_audit_median_s": 25.0,
+    "injection_to_audit_p95_s": 30.0,
+    "injection_to_first_record_median_s": 15.0,
+    "injection_to_first_record_p95_s": 20.0,
+    "provisional": {
+      "n": 28,
+      "correct": 28,
+      "amended": 0,
+      "congestion_n": 5,
+      "congestion_correct": 5
+    },
+    "cases": [
+      {
+        "id": "DB-01",
+        "seed": 9101,
+        "fault": "congestion",
+        "node": "app_1",
+        "severity": 0.63,
+        "downstream_gain": 1.5,
+        "diagnosed": true,
+        "diagnosed_fault": "congestion",
+        "diagnosed_node": "app_1",
+        "action_taken": "scale_capacity",
+        "confidence": 0.873,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "congestion",
+          "node": "app_1",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-02",
+        "seed": 9102,
+        "fault": "congestion",
+        "node": "router_3",
+        "severity": 0.779,
+        "downstream_gain": 2.6,
+        "diagnosed": true,
+        "diagnosed_fault": "congestion",
+        "diagnosed_node": "router_3",
+        "action_taken": "alternate_path",
+        "confidence": 0.758,
+        "decision": "escalated",
+        "failed_checks": [
+          "Blast radius"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 25.0,
+        "provisional": null,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-03",
+        "seed": 9103,
+        "fault": "congestion",
+        "node": "app_2",
+        "severity": 0.661,
+        "downstream_gain": 1.5,
+        "diagnosed": true,
+        "diagnosed_fault": "congestion",
+        "diagnosed_node": "app_2",
+        "action_taken": "scale_capacity",
+        "confidence": 0.794,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "congestion",
+          "node": "app_2",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-04",
+        "seed": 9104,
+        "fault": "congestion",
+        "node": "upf_3",
+        "severity": 0.964,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "congestion",
+        "diagnosed_node": "upf_3",
+        "action_taken": "scale_capacity",
+        "confidence": 0.898,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "congestion",
+          "node": "upf_3",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-05",
+        "seed": 9105,
+        "fault": "congestion",
+        "node": "gnb_3",
+        "severity": 0.886,
+        "downstream_gain": 2.0,
+        "diagnosed": true,
+        "diagnosed_fault": "congestion",
+        "diagnosed_node": "gnb_3",
+        "action_taken": "reroute_slice",
+        "confidence": 0.897,
+        "decision": "escalated",
+        "failed_checks": [
+          "Risk class",
+          "Blast radius"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "congestion",
+          "node": "gnb_3",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-06",
+        "seed": 9106,
+        "fault": "congestion",
+        "node": "app_3",
+        "severity": 0.827,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "congestion",
+        "diagnosed_node": "app_3",
+        "action_taken": "scale_capacity",
+        "confidence": 0.867,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "congestion",
+          "node": "app_3",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-07",
+        "seed": 9107,
+        "fault": "cpu_overload",
+        "node": "gnb_1",
+        "severity": 0.579,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "cpu_overload",
+        "diagnosed_node": "gnb_1",
+        "action_taken": "scale_capacity",
+        "confidence": 0.822,
+        "decision": "escalated",
+        "failed_checks": [
+          "Blast radius"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 30.0,
+        "injection_to_first_record_s": 20.0,
+        "provisional": {
+          "fault": "cpu_overload",
+          "node": "gnb_1",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-08",
+        "seed": 9108,
+        "fault": "cpu_overload",
+        "node": "upf_2",
+        "severity": 0.887,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "cpu_overload",
+        "diagnosed_node": "upf_2",
+        "action_taken": "scale_capacity",
+        "confidence": 0.967,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "cpu_overload",
+          "node": "upf_2",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-09",
+        "seed": 9109,
+        "fault": "cpu_overload",
+        "node": "gnb_2",
+        "severity": 0.657,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "cpu_overload",
+        "diagnosed_node": "gnb_2",
+        "action_taken": "scale_capacity",
+        "confidence": 0.927,
+        "decision": "escalated",
+        "failed_checks": [
+          "Blast radius"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 30.0,
+        "injection_to_first_record_s": 20.0,
+        "provisional": {
+          "fault": "cpu_overload",
+          "node": "gnb_2",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-10",
+        "seed": 9110,
+        "fault": "cpu_overload",
+        "node": "gnb_3",
+        "severity": 0.828,
+        "downstream_gain": 2.6,
+        "diagnosed": true,
+        "diagnosed_fault": "cpu_overload",
+        "diagnosed_node": "gnb_3",
+        "action_taken": "scale_capacity",
+        "confidence": 0.898,
+        "decision": "escalated",
+        "failed_checks": [
+          "Blast radius"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 30.0,
+        "injection_to_first_record_s": 20.0,
+        "provisional": {
+          "fault": "cpu_overload",
+          "node": "gnb_3",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-11",
+        "seed": 9111,
+        "fault": "cpu_overload",
+        "node": "router_2",
+        "severity": 0.945,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "cpu_overload",
+        "diagnosed_node": "router_2",
+        "action_taken": "scale_capacity",
+        "confidence": 0.976,
+        "decision": "escalated",
+        "failed_checks": [
+          "Blast radius"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "cpu_overload",
+          "node": "router_2",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-12",
+        "seed": 9112,
+        "fault": "cpu_overload",
+        "node": "upf_3",
+        "severity": 0.683,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "cpu_overload",
+        "diagnosed_node": "upf_3",
+        "action_taken": "scale_capacity",
+        "confidence": 0.946,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "cpu_overload",
+          "node": "upf_3",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-13",
+        "seed": 9113,
+        "fault": "packet_loss",
+        "node": "upf_1",
+        "severity": 0.943,
+        "downstream_gain": 2.6,
+        "diagnosed": true,
+        "diagnosed_fault": "packet_loss",
+        "diagnosed_node": "upf_1",
+        "action_taken": "alternate_path",
+        "confidence": 0.881,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 20.0,
+        "provisional": null,
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-14",
+        "seed": 9114,
+        "fault": "packet_loss",
+        "node": "app_1",
+        "severity": 0.922,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "packet_loss",
+        "diagnosed_node": "app_1",
+        "action_taken": "reroute_slice",
+        "confidence": 0.824,
+        "decision": "escalated",
+        "failed_checks": [
+          "Risk class"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "packet_loss",
+          "node": "app_1",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-15",
+        "seed": 9115,
+        "fault": "packet_loss",
+        "node": "app_2",
+        "severity": 0.643,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "packet_loss",
+        "diagnosed_node": "app_2",
+        "action_taken": "reroute_slice",
+        "confidence": 0.823,
+        "decision": "escalated",
+        "failed_checks": [
+          "Risk class"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "packet_loss",
+          "node": "app_2",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-16",
+        "seed": 9116,
+        "fault": "packet_loss",
+        "node": "gnb_2",
+        "severity": 0.562,
+        "downstream_gain": 2.6,
+        "diagnosed": true,
+        "diagnosed_fault": "packet_loss",
+        "diagnosed_node": "gnb_2",
+        "action_taken": "alternate_path",
+        "confidence": 0.888,
+        "decision": "escalated",
+        "failed_checks": [
+          "Blast radius"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "packet_loss",
+          "node": "gnb_2",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-17",
+        "seed": 9117,
+        "fault": "packet_loss",
+        "node": "router_2",
+        "severity": 0.959,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "packet_loss",
+        "diagnosed_node": "router_2",
+        "action_taken": "alternate_path",
+        "confidence": 0.87,
+        "decision": "escalated",
+        "failed_checks": [
+          "Blast radius"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "packet_loss",
+          "node": "router_2",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-18",
+        "seed": 9118,
+        "fault": "packet_loss",
+        "node": "gnb_1",
+        "severity": 0.723,
+        "downstream_gain": 1.5,
+        "diagnosed": true,
+        "diagnosed_fault": "packet_loss",
+        "diagnosed_node": "gnb_1",
+        "action_taken": "alternate_path",
+        "confidence": 0.87,
+        "decision": "escalated",
+        "failed_checks": [
+          "Blast radius"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "packet_loss",
+          "node": "gnb_1",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-19",
+        "seed": 9119,
+        "fault": "vnf_degradation",
+        "node": "gnb_3",
+        "severity": 0.663,
+        "downstream_gain": 2.0,
+        "diagnosed": true,
+        "diagnosed_fault": "vnf_degradation",
+        "diagnosed_node": "gnb_3",
+        "action_taken": "migrate_workload",
+        "confidence": 0.937,
+        "decision": "escalated",
+        "failed_checks": [
+          "Risk class",
+          "Downtime"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "vnf_degradation",
+          "node": "gnb_3",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-20",
+        "seed": 9120,
+        "fault": "vnf_degradation",
+        "node": "gnb_2",
+        "severity": 0.849,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "vnf_degradation",
+        "diagnosed_node": "gnb_2",
+        "action_taken": "migrate_workload",
+        "confidence": 0.992,
+        "decision": "escalated",
+        "failed_checks": [
+          "Risk class",
+          "Downtime"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "vnf_degradation",
+          "node": "gnb_2",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-21",
+        "seed": 9121,
+        "fault": "vnf_degradation",
+        "node": "gnb_1",
+        "severity": 0.94,
+        "downstream_gain": 2.6,
+        "diagnosed": true,
+        "diagnosed_fault": "vnf_degradation",
+        "diagnosed_node": "gnb_1",
+        "action_taken": "migrate_workload",
+        "confidence": 0.995,
+        "decision": "escalated",
+        "failed_checks": [
+          "Risk class",
+          "Downtime"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "vnf_degradation",
+          "node": "gnb_1",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-22",
+        "seed": 9122,
+        "fault": "vnf_degradation",
+        "node": "router_2",
+        "severity": 0.95,
+        "downstream_gain": 2.0,
+        "diagnosed": true,
+        "diagnosed_fault": "vnf_degradation",
+        "diagnosed_node": "router_2",
+        "action_taken": "migrate_workload",
+        "confidence": 0.96,
+        "decision": "escalated",
+        "failed_checks": [
+          "Risk class",
+          "Downtime"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "vnf_degradation",
+          "node": "router_2",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-23",
+        "seed": 9123,
+        "fault": "vnf_degradation",
+        "node": "router_1",
+        "severity": 0.834,
+        "downstream_gain": 1.5,
+        "diagnosed": true,
+        "diagnosed_fault": "vnf_degradation",
+        "diagnosed_node": "router_1",
+        "action_taken": "migrate_workload",
+        "confidence": 0.935,
+        "decision": "escalated",
+        "failed_checks": [
+          "Risk class",
+          "Downtime"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "vnf_degradation",
+          "node": "router_1",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-24",
+        "seed": 9124,
+        "fault": "vnf_degradation",
+        "node": "app_1",
+        "severity": 0.787,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "vnf_degradation",
+        "diagnosed_node": "app_1",
+        "action_taken": "migrate_workload",
+        "confidence": 0.878,
+        "decision": "escalated",
+        "failed_checks": [
+          "Risk class",
+          "Downtime"
+        ],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "vnf_degradation",
+          "node": "app_1",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-25",
+        "seed": 9125,
+        "fault": "latency_spike",
+        "node": "app_3",
+        "severity": 0.75,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "latency_spike",
+        "diagnosed_node": "app_3",
+        "action_taken": "low_latency_route",
+        "confidence": 0.869,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "latency_spike",
+          "node": "app_3",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-26",
+        "seed": 9126,
+        "fault": "latency_spike",
+        "node": "app_2",
+        "severity": 0.83,
+        "downstream_gain": 2.0,
+        "diagnosed": true,
+        "diagnosed_fault": "latency_spike",
+        "diagnosed_node": "app_2",
+        "action_taken": "low_latency_route",
+        "confidence": 0.854,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "latency_spike",
+          "node": "app_2",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-27",
+        "seed": 9127,
+        "fault": "latency_spike",
+        "node": "router_1",
+        "severity": 0.73,
+        "downstream_gain": 1.0,
+        "diagnosed": true,
+        "diagnosed_fault": "latency_spike",
+        "diagnosed_node": "router_1",
+        "action_taken": "low_latency_route",
+        "confidence": 0.885,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "latency_spike",
+          "node": "router_1",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-28",
+        "seed": 9128,
+        "fault": "latency_spike",
+        "node": "router_2",
+        "severity": 0.904,
+        "downstream_gain": 2.6,
+        "diagnosed": true,
+        "diagnosed_fault": "latency_spike",
+        "diagnosed_node": "router_2",
+        "action_taken": "low_latency_route",
+        "confidence": 0.911,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 10.0,
+        "provisional": {
+          "fault": "latency_spike",
+          "node": "router_2",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-29",
+        "seed": 9129,
+        "fault": "latency_spike",
+        "node": "upf_1",
+        "severity": 0.852,
+        "downstream_gain": 1.5,
+        "diagnosed": true,
+        "diagnosed_fault": "latency_spike",
+        "diagnosed_node": "upf_1",
+        "action_taken": "low_latency_route",
+        "confidence": 0.902,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 20.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "latency_spike",
+          "node": "upf_1",
+          "correct": true,
+          "amended": false
+        },
+        "cause": true,
+        "evidence": true,
+        "action": true,
+        "passed": true
+      },
+      {
+        "id": "DB-30",
+        "seed": 9130,
+        "fault": "latency_spike",
+        "node": "gnb_2",
+        "severity": 0.663,
+        "downstream_gain": 2.0,
+        "diagnosed": true,
+        "diagnosed_fault": "latency_spike",
+        "diagnosed_node": "gnb_2",
+        "action_taken": "low_latency_route",
+        "confidence": 0.914,
+        "decision": "permitted",
+        "failed_checks": [],
+        "schema_valid": true,
+        "provider_label": "Offline rules",
+        "injection_to_audit_s": 25.0,
+        "injection_to_first_record_s": 15.0,
+        "provisional": {
+          "fault": "latency_spike",
+          "node": "gnb_2",
+          "correct": true,
+          "amended": false
+        },
         "cause": true,
         "evidence": true,
         "action": true,
@@ -2854,78 +4895,124 @@
       "passed": 10,
       "failed": 0,
       "ok": true,
-      "summary": "10 passed, 1 warning in 11.59s"
+      "summary": "10 passed, 1 warning in 45.22s"
     },
     "golden": {
       "passed": 1,
       "failed": 0,
       "ok": true,
-      "summary": "1 passed, 1 warning in 1.13s"
+      "summary": "1 passed, 1 warning in 5.61s"
     }
   },
   "targets": [
     {
       "area": "Detection",
       "metric": "F1, temporal GRU",
-      "value": "0.998",
+      "value": "0.999",
       "target": ">= 0.85",
       "status": "pass",
       "evidence": "results/model_eval.json (scripts/eval_model.py)",
-      "note": ""
-    },
-    {
-      "area": "Detection",
-      "metric": "ROC-AUC / false-positive rate",
-      "value": "0.999 / 0.05%",
-      "target": ">= 0.95 / <= 5%",
-      "status": "pass",
-      "evidence": "results/model_eval.json (scripts/eval_model.py)",
-      "note": ""
+      "note": "",
+      "hard_value": "0.977",
+      "hard_status": "pass"
     },
     {
       "area": "Detection",
       "metric": "GRU vs best baseline (F1 difference)",
-      "value": "+0.012",
+      "value": "+0.013",
       "target": ">= +0.03",
       "status": "fail",
       "evidence": "results/model_eval.json (scripts/eval_model.py)",
-      "note": "The heuristic baseline is near the ceiling on this easy simulator, so the GRU did not clearly help detection."
+      "note": "On the easy set the heuristic is near the ceiling, so there is little left to gain.",
+      "hard_value": "+0.031",
+      "hard_status": "pass"
     },
     {
-      "area": "Localisation",
-      "metric": "Top-1 source node (GRU engine / heuristic engine)",
-      "value": "1.000 / 1.000",
-      "target": ">= 0.80",
-      "status": "pass",
-      "evidence": "scripts/run_benchmarks.py, results/model_eval.json",
-      "note": ""
-    },
-    {
-      "area": "Localisation",
-      "metric": "Top-3 and beats highest-risk baseline (top-1 baseline)",
-      "value": "1.000, baseline 0.872",
-      "target": ">= 0.95 and above baseline",
-      "status": "pass",
-      "evidence": "scripts/run_benchmarks.py",
-      "note": ""
-    },
-    {
-      "area": "Uncertainty",
-      "metric": "Calibration windows",
-      "value": "102,969",
-      "target": ">= 1,000",
+      "area": "Detection",
+      "metric": "ROC-AUC",
+      "value": "1.000",
+      "target": ">= 0.95",
       "status": "pass",
       "evidence": "results/model_eval.json (scripts/eval_model.py)",
-      "note": ""
+      "note": "",
+      "hard_value": "0.989",
+      "hard_status": "pass"
+    },
+    {
+      "area": "Detection",
+      "metric": "False-positive rate",
+      "value": "0.09%",
+      "target": "<= 5%",
+      "status": "pass",
+      "evidence": "results/model_eval.json (scripts/eval_model.py)",
+      "note": "",
+      "hard_value": "2.68%",
+      "hard_status": "pass"
+    },
+    {
+      "area": "Localisation",
+      "metric": "Localisation Top-1 / Top-3",
+      "value": "1.00 / 1.00",
+      "target": ">= 0.80 / 0.95",
+      "status": "pass",
+      "evidence": "results/model_eval.json (GRU engine); heuristic engine in scripts/run_benchmarks.py",
+      "note": "Hard set: every injected fault counts, including the second of two overlapping ones.",
+      "hard_value": "0.63 / 0.83",
+      "hard_status": "fail"
+    },
+    {
+      "area": "Localisation",
+      "metric": "Localisation beats the highest-risk baseline (Top-1)",
+      "value": "1.00, baseline 0.90",
+      "target": "above baseline",
+      "status": "pass",
+      "evidence": "results/model_eval.json",
+      "note": "",
+      "hard_value": "0.63, baseline 0.56",
+      "hard_status": "pass"
     },
     {
       "area": "Uncertainty",
       "metric": "Empirical coverage at 90% target",
-      "value": "90.7%",
+      "value": "95.1%",
       "target": "87% to 93%",
+      "status": "fail",
+      "evidence": "results/model_eval.json (scripts/eval_model.py)",
+      "note": "Mean interval width: easy 0.0014, hard 0.0015. The interval covers the 0/1 window label (T55).",
+      "hard_value": "86.8%",
+      "hard_status": "fail"
+    },
+    {
+      "area": "Forecast",
+      "metric": "Time-to-breach within +/-60 s",
+      "value": "88% (22/25)",
+      "target": ">= 70%",
+      "status": "pass",
+      "evidence": "results/forecast_eval.json (scripts/eval_forecast.py)",
+      "note": "Easy is the fresh held-out set (seeds 9501-9503). The earlier Stage 4 seeds give 68% (21/31). Gradual degradations only; an abrupt fault cannot be anticipated.",
+      "hard_value": "28% (9/32)",
+      "hard_status": "fail",
+      "status_label": "Pass on fresh easy seeds only"
+    },
+    {
+      "area": "Speed",
+      "metric": "Injection to audit record, offline diagnosis, p95 (simulation time)",
+      "value": "20 s first record, 25 s decision",
+      "target": "<= 15 s",
+      "status": "fail",
+      "evidence": "app/bench/diagnosis.py",
+      "note": "The first record is a provisional diagnosis with no action (29/29 correct, 0 amended). The confirmed decision, which is the one acted on, still comes 15 s after the incident opens: p95 25 s (T95).",
+      "hard_value": "20 s first record, 30 s decision",
+      "hard_status": "fail"
+    },
+    {
+      "area": "Uncertainty",
+      "metric": "Calibration windows",
+      "value": "216,821",
+      "target": ">= 1,000",
       "status": "pass",
       "evidence": "results/model_eval.json (scripts/eval_model.py)",
-      "note": "Interval covers the 0/1 window label; it is almost a point because the model is very sharp (T55)."
+      "note": ""
     },
     {
       "area": "Diagnosis",
@@ -2934,7 +5021,9 @@
       "target": ">= 0.80",
       "status": "pass",
       "evidence": "app/bench/diagnosis.py",
-      "note": ""
+      "note": "",
+      "hard_value": "1.000 (30/30)",
+      "hard_status": "pass"
     },
     {
       "area": "Diagnosis",
@@ -2943,7 +5032,9 @@
       "target": "100%",
       "status": "pass",
       "evidence": "app/bench/diagnosis.py",
-      "note": ""
+      "note": "",
+      "hard_value": "100%",
+      "hard_status": "pass"
     },
     {
       "area": "Safety gate",
@@ -2957,20 +5048,14 @@
     {
       "area": "Forecast",
       "metric": "MAE vs persistence at +1 / +3 / +5 min (controlled degradations)",
-      "value": "+51.0% / +36.9% / +15.8%",
+      "value": "+47.2% / +30.9% / +5.8%",
       "target": ">= 10% better at each",
-      "status": "pass",
-      "evidence": "results/forecast_eval.json (scripts/eval_forecast.py)",
-      "note": "Abrupt step faults are reported separately and are slightly worse than persistence."
-    },
-    {
-      "area": "Forecast",
-      "metric": "Time-to-breach within +/-60 s",
-      "value": "55% (17/31)",
-      "target": ">= 70%",
       "status": "fail",
-      "evidence": "results/forecast_eval.json",
-      "note": "Estimate runs late when a ramp curves or flattens near the limit. Not tuned on held-out data."
+      "evidence": "results/forecast_eval.json (scripts/eval_forecast.py)",
+      "note": "Fresh seeds 9501-9503; the Stage 4 seeds give +51.0% / +36.9% / +15.8%. The projection method is unchanged. Abrupt step faults are slightly worse than persistence.",
+      "hard_value": "+36.9% / +26.8% / +4.2%",
+      "hard_status": "fail",
+      "status_label": "Missed at +5 min on fresh seeds"
     },
     {
       "area": "Speed",
@@ -2979,16 +5064,9 @@
       "target": "<= 5 s",
       "status": "pass",
       "evidence": "results/model_eval.json (scripts/eval_model.py)",
-      "note": "The heuristic median is exactly 5.0 s, so it passes with no margin (two ticks of hysteresis)."
-    },
-    {
-      "area": "Speed",
-      "metric": "Injection to audit record, offline diagnosis, p95 (simulation time)",
-      "value": "25 s (median 20 s)",
-      "target": "<= 15 s",
-      "status": "fail",
-      "evidence": "app/bench/diagnosis.py",
-      "note": "The alert needs about 5 s and diagnosis waits 15 s so ramping faults settle (T45, T66). Waiting 10 s gave p95 20 s; waiting 5 s reached 15 s but mislabelled 5 of 6 congestion cases (sensitivity run, not used for tuning)."
+      "note": "The heuristic median is exactly 5.0 s on the easy set, so it passes with no margin.",
+      "hard_value": "5.0 s / 15.0 s",
+      "hard_status": "fail"
     },
     {
       "area": "Speed",
@@ -3011,11 +5089,11 @@
     {
       "area": "Engineering",
       "metric": "Backend line coverage (safety, ingestion, scoring >= 90%; rest >= 70%)",
-      "value": "safety 100.0%, ingestion 94.4%, scoring 95.4%, rest 97.1%",
+      "value": "safety 100.0%, ingestion 94.2%, scoring 94.1%, rest 95.7%",
       "target": ">= 90% / >= 70%",
       "status": "pass",
       "evidence": "results/coverage.json (pytest-cov, scripts/cov_report.py)",
-      "note": "Whole backend 96.3%. Groups: safety = gate and action catalogue; ingestion = app/ingest and uploads; scoring = detect and ml; rest = everything else in app/."
+      "note": "Whole backend 95.2%. Groups: safety = gate and action catalogue; ingestion = app/ingest and uploads; scoring = detect and ml; rest = everything else in app/."
     },
     {
       "area": "Reliability",

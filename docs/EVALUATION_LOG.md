@@ -292,3 +292,28 @@ Held-out lab test split: 12 real sessions (10 faults, 2 healthy). Tick level thr
 
 Model used by the app for lab sources: lab fine-tuned GRU (chosen on the val split).
 
+### Stage 8 pass marks: before and after, 2026-12-04
+
+"Before" is the state tagged `save-before-8` (model `gru_v1`, no hard set). "After" is `gru_v2` and `gru_lab-2b0d3251`.
+Easy and lab test sets are unchanged; the hard set is new (T93). No test set or target was changed.
+
+| Pass mark | Target | Before | After: easy | After: hard | Lab before | Lab after |
+|---|---|---|---|---|---|---|
+| F1, temporal GRU | >= 0.85 | 0.998 | 0.999 | 0.977 | 0.951 | 0.951 |
+| ROC-AUC | >= 0.95 | 0.999 | 1.000 | 0.989 | 0.980 | 0.979 |
+| False-positive rate | <= 5% | 0.05% | 0.09% | 2.68% | 3.7% | 4.6% |
+| GRU minus best baseline F1 | >= +0.03 | +0.012 | **+0.013** | +0.031 | -0.007 | -0.007 |
+| Localisation Top-1 / Top-3 | >= 0.80 / 0.95 | 1.000 / 1.000 | 1.00 / 1.00 | **0.63 / 0.83** | **0.70** / 1.00 | **0.70** / 1.00 |
+| Coverage at 90% | 87 to 93% | 90.7% | **95.1%** | **86.8%** | 90.0% | 88.7% |
+| Calibration windows | >= 1,000 | 102,969 | 216,821 | (same) | 1,819 | 1,819 |
+| Time to breach within 60 s | >= 70% | 55% (17/31) | 88% (22/25), fresh seeds | **28% (9/32)** | not measured | not measured |
+| Forecast MAE gain at +1/+3/+5 min | >= 10% each | +51.0/+36.9/+15.8% | +47.2/+30.9/**+5.8%** | +36.9/+26.8/**+4.2%** | not measured | not measured |
+| Injection to audit p95: first record / decision | <= 15 s | 25 s (one record) | **20 s / 25 s** | **20 s / 30 s** | **30 s** (one record) | **25 s / 25 s** |
+| Fault to alert median, GRU / heuristic | <= 5 s | 0 / 5 s | 0 / 5 s | 5 / **15 s** | 2.5 / 5 s | 2.5 / 5 s |
+| Correct cause, offline rules | >= 0.80 | 30/30 | 30/30 | 30/30 | **6/10** | **6/10** |
+
+Time to breach on the same Stage 4 seeds (9101-9103): old method 55% (17/31), new method 68% (21/31), still below
+70%; PRB utilisation is 0 of 8 there. On the hard set the new method (28%) is **worse** than the old one (47%).
+Abrupt faults: the forecast stays 0.8 to 2.4% worse than persistence. The new fits project a breach within 5 min
+more often when none follows (168 against 110 of 15,451 windows).
+

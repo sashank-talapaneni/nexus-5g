@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T21:04:39+00:00",
+  "generated_at": "2026-12-04T17:15:48+00:00",
   "data": "simulator only; held-out seeds, never tuned on (T43)",
   "scorer": {
     "source": "results/model_eval.json (scripts/eval_model.py), held-out seeds",
@@ -9,9 +9,9 @@
       9003
     ],
     "temporal_gru": {
-      "f1": 0.998262291730553,
-      "roc_auc": 0.9993579038881689,
-      "fpr": 0.00045651677699155445,
+      "f1": 0.9985185185185186,
+      "roc_auc": 0.9999492836791432,
+      "fpr": 0.0009130335539831089,
       "fault_to_alert_median_s": 0.0
     },
     "heuristic": {
@@ -26,8 +26,8 @@
       "fpr": 0.0,
       "fault_to_alert_median_s": 5.0
     },
-    "f1_gain_over_best_baseline": 0.01246170310040906,
-    "verdict": "The GRU is +0.012 F1 against the best baseline, below the +0.03 pass mark: the heuristic is near the ceiling on this easy simulator, so the GRU gives little benefit for detection here."
+    "f1_gain_over_best_baseline": 0.012717929888374613,
+    "verdict": "The GRU is +0.013 F1 against the best baseline, below the +0.03 pass mark: the heuristic is near the ceiling on this easy simulator, so the GRU gives little benefit for detection here."
   },
   "topology_context": {
     "with": {

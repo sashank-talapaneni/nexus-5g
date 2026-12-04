@@ -12,17 +12,38 @@ It does **no graph message passing**: each node window is scored on its own. Top
 
 Missing values are forward-filled for at most 2 steps (model input only, never stored or shown), then become 0 with mask 0. Nothing is invented in the data itself (T6).
 
-## Training
-Train split only (see `docs/DATASET.md`), BCE loss, Adam lr 2e-3 with cosine decay, batch 512, 14 epochs, best validation loss kept, seed 42, CPU, PyTorch 2.5.1 (CPU build, pinned, T29). Command: `cd backend; uv run python ../scripts/train_model.py`.
+## Training (`gru_v2`, Stage 8, `gru_v2-4cfb9b65`)
+Train splits only (`docs/DATASET.md`): easy (154,816 windows), hard (166,411) and lab (2,637), plus an augmented copy of half of the simulated windows (extra noise up to 1.5 baseline std, missing runs with chance 0.1; 161,905). BCE loss, Adam lr 2e-3 with cosine decay, batch 512, 14 epochs, best validation loss kept, seed 42, CPU, PyTorch 2.5.1 (CPU build, pinned, T29). Hidden width 48 or 64 was chosen on **validation** alert F1 through the engine, mean of easy and hard: 48 gave 0.998 / 0.982, 64 gave 0.998 / 0.981; 48 chosen. No test set was used for any choice. Command: `cd backend; uv run python ../scripts/train_model.py`, then `--measure` once for test coverage.
 
-## Artifacts (`backend/models/gru_v1/`)
-`model.pt` (state dict), `scaler.json`, `metadata.json` (hyperparameters, feature and channel order, window length, splits, training history, SHA-256 of checkpoint and scaler), `calibration.json`, `aux_rf.joblib`, `metric_graph.json`. The loader (`app/ml/artifacts.py`) refuses the model if a file is missing, a hash differs, the feature order or window length differs from the code, or the weights do not load. It then falls back to `heuristic_fallback`, shown in the API (`/api/model`) and UI with the reason. Checkpoint loading uses `weights_only=True`; the forest pickle is loaded only after its hash matches.
+## Artifacts (`backend/models/gru_v2/`)
+`model.pt` (state dict), `scaler.json`, `metadata.json` (hyperparameters, feature and channel order, window length, splits, training history, SHA-256 of checkpoint and scaler), `calibration.json`, `aux_rf.joblib`, `metric_graph.json`. The loader (`app/ml/artifacts.py`) refuses the model if a file is missing, a hash differs, the feature order or window length differs from the code, or the weights do not load. It then falls back to `heuristic_fallback`, shown in the API (`/api/model`) and UI with the reason. Checkpoint loading uses `weights_only=True`; the forest pickle is loaded only after its hash matches. The previous checkpoint `gru_v1-e51f1fb3` (easy simulator only) stays in `backend/models/gru_v1/` for comparison.
+
+## Measured, old against new (2026-12-04, held-out; full table in EVALUATION_LOG.md)
+| | Easy: `gru_v1` | Easy: `gru_v2` | Hard: `gru_v1` | Hard: `gru_v2` |
+|---|---|---|---|---|
+| F1 (tick, through the engine) | 0.998 | 0.999 | 0.970 | 0.977 |
+| False-positive rate | 0.05% | 0.1% | 4.4% | 2.7% |
+| Margin over the best baseline (target >= +0.03) | +0.012 | **+0.013 (missed)** | +0.024 | +0.031 (met) |
+| Localisation Top-1 with this engine | 1.000 | 1.000 | 0.611 | **0.630 (below 0.80)** |
 
 ## Mechanisms
 `temporal_gru` when the model scores a window; `heuristic_fallback` when the checkpoint is unusable, or for a single window the GRU cannot score (no baseline yet, fewer than 3 metrics with at least 8 values). Each prediction carries its own mechanism, model id and calibration status. `mlp_checkpoint` is not implemented.
 
 ## Calibration
-Split conformal on `|label - score|`, 90% target, 102,969 calibration windows, `q = 0.00044`. Measured coverage on the held-out test windows: 90.7% (fault class 96.3%, clean class 89.2%). The interval covers the 0/1 window label; it is very narrow (mean width 0.0005) because the model is sharp on this easy simulator. If labels are missing in live use, the last valid calibration is kept and flagged `stale`; missing labels are never treated as healthy.
+Split conformal on `|label - score|`, 90% target, 216,821 calibration windows (easy, hard and lab), `q = 0.00118`.
+Measured coverage on held-out test windows, pass mark 87 to 93%:
+
+| Set | Coverage | Fault / clean windows | Mean width | Mark |
+|---|---|---|---|---|
+| Easy (145,719) | 95.1% | 97.5% / 94.5% | 0.0014 | **missed** (over-covers) |
+| Hard (159,268) | 86.8% | 88.0% / 86.2% | 0.0015 | **missed** (under-covers) |
+
+`gru_v1` met the mark on easy (90.7%, calibrated on easy windows only). One interval width calibrated on a mixture
+over-covers the easy part and under-covers the hard part; validation showed the same (95.0% / 85.8%). The method was
+not changed after seeing the test result (T96). The interval covers the 0/1 window label and is nearly a point on
+both sets, because the model's scores sit near 0 or 1: that is sharpness on a simulator, not certainty. The safety
+gate's uncertainty check is tested with an injected wide interval (`test_safety.py`). If labels are missing in live
+use, the last valid calibration is kept and flagged `stale`; missing labels are never treated as healthy.
 
 ## Explanations
 - Drivers: occlusion (a metric set back to its baseline) per scored window.
@@ -30,16 +51,16 @@ Split conformal on `|label - score|`, 90% target, 102,969 calibration windows, `
 - Auxiliary random forest (60 trees, depth 8) on summary features, with SHAP. SHAP explains **that forest, not the GRU**, and is labelled so.
 - Metric graph: linear NOTEARS (below). The older correlation graph is kept only as the comparison (T52, T83). Every edge is a plausible relationship, not causation.
 
-## Lab model (Stage 9, `backend/models/gru_lab/`, `gru_lab-715ee524`)
-The simulation GRU fine-tuned on the lab train sessions (`scripts/train_lab.py`: same scaler, class weight 14.2,
-learning rate 3e-4, early stopping on lab val, best epoch 33), with log(class weight) then taken off the output
-bias (T78). Calibrated on the 11 lab calibration sessions (1,819 windows, q = 0.00017). It serves the lab sources
-because it beat the simulation model on lab val (alert F1 0.94 vs 0.80 at the same false-positive rate, window F1
-0.83 vs 0.77); simulation sources keep `gru_v1`. Explanations still use the simulator's forest; the metric graph is the lab NOTEARS graph.
+## Lab model (`backend/models/gru_lab/`, `gru_lab-2b0d3251`, re-trained in Stage 8)
+`gru_v2` fine-tuned on the lab train sessions (`scripts/train_lab.py`: same scaler, class weight 14.2, learning
+rate 3e-4, early stopping on lab val, best epoch 6), with log(class weight) then taken off the output bias (T78).
+Calibrated on the 11 lab calibration sessions (1,819 windows, q = 0.00116). It serves the lab sources because it
+beat the simulation model on lab val alert F1 (0.92 vs 0.91 at the same false-positive rate); its window F1 there
+is lower (0.82 vs 0.85), so the margin is small. Simulation sources use `gru_v2`.
 
-On the lab test split it is **not** the best method: the heuristic is slightly better at detection and clearly
-better at localisation and diagnosis (EVALUATION_REPORT section 17). Its interval covers 90.0% of test windows
-overall but **0% of fault windows**: the marginal guarantee is met only because most windows are healthy.
+On the lab test split it is still **not** the best method: F1 0.951 against the heuristic's 0.958, localisation
+Top-1 0.70 and correct cause and node 6/10 against the heuristic's 1.00 and 8/10. Its interval covers 88.7% of test
+windows (inside the mark) but only 66.7% of fault windows (the previous lab model: 0%).
 
 ## Metric graph: linear NOTEARS (`app/causal/`, T83)
 Augmented Lagrangian with the acyclicity constraint h(W) = trace(exp(W*W)) - d = 0, L1 0.02, edge threshold 0.3,
@@ -61,4 +82,4 @@ graph, and no edge is proven causal.
 - Measured results: [EVALUATION_REPORT](EVALUATION_REPORT.md) section 18.
 
 ## Limits
-`gru_v1` is trained and tested on simulator data only; it learned this topology's fault shapes. The lab model saw 15 faulted lab sessions of software 5G on one laptop. Do not read the scores as evidence for real networks. Risk is a fault-classification score for the current window, not a forecast of future faults.
+`gru_v2` is trained and tested on simulator data and a small lab set only; it learned this topology's fault shapes. The lab model saw 15 faulted lab sessions of software 5G on one laptop. Do not read the scores as evidence for real networks. Risk is a fault-classification score for the current window, not a forecast of future faults.

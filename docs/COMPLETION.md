@@ -29,10 +29,10 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 |---|---|---|
 | Neural model loading and preprocessing verified | Done | `test_ml_core.py` (shape, scaler, mask, hash check, tamper, feature-order tests), `test_ml_live.py` |
 | Heuristic fallback explicitly identified | Done | `test_ml_live.py::test_missing_model_checkpoint_falls_back_and_says_so`, failure row 4, badge on every score |
-| Model evaluation and baseline comparison completed | Done (with a miss) | `results/model_eval.json`; GRU F1 0.998 vs heuristic 0.986 vs threshold 0.747; the +0.03 target is **failed** (+0.012), reported in EVALUATION_REPORT 3 |
-| Conformal calibration tested | Done | `test_ml_core.py::test_conformal_*`, `test_shipped_calibration_meets_the_stage_targets`; coverage 90.7% on 145,719 windows; failure row 6 |
+| Model evaluation and baseline comparison completed | Done (with a miss) | `results/model_eval.json`; easy GRU F1 0.999 vs heuristic 0.986; +0.03 target **failed** on easy (+0.013), met on hard (+0.031); EVALUATION_REPORT 3 |
+| Conformal calibration tested | Done (with a miss) | `test_ml_core.py::test_conformal_*`; coverage **95.1% easy and 86.8% hard, outside 87-93%** (T96; the pass-mark test is a strict expected failure); lab 88.7%; failure row 6 |
 | Metric causal evidence integrated | Done | Linear NOTEARS (T83): `test_stage10_notears.py` (exact recovery of a known graph), `GET /api/causal-graph`, Intelligence "Causal evidence" tab ("Plausible, not proven causal") |
-| Proactive forecasting and SLA checks validated | Partly | `results/forecast_eval.json`: pass at +1/+3/+5 min (+51/+37/+16%), **time-to-breach fails** (55% vs 70%) |
+| Proactive forecasting and SLA checks validated | Partly | `results/forecast_eval.json`: MAE gain +47/+31/+6% on fresh seeds (**+5 min missed**); time to breach 88% fresh, 68% Stage 4 seeds, **28% hard** (EVALUATION_REPORT 8) |
 
 ## Diagnosis and decision
 
@@ -72,19 +72,25 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 
 | Item | Status | Evidence |
 |---|---|---|
-| Ablations (scorer, topology context, retrieved incidents, safety gate) | Done | `scripts/run_ablations.py`, `results/ablations.json`, EVALUATION_REPORT 11, Validation Ablations tab. Topology helps (30/30 vs 28/30); retrieval gives **no accuracy benefit** (30/30 both, only confidence changes); gate blocked 26/26 and 15/15 unsafe cases; GRU +0.012 F1 only |
+| Ablations (scorer, topology context, retrieved incidents, safety gate) | Done | `scripts/run_ablations.py`, `results/ablations.json`, EVALUATION_REPORT 11, Validation Ablations tab. Topology helps (30/30 vs 28/30); retrieval gives **no accuracy benefit** (30/30 both, only confidence changes); gate blocked 26/26 and 15/15 unsafe cases; GRU +0.013 F1 on easy |
 | System performance, 7 runs, median and p95 | Done | `scripts/run_performance.py`, `results/performance.json`, EVALUATION_REPORT 12, Live monitoring tab |
-| Backend line coverage | Done | pytest-cov: safety 100.0%, ingestion 94.4%, scoring 95.4%, rest 97.1% (457 tests), `results/coverage.json` |
+| Backend line coverage | Done | pytest-cov: safety 100.0%, ingestion 94.2%, scoring 94.1%, rest 95.7% (579 tests), `results/coverage.json` |
 | UI update latency | Done | `npm run e2e:latency`: median 25.7 ms, p95 35.7 ms over 60 frames (target 1 s) |
 | Forecast per horizon, time to breach and abrupt caveat | Done | EVALUATION_REPORT 8, Offline tab card, Intelligence Forecast tab "Forecast accuracy" |
 | Whole demo story and layout rules | Done | `npm run e2e:demo` (six routes, incident bar and source label on every page, new elements only on their page and tab, no overflow at 1280 and 1440, no console errors) |
 | Upload message "1 node" | Done | `uploads.plural`, `test_upload_message_uses_singular_and_plural` |
 
-## Part 4 pass marks not met or not measured
+## Part 4 pass marks not met or not measured (Stage 8, 2026-12-04; full table in EVALUATION_REPORT 2)
 
-Failed (reported, not tuned): GRU advantage (+0.012 vs 0.03), time-to-breach (55% vs 70%), injection-to-audit p95 on
-the 30 benchmark incidents (25 s vs 15 s, T66; Demo A alone measures 15 s).
-Not measured: hosted-LLM diagnosis quality (no key), hard simulation set (shown as "not run").
+Failed (reported, not tuned):
+- GRU advantage on easy (+0.013 vs 0.03) and on lab (-0.007); met on hard (+0.031).
+- Coverage: 95.1% easy, 86.8% hard (87-93%). `gru_v1` had met it on easy (90.7%).
+- Localisation on the hard set: Top-1 0.63, Top-3 0.83; on lab Top-1 0.70.
+- Forecast: +5 min gain 5.8% on fresh seeds and 4.2% on hard; time to breach 28% on hard.
+- Injection to audit p95: first record 20 s, decision 25 s (30 s on hard); target 15 s. Demo A alone: 15 s.
+- Heuristic fault-to-alert median on hard: 15 s (5 s).
+
+Not measured: hosted-LLM diagnosis quality (no key), forecast on lab data.
 Stage 10 (EVALUATION_REPORT 18): the local model is below the offline rules (30/40 against 36/40).
 Lab test split, model in use (EVALUATION_REPORT 17), also missed: GRU advantage over the heuristic, localisation
-Top-1 0.70, highest-risk baseline not beaten, diagnosis 6/10, injection to audit 30 s, fault-window coverage 0%.
+Top-1 0.70, highest-risk baseline not beaten, diagnosis 6/10, injection to audit 25 s; fault-window coverage 66.7%.

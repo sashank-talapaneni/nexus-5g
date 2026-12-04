@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T20:53:07+00:00",
+  "generated_at": "2026-12-04T17:17:16+00:00",
   "runs": 7,
   "environment": {
     "machine": "Windows-10-10.0.26300-SP0",
@@ -13,120 +13,136 @@
     "uv": "uv 0.13.10 (e3e7c1eac 2026-11-24 x86_64-pc-windows-msvc)",
     "scorer": "temporal_gru (checkpoint loaded) when valid, as in the app",
     "data": "simulation source, collector off, ticks stepped via /api/sim/step",
-    "tick_interval_sim_s": 5
+    "tick_interval_sim_s": 5.0
   },
   "mechanism": "temporal_gru",
   "metrics": {
     "ingestion_fps": {
-      "median": 278.8,
-      "p95": 322.8,
-      "min": 166.7,
-      "max": 322.8,
+      "median": 237.7,
+      "p95": 252.9,
+      "min": 216.0,
+      "max": 252.9,
       "runs": 7,
       "values": [
-        166.7,
-        179.8,
-        322.8,
-        319.5,
-        297.8,
-        259.3,
-        278.8
+        225.8,
+        248.5,
+        242.0,
+        235.2,
+        252.9,
+        237.7,
+        216.0
       ]
     },
     "fault_to_alert_s": {
-      "median": 0,
-      "p95": 0,
-      "min": 0,
-      "max": 0,
+      "median": 0.0,
+      "p95": 0.0,
+      "min": 0.0,
+      "max": 0.0,
       "runs": 7,
       "values": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
       ]
     },
     "diagnosis_ms": {
-      "median": 10,
-      "p95": 19,
-      "min": 7,
-      "max": 19,
+      "median": 12.0,
+      "p95": 20.0,
+      "min": 7.0,
+      "max": 20.0,
       "runs": 7,
       "values": [
-        19,
-        8,
-        9,
-        10,
-        7,
-        10,
-        14
+        9.0,
+        11.0,
+        17.0,
+        12.0,
+        7.0,
+        19.0,
+        20.0
+      ]
+    },
+    "injection_to_first_record_s": {
+      "median": 5.0,
+      "p95": 15.0,
+      "min": 5.0,
+      "max": 15.0,
+      "runs": 7,
+      "values": [
+        5.0,
+        5.0,
+        5.0,
+        15.0,
+        10.0,
+        10.0,
+        5.0
       ]
     },
     "injection_to_audit_s": {
-      "median": 15,
-      "p95": 15,
-      "min": 15,
-      "max": 15,
+      "median": 15.0,
+      "p95": 15.0,
+      "min": 15.0,
+      "max": 15.0,
       "runs": 7,
       "values": [
-        15,
-        15,
-        15,
-        15,
-        15,
-        15,
-        15
+        15.0,
+        15.0,
+        15.0,
+        15.0,
+        15.0,
+        15.0,
+        15.0
       ]
     },
     "end_to_end_ms": {
-      "median": 220,
-      "p95": 390,
-      "min": 185,
-      "max": 390,
+      "median": 276.0,
+      "p95": 331.0,
+      "min": 257.0,
+      "max": 331.0,
       "runs": 7,
       "values": [
-        390,
-        190,
-        185,
-        205,
-        220,
-        242,
-        241
+        260.0,
+        257.0,
+        290.0,
+        276.0,
+        262.0,
+        331.0,
+        312.0
       ]
     },
     "cpu_percent": {
-      "median": 121.9,
-      "p95": 142.7,
-      "min": 100.2,
-      "max": 142.7,
+      "median": 126.9,
+      "p95": 134.6,
+      "min": 115.5,
+      "max": 134.6,
       "runs": 7,
       "values": [
-        100.2,
-        106.9,
-        121.9,
-        128.4,
+        120.8,
+        130.8,
         121.3,
-        142.7,
-        137.1
+        134.6,
+        127.3,
+        126.9,
+        115.5
       ]
     },
     "rss_mb": {
-      "median": 388.3,
-      "p95": 400.1,
-      "min": 386.9,
-      "max": 400.1,
+      "median": 407.5,
+      "p95": 409.0,
+      "min": 405.7,
+      "max": 409.0,
       "runs": 7,
       "values": [
-        386.9,
-        387.7,
-        388.1,
-        388.3,
-        399.7,
-        400,
-        400.1
+        405.7,
+        406.2,
+        406.8,
+        407.5,
+        407.8,
+        408.4,
+        409.0
       ]
     }
   },
@@ -134,7 +150,8 @@
     "permitted"
   ],
   "notes": [
-    "Latencies in simulated seconds follow the 5 s tick and the 15 s diagnosis dwell (T45, T66); wall times show compute cost with the clock stepped as fast as the machine allows.",
+    "Latencies in simulated seconds follow the 5 s tick and the 15 s diagnosis dwell (T45, T66). A provisional record (T95) can be written before the dwell ends; the decision that may be acted on is written after it; wall times show compute cost with the clock stepped as fast as the machine allows.",
+    "Fault-to-alert of 0 s means the alert exists after the first faulty tick, which matches the offline GRU evaluation (median 0.0 s, p95 5.0 s over 180 scenarios); the heuristic needs about 5 s.",
     "CPU is the median of 0.2 s samples (percent of one core) over each run, summed over the backend process tree; memory is the peak resident size in each run."
   ],
   "ui_update_latency": {
