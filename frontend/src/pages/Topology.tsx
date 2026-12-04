@@ -277,6 +277,7 @@ export default function Topology() {
                       <Chip tone={riskTone(n.risk)}>
                         {n.risk == null ? "n/a" : `${STATUS_LABEL[statusOf(n.risk)]} · ${n.risk.toFixed(2)}`}
                       </Chip>
+                      {n.risk != null && predictions[n.node_id] && <div className="sub mono">{predictions[n.node_id].mechanism}</div>}
                     </td>
                     <td>{n.relationship}</td>
                     <td className="mono">{n.hops}</td>

@@ -2,11 +2,11 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { LiveConnection } from "../live/connection";
 import { mergeAlerts, newestLiveIncident, useLive } from "../live/store";
-import { statusOf } from "../live/derive";
+import { hms, statusOf } from "../live/derive";
 import { useUi } from "../store/ui";
 import {
   FakeSocket,
@@ -164,6 +164,18 @@ describe("dashboard on real detection", () => {
     expect(screen.getAllByText("Healthy · risk 0.04")).toHaveLength(2);
   });
 
+  it("names the mechanism beside each slice risk and neighbour risk", async () => {
+    faultNetwork();
+    renderAt("/");
+    expect(await screen.findByText(/highest risk upf_1 · heuristic_fallback/)).toBeInTheDocument();
+  });
+
+  it("shows UTC timestamps in local time (T30)", () => {
+    vi.stubEnv("TZ", "Asia/Kolkata");
+    expect(hms("2026-12-02T14:00:12Z")).toBe("19:30:12");
+    vi.unstubAllEnvs();
+  });
+
   it("has an honest empty alerts state", async () => {
     const quiet = stateOf([0, 1, 2], {
       predictions: NODES.map((n) => prediction(n, 0.04)),
@@ -242,6 +254,7 @@ describe("topology page on live data", () => {
     const app = within(table).getByText("app_1").closest("tr")!;
     expect(app).toHaveTextContent("downstream");
     expect(app).toHaveTextContent("Fault · 0.80");
+    expect(app).toHaveTextContent("heuristic_fallback");
     const router = within(table).getByText("router_1").closest("tr")!;
     expect(router).toHaveTextContent("upstream");
     expect(router).toHaveTextContent("Warning · 0.50");

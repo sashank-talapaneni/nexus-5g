@@ -221,7 +221,7 @@ function AlertsTable() {
     <DenseCard style={{ flex: 1.1 }} className="alerts-card">
       <div className="row between center">
         <span className="t">Recent alerts</span>
-        <span className="sub">Mechanism: {engine?.mechanism ?? "n/a"} · {source === "simulation" ? "simulated time" : source === "open5gs_live" ? "UTC" : "replay time, UTC"}</span>
+        <span className="sub">Mechanism: {engine?.mechanism ?? "n/a"} · {source === "simulation" ? "simulated time" : source === "open5gs_live" ? "wall clock" : "replay time"}</span>
       </div>
       <DataState
         status={status}
@@ -492,7 +492,7 @@ export default function Dashboard() {
                   <span className="sub"> ms mean latency</span>
                 </div>
                 <div className="sub">
-                  {reporting(sliceFrames)} of 4 nodes reporting{risk ? ` · highest risk ${risk.node}` : ""}
+                  {reporting(sliceFrames)} of 4 nodes reporting{risk ? ` · highest risk ${risk.node} · ${predictions[risk.node].mechanism}` : ""}
                 </div>
                 <svg viewBox="0 0 200 40" width="100%" style={{ marginTop: 10 }} aria-hidden="true">
                   {spark.length > 1 && (

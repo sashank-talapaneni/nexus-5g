@@ -73,7 +73,11 @@ export function nodeSeries(ticks: Tick[], node: string, metric: ChartMetric): Ch
   });
 }
 
-export const hms = (iso: string) => iso.slice(11, 19);
+/** Timestamps are UTC (T30); the UI shows them in local time. */
+export const hms = (iso: string) => {
+  const d = new Date(iso);
+  return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
+};
 
 // ---- risk status (Stage 2) --------------------------------------------------------------
 /** Mirrors alerts.warning_score and alerts.fault_score in config/scoring.yaml. */
