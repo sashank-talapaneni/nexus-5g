@@ -149,13 +149,14 @@ class SafetyGate:
             )
         )
 
-        failed = [c.name for c in checks if not c.passed]
+        broken = [c for c in checks if not c.passed]
+        failed = [c.name for c in broken]
         decision = SafetyDecision.ESCALATED if failed else SafetyDecision.PERMITTED
         if failed:
-            first = next(c for c in checks if not c.passed)
-            summary = f"{first.reason}. Escalated to human review."
-            if len(failed) > 1:
-                summary += f" Also failed: {', '.join(failed[1:])}."
+            summary = f"{broken[0].reason}. Escalated to human review."
+            if len(broken) > 1:
+                summary += f" Also failed: {', '.join(failed[1:])}. "
+                summary += " ".join(f"{c.reason}." for c in broken[1:])
         else:
             summary = f"All {len(checks)} checks passed"
         return SafetyResult(

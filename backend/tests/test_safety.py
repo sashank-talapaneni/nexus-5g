@@ -230,3 +230,14 @@ def test_multiple_failures_are_all_named_with_the_first_reason_up_front():
     assert r.failed_checks == ["Risk class", "Downtime"]
     assert r.summary.startswith("Action risk high is above the allowed low")
     assert "Also failed: Downtime" in r.summary
+
+
+def test_every_failed_check_states_its_exact_reason_not_just_its_name():
+    # a model may call a shared-router action medium risk; the blast radius figure must still show
+    r = gate().evaluate(
+        diag(A.ALTERNATE_PATH, node="router_1", risk=RiskClass.MEDIUM), interval_width=0.1
+    )
+    assert r.failed_checks == ["Risk class", "Blast radius"]
+    assert r.summary.startswith("Action risk medium is above the allowed low")
+    assert "Also failed: Blast radius" in r.summary
+    assert "Blast radius 9 exceeds 4" in r.summary
