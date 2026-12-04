@@ -1,0 +1,12 @@
+{
+  "q": 0.0011780490167438984,
+  "n": 216821,
+  "alpha": 0.1,
+  "target_coverage": 0.9,
+  "fitted_at": "2026-12-04T16:50:54.261584Z",
+  "method": "split conformal on |label - score|",
+  "measured_coverage": null,
+  "test_windows": null,
+  "coverage_by_class": {},
+  "mean_width": null
+}

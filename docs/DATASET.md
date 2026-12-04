@@ -35,8 +35,30 @@ A split is a set of seeds and every scenario's seed derives from its split seed,
 
 Total 561 scenarios. Test seeds are the Stage 2 held-out seeds (T43) and were never used for tuning.
 
+## Hard family (Stage 8, T93)
+
+The easy family above is unchanged. `app/sim/hard.py` and `detect/evalkit.make_hard_scenarios` add a second, harder one:
+
+- measurement noise 2x or 3x (the underlying fault effects are unchanged),
+- bursts of missing values: 1 to 3 metrics of a node for 2 to 6 ticks, starting with probability 0.01 to 0.04 per node and tick (healthy scenarios 0.02), recorded as `null` with quality `unavailable`,
+- baseline drift of CPU, memory, latency and PRB utilisation, up to 5 to 20% by tick 120,
+- slow onsets: about half the faults ramp up over 8 to 30 ticks,
+- overlap: about half the scenarios add a second fault on a node of another slice while the first is running,
+- stronger downstream symptoms, so a downstream node more often looks worse than the true source.
+
+Seeds: development 21001, train 20101-20103, val 20104, calibration 20105-20106, test 29001-29003, forecast 29101-29103. The family was committed before any model was run on its test seeds and has not been changed since. With two faults a window is positive if either one reaches the intensity threshold, and localisation is counted per injected fault.
+
+| Split | Seeds | Scenarios (faulted / healthy) | Labelled windows (positive / negative) | Used for |
+|---|---|---|---|---|
+| hard_train | 20101-20103 | 189 (180 / 9) | 49,534 / 116,877 | also used to fit the GRU |
+| hard_val | 20104 | 63 (60 / 3) | 15,315 / 39,933 | early stopping and width choice |
+| hard_calibration | 20105-20106 | 126 (120 / 6) | 32,909 / 79,124 | split conformal |
+| hard_test | 29001-29003 | 183 (180 / 3) | 51,302 / 107,966 | held-out evaluation only |
+
+The current model (`gru_v2`) is trained on the easy, hard and lab train splits plus an augmented copy of half of the simulated windows (extra noise and missing runs), and calibrated on the easy, hard and lab calibration splits (`scripts/train_model.py`). It is still a simulator: harder, but not real data.
+
 ## Limits
-The same 60 (kind, node) pairs recur in every split with different severity, timing and noise, so the test set does not contain unseen fault kinds or an unseen topology. The simulator is easy and deterministic in structure, so scores are higher than real data would give.
+The same 60 (kind, node) pairs recur in every split with different severity, timing and noise, so the test set does not contain unseen fault kinds or an unseen topology. Both families share the same simulator structure (the easy one is easy and deterministic), so scores are higher than real data would give.
 
 ## Lab data (Stage 9): `data/lab/`
 

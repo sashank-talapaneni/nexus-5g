@@ -5,7 +5,8 @@ On top of the unchanged simulator it adds
   - bursts of missing values (null with quality "unavailable", never filled in),
   - a slow drift of each node's baseline over the run.
 Slow onsets, overlapping faults and stronger downstream symptoms are scenario choices made in
-`detect/evalkit.make_hard_scenarios`. It is still a simulator: harder than the easy family, not real.
+`detect/evalkit.make_hard_scenarios`. It is still a simulator: harder than the easy family, but
+not real.
 """
 
 import random

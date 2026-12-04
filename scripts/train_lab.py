@@ -1,13 +1,13 @@
 """Fine-tune the simulation GRU on the lab train split (Stage 9).
 
 Run after the lab capture:  cd backend; uv run python ../scripts/train_lab.py
-Starts from backend/models/gru_v1 (same scaler), trains on the lab train sessions, early-stops on
+Starts from the current simulator model, backend/models/gru_v2 (same scaler), trains on the lab train sessions, early-stops on
 the lab val sessions and calibrates on the lab calibration sessions. The lab test split is read only
 at the very end, to report coverage; it never changes weights, calibration or the choice of model.
 
 The class weight used in training shifts every score upwards, but the engine's alert thresholds
-expect
-healthy windows near 0, so log(pos_weight) is taken off the output bias (prior correction).
+expect healthy
+windows near 0, so log(pos_weight) is taken off the output bias (prior correction).
 Writes backend/models/gru_lab/. Whether the app uses it for lab sources is decided on the val split:
 alerts through the real engine first (F1, no extra false alarms), window F1 to break a tie (T78).
 """
@@ -105,9 +105,7 @@ def main() -> int:
     yt, yv = arrays["train"].y, arrays["val"].y
     sim_val_f1 = f1(predict_proba(base, xv), yv)
     sim_status = load_model_status(DEFAULT_MODEL_DIR)
-    sim_tick = tick_metrics(
-        recorded["val"], cfg, graph, sim_status.loaded, sim_status.calibration
-    )
+    sim_tick = tick_metrics(recorded["val"], cfg, graph, sim_status.loaded, sim_status.calibration)
 
     model = base.model
     pos_weight = min(MAX_POS_WEIGHT, float((yt == 0).sum()) / max(1, int((yt == 1).sum())))

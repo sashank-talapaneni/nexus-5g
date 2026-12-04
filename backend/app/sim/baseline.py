@@ -67,6 +67,8 @@ class NodeBaseline:
             "latency_ms": max(
                 0.1, p.latency_ms * lat_scale * (1 + 0.5 * (load - 1)) * (1 + k * g(0.0, 0.05))
             ),
-            "throughput_mbps": max(0.0, p.throughput_mbps * traffic * load * (1 + k * g(0.0, 0.03))),
+            "throughput_mbps": max(
+                0.0, p.throughput_mbps * traffic * load * (1 + k * g(0.0, 0.03))
+            ),
             "packet_loss": clamp(p.packet_loss * (1 + k * g(0.0, 0.3)), 0.0, 1.0),
         }
