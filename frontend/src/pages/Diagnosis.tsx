@@ -412,7 +412,6 @@ export default function Diagnosis() {
           </table>
           <div className="note" style={{ marginTop: 6 }}>If output is malformed or unsupported, the offline diagnosis is used and human review is requested. The model never executes actions.</div>
         </DenseCard>
-        <ReasonerCards d={d} />
       </div>
 
       <div className="row" style={{ flexWrap: "wrap" }}>
@@ -422,6 +421,13 @@ export default function Diagnosis() {
           <button className="btn2" onClick={() => rerun.mutate(inc.id)} disabled={rerun.isPending}>Re-run diagnosis</button>
         )}
       </div>
+
+      <details data-testid="how-produced">
+        <summary className="t" style={{ cursor: "pointer" }}>How this diagnosis was produced</summary>
+        <div className="row" style={{ flexWrap: "wrap", marginTop: 10 }}>
+          <ReasonerCards d={d} />
+        </div>
+      </details>
       {rerun.isError && <div className="bad" role="alert">{(rerun.error as Error).message}</div>}
     </div>
   );

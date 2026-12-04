@@ -62,6 +62,15 @@ describe("Diagnosis with the LLM reasoner and GraphRAG context", () => {
     expect(screen.queryByTestId("llm-fallback-banner")).toBeNull();
   });
 
+  it("keeps how the diagnosis was produced collapsed at the bottom", async () => {
+    setup(llm);
+    const how = await screen.findByTestId("how-produced");
+    expect(how).not.toHaveAttribute("open");
+    expect(within(how).getByText("How this diagnosis was produced")).toBeInTheDocument();
+    expect(how).toContainElement(screen.getByTestId("reasoner-io"));
+    expect(how).toContainElement(screen.getByTestId("reasoner-chain"));
+  });
+
   it("shows an amber banner with the reason when the model could not answer", async () => {
     setup({ provider: "offline", provider_label: "Offline rules", reasoner_model: "qwen2.5:3b", fallback_reason: "provider raised ConnectError", requires_human_review: true, validation_passed: false });
     const banner = await screen.findByTestId("llm-fallback-banner");
