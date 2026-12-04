@@ -19,12 +19,14 @@ def main() -> None:
     out = ROOT / "results" / "dataset"
     out.mkdir(parents=True, exist_ok=True)
     manifest: dict = {"positive_intensity": ds.POSITIVE_S, "negative_intensity": ds.NEGATIVE_S}
-    for split in ds.SPLIT_SEEDS:
+    for split in [*ds.SPLIT_SEEDS, *(f"hard_{s}" for s in ds.HARD_SPLIT_SEEDS)]:
         t0 = time.time()
         arrays, scenarios = ds.generate_split(split, stride=1)
         arrays.save(out / f"{split}.npz")
         manifest[split] = {
-            "seeds": ds.SPLIT_SEEDS[split],
+            "seeds": ds.HARD_SPLIT_SEEDS[split.removeprefix("hard_")]
+            if split.startswith("hard_")
+            else ds.SPLIT_SEEDS[split],
             "scenarios": len(scenarios),
             "faulted_scenarios": sum(1 for s in scenarios if s.fault),
             "healthy_scenarios": sum(1 for s in scenarios if not s.fault),

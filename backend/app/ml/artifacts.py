@@ -19,7 +19,7 @@ from .calibration import CalibrationError, ConformalCalibration
 from .features import CHANNEL_ORDER, Scaler
 from .model import CausalAttentionGRU, hyperparameters
 
-DEFAULT_MODEL_DIR = REPO_ROOT / "backend" / "models" / "gru_v1"
+DEFAULT_MODEL_DIR = REPO_ROOT / "backend" / "models" / "gru_v2"
 SCHEMA_VERSION = 1
 ARCHITECTURE = (
     "CausalAttentionGRU: 2-layer GRU, causal temporal multi-head attention, LayerNorm, sigmoid "
@@ -63,7 +63,7 @@ def save_artifacts(directory: Path, model: CausalAttentionGRU, scaler: Scaler, e
     digest = sha256_file(ckpt)
     meta = {
         "schema_version": SCHEMA_VERSION,
-        "model_id": f"gru_v1-{digest[:8]}",
+        "model_id": f"{directory.name}-{digest[:8]}",
         "architecture": ARCHITECTURE,
         "hyperparameters": hyperparameters(model),
         "window_length": WINDOW_LENGTH,

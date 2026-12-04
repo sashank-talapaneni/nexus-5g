@@ -42,7 +42,10 @@ def clamp(v: float, lo: float, hi: float) -> float:
 
 
 class NodeBaseline:
-    def __init__(self, seed: int, node_id: str, node_type: NodeType, slice_id: str) -> None:
+    def __init__(
+        self, seed: int, node_id: str, node_type: NodeType, slice_id: str, noise: float = 1.0
+    ) -> None:
+        self.noise = noise  # multiplies the measurement noise only (hard family), never the load
         self.rng = random.Random(f"{seed}|{node_id}")
         self.profile = PROFILES[node_type]
         self.slice_id = slice_id
@@ -51,18 +54,19 @@ class NodeBaseline:
     def sample(self, t_s: float) -> dict[str, float]:
         p = self.profile
         g = self.rng.gauss
+        k = self.noise
         self.ar = 0.85 * self.ar + g(0.0, 0.025)
         wave = 0.12 * math.sin(2 * math.pi * t_s / LOAD_PERIOD_S + SLICE_PHASE[self.slice_id])
         load = clamp(1.0 + wave + self.ar, 0.6, 1.5)  # ~1 means typical traffic
         traffic = SLICE_TRAFFIC[self.slice_id]
         lat_scale = SLICE_LATENCY[self.slice_id]
         return {
-            "cpu": clamp(p.cpu * load + g(0.0, 0.015), 0.0, 1.0),
-            "memory": clamp(p.memory + 0.02 * math.sin(t_s / 900.0) + g(0.0, 0.005), 0.0, 1.0),
-            "prb_utilization": clamp(p.prb * load + g(0.0, 0.02), 0.0, 1.0),
+            "cpu": clamp(p.cpu * load + k * g(0.0, 0.015), 0.0, 1.0),
+            "memory": clamp(p.memory + 0.02 * math.sin(t_s / 900.0) + k * g(0.0, 0.005), 0.0, 1.0),
+            "prb_utilization": clamp(p.prb * load + k * g(0.0, 0.02), 0.0, 1.0),
             "latency_ms": max(
-                0.1, p.latency_ms * lat_scale * (1 + 0.5 * (load - 1)) * (1 + g(0.0, 0.05))
+                0.1, p.latency_ms * lat_scale * (1 + 0.5 * (load - 1)) * (1 + k * g(0.0, 0.05))
             ),
-            "throughput_mbps": max(0.0, p.throughput_mbps * traffic * load * (1 + g(0.0, 0.03))),
-            "packet_loss": clamp(p.packet_loss * (1 + g(0.0, 0.3)), 0.0, 1.0),
+            "throughput_mbps": max(0.0, p.throughput_mbps * traffic * load * (1 + k * g(0.0, 0.03))),
+            "packet_loss": clamp(p.packet_loss * (1 + k * g(0.0, 0.3)), 0.0, 1.0),
         }

@@ -15,6 +15,7 @@ from ..schemas.simulation import GroundTruth
 from ..schemas.telemetry import TelemetryFrame
 from ..sim.engine import Simulator
 from ..sim.faults import RAMP_DOWN_TICKS
+from ..sim.hard import HardProfile, HardSimulator
 from ..topology.graph import DependencyGraph
 from .engine import DetectionEngine
 from .localise import highest_risk_baseline
@@ -27,6 +28,11 @@ LOCALISE_AFTER_TICKS = 4  # localisation is read this many ticks after the incid
 TAIL_TICKS = RAMP_DOWN_TICKS + 4  # ticks after a fault ends that belong to neither class
 GAINS = (1.0, 1.0, 1.0, 1.5, 2.0, 2.6)
 
+# Hard family (Stage 8). Seeds are its own: never part of an easy split or of another hard split.
+HARD_DEV_SEEDS = [21001]
+HARD_HELD_OUT_SEEDS = [29001, 29002, 29003]
+HARD_GAINS = (1.0, 1.0, 1.5, 2.0, 2.6, 3.0)
+
 
 @dataclass
 class EvalScenario:
@@ -34,6 +40,12 @@ class EvalScenario:
     seed: int
     ticks: int
     fault: dict | None  # fault_type, node_id, severity, start_tick, duration_ticks, downstream_gain
+    extra: tuple[dict, ...] = ()  # further faults running at the same time (hard family)
+    hard: HardProfile | None = None  # measurement degradation; None is the easy simulator
+
+    @property
+    def faults(self) -> list[dict]:
+        return [] if self.fault is None else [self.fault, *self.extra]
 
 
 def make_scenarios(
@@ -68,6 +80,101 @@ def make_scenarios(
     return out
 
 
+def make_hard_scenarios(
+    seeds: list[int], topology: Topology, *, healthy_per_seed: int = 1
+) -> list[EvalScenario]:
+    """Every (fault kind, node) pair once per seed, measured badly (Stage 8).
+
+    About half have a slow onset (ramp of 8 to 30 ticks), about half a second fault on a node of
+    another slice that overlaps the first, and most make a downstream node look worse.
+    """
+    out: list[EvalScenario] = []
+    kinds = list(FaultType)
+    for seed in seeds:
+        for ki, kind in enumerate(kinds):
+            for ni, node in enumerate(topology.nodes):
+                rng = random.Random(f"hard|{seed}|{kind.value}|{node.id}")
+                profile = HardProfile(
+                    noise=rng.choice((2.0, 3.0)),
+                    drift=round(rng.uniform(0.05, 0.20), 3),
+                    burst_rate=round(rng.uniform(0.01, 0.04), 3),
+                )
+                first = _hard_fault(rng, kind, node.id, rng.randint(30, 38))
+                extra: tuple[dict, ...] = ()
+                if rng.random() < 0.5:
+                    other = rng.choice([n for n in topology.nodes if n.slice_id != node.slice_id])
+                    start = first["start_tick"] + rng.randint(5, first["duration_ticks"] // 2)
+                    extra = (_hard_fault(rng, rng.choice(kinds), other.id, start),)
+                end = max(f["start_tick"] + f["duration_ticks"] for f in (first, *extra))
+                out.append(
+                    EvalScenario(
+                        f"hard-{kind.value}@{node.id}",
+                        seed * 100 + ki * 12 + ni,
+                        end + 25,
+                        first,
+                        extra,
+                        profile,
+                    )
+                )
+        for h in range(healthy_per_seed):
+            rng = random.Random(f"hard|{seed}|healthy|{h}")
+            profile = HardProfile(noise=rng.choice((2.0, 3.0)))
+            out.append(
+                EvalScenario(f"hard-healthy#{h}", seed * 100 + 99 - h, 120, None, (), profile)
+            )
+    return out
+
+
+def _hard_fault(rng: random.Random, kind: FaultType, node_id: str, start: int) -> dict:
+    return {
+        "fault_type": kind.value,
+        "node_id": node_id,
+        "severity": round(rng.uniform(0.45, 1.0), 3),
+        "start_tick": start,
+        "duration_ticks": rng.randint(40, 70),
+        "downstream_gain": rng.choice(HARD_GAINS),
+        "ramp_up_ticks": rng.randint(8, 30) if rng.random() < 0.5 else None,
+    }
+
+
+def build_simulator(
+    sc: EvalScenario, topology: Topology, scenario_id: str
+) -> tuple[Simulator, list[GroundTruth]]:
+    """The simulator for a scenario with every fault injected. One place, so labels match frames."""
+    common = {"seed": sc.seed, "interval_s": INTERVAL_S, "scenario_id": scenario_id}
+    sim = (
+        Simulator(topology, **common)
+        if sc.hard is None
+        else HardSimulator(topology, profile=sc.hard, **common)
+    )
+    truths = [
+        sim.inject(
+            FaultType(f["fault_type"]),
+            f["node_id"],
+            f["severity"],
+            f["duration_ticks"] * INTERVAL_S,
+            start_tick=f["start_tick"],
+            downstream_gain=f["downstream_gain"],
+            scenario_id=scenario_id,
+            ramp_up_ticks=f.get("ramp_up_ticks"),
+        )
+        for f in sc.faults
+    ]
+    return sim, truths
+
+
+@dataclass
+class FaultLocalisation:
+    """Hard family: ranking read when one particular fault is noticed (several may be running)."""
+
+    node_id: str
+    top1: bool = False
+    top3: bool = False
+    baseline_top1: bool = False
+    baseline_top3: bool = False
+    alerted_tick: int | None = None
+
+
 @dataclass
 class TickRecord:
     tick: int
@@ -91,6 +198,26 @@ class RunResult:
     ranked: list[str] | None  # localisation read at open + LOCALISE_AFTER_TICKS
     baseline_ranked: list[str] | None
     ranked_scores: dict[str, float] | None = None
+    per_fault: list[FaultLocalisation] = field(default_factory=list)
+
+
+def _read_localisation(engine: DetectionEngine, item: FaultLocalisation) -> None:
+    """Correct if the fault's node leads (top-1) or is near the top (top-3) of any live incident.
+
+    One merged incident can only put one of two faults first, so merging still costs a miss.
+    """
+    incidents = engine.incidents.live() or list(engine.incidents.incidents.values())
+    for inc in incidents:
+        if not inc.localisation:
+            continue
+        ranked = [c.node_id for c in inc.localisation.ranked]
+        base = highest_risk_baseline(
+            {n: engine.episodes[n] for n in inc.localisation.anomalous_nodes}
+        )
+        item.top1 |= ranked[:1] == [item.node_id]
+        item.top3 |= item.node_id in ranked[:3]
+        item.baseline_top1 |= base[:1] == [item.node_id]
+        item.baseline_top3 |= item.node_id in base[:3]
 
 
 def run_scenario(
@@ -103,21 +230,8 @@ def run_scenario(
     with_threshold: bool = True,
     scorer=None,
 ) -> RunResult:
-    sim = Simulator(
-        topology, seed=sc.seed, interval_s=INTERVAL_S, scenario_id=f"SCN-eval-{sc.seed}"
-    )
-    gt = None
-    if sc.fault:
-        f = sc.fault
-        gt = sim.inject(
-            FaultType(f["fault_type"]),
-            f["node_id"],
-            f["severity"],
-            f["duration_ticks"] * INTERVAL_S,
-            start_tick=f["start_tick"],
-            downstream_gain=f["downstream_gain"],
-            scenario_id=f"SCN-eval-{sc.seed}",
-        )
+    sim, truths = build_simulator(sc, topology, f"SCN-eval-{sc.seed}")
+    gt = truths[0] if truths else None
     engine = DetectionEngine(graph, cfg, interval_s=INTERVAL_S, scorer=scorer)
     thr_engine = (
         DetectionEngine(graph, cfg, interval_s=INTERVAL_S, scorer=ThresholdScorer(cfg, sla))
@@ -129,13 +243,21 @@ def run_scenario(
     open_tick = None
     ranked = base = ranked_scores = None
     start = sc.fault["start_tick"] if sc.fault else None
-    end = start + sc.fault["duration_ticks"] if sc.fault and start is not None else None
+    windows = [(f["start_tick"], f["start_tick"] + f["duration_ticks"]) for f in sc.faults]
+    per_fault = [FaultLocalisation(f["node_id"]) for f in sc.faults] if sc.hard else []
+    affected = [{a.node_id for a in t.affected_nodes} for t in truths]
     for t in range(sc.ticks):
         frames: list[TelemetryFrame] = sim.step()
         res = engine.process_tick(frames)
         thr = thr_engine.process_tick(frames) if thr_engine else None
-        positive = start is not None and end is not None and start <= t < end
-        tail = start is not None and end is not None and end <= t < end + TAIL_TICKS
+        positive = any(a <= t < b for a, b in windows)
+        tail = not positive and any(b <= t < b + TAIL_TICKS for _, b in windows)
+        raised = {e.alert.node_id for e in res.alert_events if e.kind == "raised"}
+        for i, item in enumerate(per_fault):
+            if item.alerted_tick is None and t >= windows[i][0] and raised & affected[i]:
+                item.alerted_tick = t
+            if item.alerted_tick is not None and t == item.alerted_tick + LOCALISE_AFTER_TICKS:
+                _read_localisation(engine, item)
         scored = res.predictions
         active = {a.node_id for a in engine.alerts.active_alerts()}
         if active and first_alert is None and (start is None or t >= start):
@@ -164,7 +286,9 @@ def run_scenario(
                 node_breach=node_breach,
             )
         )
-    return RunResult(sc, gt, records, first_alert, open_tick, ranked, base, ranked_scores)
+    return RunResult(
+        sc, gt, records, first_alert, open_tick, ranked, base, ranked_scores, per_fault
+    )
 
 
 # ---- metrics -------------------------------------------------------------------------------

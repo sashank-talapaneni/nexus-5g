@@ -20,10 +20,15 @@ import numpy as np
 
 from ..config_loader import ScoringConfig, Topology, load_scoring, load_topology
 from ..detect.engine import DetectionEngine
-from ..detect.evalkit import INTERVAL_S, EvalScenario, make_scenarios
+from ..detect.evalkit import (
+    INTERVAL_S,
+    EvalScenario,
+    build_simulator,
+    make_hard_scenarios,
+    make_scenarios,
+)
 from ..detect.windows import FEATURES, WINDOW_LENGTH, Window
 from ..schemas.enums import FaultType
-from ..sim.engine import Simulator
 from ..sim.faults import FaultSpec
 from ..topology.graph import DependencyGraph
 
@@ -38,9 +43,21 @@ SPLIT_SEEDS: dict[str, list[int]] = {
     "test": [9001, 9002, 9003],  # the same held-out seeds as the Stage 2 evaluation (T43)
 }
 HEALTHY_PER_SEED = {"train": 3, "val": 3, "calibration": 3, "test": 1}
+# Stage 8 hard family: its own seeds, named "hard_<split>"
+HARD_SPLIT_SEEDS: dict[str, list[int]] = {
+    "train": [20101, 20102, 20103],
+    "val": [20104],
+    "calibration": [20105, 20106],
+    "test": [29001, 29002, 29003],
+}
 
 
 def split_scenarios(split: str, topology: Topology) -> list[EvalScenario]:
+    if split.startswith("hard_"):
+        name = split.removeprefix("hard_")
+        return make_hard_scenarios(
+            HARD_SPLIT_SEEDS[name], topology, healthy_per_seed=HEALTHY_PER_SEED[name]
+        )
     return make_scenarios(SPLIT_SEEDS[split], topology, healthy_per_seed=HEALTHY_PER_SEED[split])
 
 
@@ -50,28 +67,23 @@ def intensities(sc: EvalScenario, topology: Topology, sim_ticks: int) -> np.ndar
     out = np.zeros((sim_ticks, len(node_ids)))
     if not sc.fault:
         return out
-    f = sc.fault
-    sim = Simulator(topology, seed=sc.seed, interval_s=INTERVAL_S)
-    gt = sim.inject(
-        FaultType(f["fault_type"]),
-        f["node_id"],
-        f["severity"],
-        f["duration_ticks"] * INTERVAL_S,
-        start_tick=f["start_tick"],
-        downstream_gain=f["downstream_gain"],
-    )
-    spec = FaultSpec(
-        kind=FaultType(f["fault_type"]),
-        node_id=f["node_id"],
-        severity=f["severity"],
-        start_tick=f["start_tick"],
-        duration_ticks=f["duration_ticks"],
-    )
-    for a in gt.affected_nodes:
-        j = node_ids.index(a.node_id)
-        for t in range(sim_ticks):
-            rel = t - spec.start_tick - a.hops * spec.delay_ticks
-            out[t, j] = spec.severity * spec.envelope(rel) * a.factor
+    _, truths = build_simulator(sc, topology, f"SCN-data-{sc.seed}")
+    for f, gt in zip(sc.faults, truths, strict=True):
+        ramp = {} if f.get("ramp_up_ticks") is None else {"ramp_up_ticks": f["ramp_up_ticks"]}
+        spec = FaultSpec(
+            kind=FaultType(f["fault_type"]),
+            node_id=f["node_id"],
+            severity=f["severity"],
+            start_tick=f["start_tick"],
+            duration_ticks=f["duration_ticks"],
+            **ramp,
+        )
+        for a in gt.affected_nodes:
+            j = node_ids.index(a.node_id)
+            for t in range(sim_ticks):
+                rel = t - spec.start_tick - a.hops * spec.delay_ticks
+                s = spec.severity * spec.envelope(rel) * a.factor
+                out[t, j] = max(out[t, j], s)  # overlapping faults: the stronger one
     return out
 
 
@@ -126,19 +138,7 @@ def generate_scenario(
 ) -> Arrays:
     node_ids = [n.id for n in topology.nodes]
     inten = intensities(sc, topology, sc.ticks)
-    sim = Simulator(
-        topology, seed=sc.seed, interval_s=INTERVAL_S, scenario_id=f"SCN-data-{sc.seed}"
-    )
-    if sc.fault:
-        f = sc.fault
-        sim.inject(
-            FaultType(f["fault_type"]),
-            f["node_id"],
-            f["severity"],
-            f["duration_ticks"] * INTERVAL_S,
-            start_tick=f["start_tick"],
-            downstream_gain=f["downstream_gain"],
-        )
+    sim, _ = build_simulator(sc, topology, f"SCN-data-{sc.seed}")
     kind = FAULT_KINDS.index(sc.fault["fault_type"]) if sc.fault else -1
     rows: list[tuple] = []
     current = {"t": 0}

@@ -62,7 +62,9 @@ class GruScorer:
         score = float(p[0])
         drops = np.maximum(0.0, p[0] - p[1:])
         total = float(drops.sum())
-        recent = np.nanmean(window.values[-3:], axis=0)
+        tail = window.values[-3:]
+        seen = (~np.isnan(tail)).sum(axis=0)  # a metric may be missing in all of the last steps
+        recent = np.where(seen > 0, np.nansum(tail, axis=0) / np.maximum(seen, 1), np.nan)
         features = [
             FeatureContribution(
                 metric=name,
