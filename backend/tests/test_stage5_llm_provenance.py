@@ -36,7 +36,7 @@ def good_reply(action: str = "scale_capacity") -> str:
     return json.dumps(
         {
             "root_cause": "UPF congestion at upf_1",
-            "supporting_evidence": ["PRB utilization far above baseline"],
+            "evidence_ids": ["E1"],
             "recommended_action": action,
             "risk_classification": "low",
             "requires_human_review": False,
@@ -139,6 +139,17 @@ def test_network_error_falls_back_without_leaking_the_key(ctx):
     d = resolve_diagnosis(ctx, OpenAIProvider("sk-secret-123", "m", boom), OFFLINE)
     assert d.provider == DiagnosisProvider.OFFLINE and d.requires_human_review
     assert "sk-secret-123" not in json.dumps(d.model_dump(mode="json"))
+
+
+def test_free_text_evidence_without_ids_is_never_shown_as_evidence(ctx):
+    reply = json.loads(good_reply())
+    del reply["evidence_ids"]
+    reply["supporting_evidence"] = ["Latency 900 ms|Telemetry"]  # not a measured value
+    text = json.dumps(reply)
+    prov = AnthropicProvider("k", "m", lambda *_: {"content": [{"type": "text", "text": text}]})
+    d = resolve_diagnosis(ctx, prov, OFFLINE)
+    assert d.supporting_evidence == []
+    assert not d.validation_passed and d.requires_human_review
 
 
 # ---- enabling rules and the API ------------------------------------------------------------

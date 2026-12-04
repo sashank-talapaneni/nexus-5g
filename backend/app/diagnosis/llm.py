@@ -157,12 +157,14 @@ def extract_json(text: str) -> Any:
 def ground_evidence(ctx: DiagnosisContext, raw: Any) -> Any:
     """Replace free-text evidence with the text of the evidence ids the model cited.
 
-    A model can therefore only cite facts it was given; ids that do not exist are dropped.
+    A model can therefore only cite facts it was given; ids that do not exist are dropped, and a
+    reply without ids cites nothing (its own free text is discarded, so validation fails).
     """
-    if not isinstance(raw, dict) or "evidence_ids" not in raw:
+    if not isinstance(raw, dict):
         return raw
     by_id = {e.id: e for e in build_evidence(ctx)}
-    ids = raw["evidence_ids"] if isinstance(raw["evidence_ids"], list) else []
+    ids = raw.get("evidence_ids")
+    ids = ids if isinstance(ids, list) else []
     cited = [i for i in dict.fromkeys(str(x) for x in ids) if i in by_id]
     return {
         **raw,
