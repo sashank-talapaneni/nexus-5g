@@ -59,6 +59,22 @@ def compare(expected: dict[str, Any], incident: dict[str, Any]) -> list[str]:
 
 
 def run_demo(client: Any, scenario: Scenario, *, warm: bool | None = None) -> DemoResult:
+    """Replay with the offline rules, then restore the reasoner that was selected.
+
+    The expected outcomes are those of the rules, and stepped simulated time runs far ahead of a
+    local model that needs tens of seconds to answer.
+    """
+    selected = client.get("/api/llm").json().get("selected", "offline")
+    if selected == "offline":
+        return _replay(client, scenario, warm)
+    client.post("/api/llm/select", json={"provider": "offline"})
+    try:
+        return _replay(client, scenario, warm)
+    finally:
+        client.post("/api/llm/select", json={"provider": selected})
+
+
+def _replay(client: Any, scenario: Scenario, warm: bool | None) -> DemoResult:
     steps = 0
 
     def step(n: int) -> None:

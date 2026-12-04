@@ -235,3 +235,20 @@ def test_the_safety_gate_still_decides_over_a_confident_model(tmp_path):
         assert inc["safety_result"]["decision"] == SafetyDecision.ESCALATED.value
         assert "Risk class" in inc["safety_result"]["failed_checks"]
         assert inc["simulation"] is None
+
+
+def test_the_scripted_demo_uses_the_rules_and_restores_the_selection(monkeypatch):
+    from app import demo
+
+    calls = []
+
+    class Client:
+        def get(self, path):
+            return type("R", (), {"json": lambda _: {"selected": "ollama"}})()
+
+        def post(self, path, json):
+            calls.append(json["provider"])
+
+    monkeypatch.setattr(demo, "_replay", lambda *_: "ran")
+    assert demo.run_demo(Client(), None) == "ran"
+    assert calls == ["offline", "ollama"]

@@ -84,7 +84,10 @@ try {
   const diag = await page.getByTestId("diagnosis-benchmark").innerText();
   assert.ok(bench.lab, "results/lab_eval.json is served beside the simulator results");
   assert.match(diag, new RegExp(`30 simulated and ${bench.lab.methods[bench.lab.live_method].diagnosis.n} lab incidents, held out`));
-  await page.getByTestId("lab-diagnosis").waitFor();
+  const reasoners = page.getByTestId("reasoner-table");
+  await reasoners.waitFor();
+  assert.equal(await reasoners.locator("tbody tr").count(), 5, "offline rules, full model and three ablations");
+  assert.match(await reasoners.locator('tr[data-variant="offline"]').innerText(), /30\/30 · \d+\/10/, "simulated and lab shown apart");
   assert.ok((await page.getByTestId("targets-table").getByTestId("lab-value").count()) > 0, "lab column present");
   await page.screenshot({ path: join(shots, "stage7-validation-offline.png"), fullPage: true });
 

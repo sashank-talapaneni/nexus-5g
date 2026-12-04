@@ -77,7 +77,8 @@ outcome says "Simulated".
 
 ## Demo steps (about two minutes, no network needed)
 
-Full steps with expected output are in [docs/DEMO.md](docs/DEMO.md). Short version:
+Full steps with expected output are in [docs/DEMO.md](docs/DEMO.md). The steps below are those of the offline
+rules; with Ollama running, choose **Offline rules** in Data sources first (the model's answers vary). Short version:
 
 1. `python scripts/dev.py`, open http://127.0.0.1:5173, wait for "Live".
 2. Demo A: on the Dashboard inject **Congestion** on `upf_1`, severity 0.8. Within about 20 s the alert

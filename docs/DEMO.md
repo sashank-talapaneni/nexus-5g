@@ -5,6 +5,18 @@ Three demos plus an offline fallback. All use simulated data unless stated. Star
 Dashboard (or restart). Timings are simulation time unless marked wall clock; the app runs one tick per 5 s
 of simulated time in real time, so allow about 20 s.
 
+## Which reasoner is answering
+
+If Ollama is running, the app uses the local model automatically and Diagnosis says `LLM: ollama/<model>`. It
+answers in about 30 seconds on a CPU laptop, and the answer can differ from run to run. In the browser walkthrough of
+2026-12-04 the model called `scale_capacity` medium risk in Demo A, so the safety gate **escalated** it instead of
+permitting it; in other runs it was permitted. On the held-out benchmark the model is weaker than the rules (30/40
+against 36/40).
+
+**For a presentation that must follow the steps below exactly**, choose **Offline rules** in Data sources first (or
+start with `$env:LLM_PROVIDER="offline"`). Show the model afterwards as a second pass. To show the fallback, quit
+Ollama and inject another fault. The scripted checks (`scripts/demo.py`) switch to the rules themselves.
+
 ## Demo A: UPF congestion, permitted and simulated
 
 Headless check: `uv run --project backend python scripts/demo.py demo_a` (expects the outcome below, exit 0).
@@ -49,13 +61,13 @@ Headless: `uv run --project backend python scripts/demo.py demo_b`.
 
 ## Offline fallback demo (no network, no checkpoint, no LLM)
 
-This is the default path, since the diagnosis provider is already offline rules. To show the fallbacks:
+This is the path when Ollama is not running: the diagnosis provider is the offline rules. To show the fallbacks:
 
 1. Heuristic scoring: `$env:SCORER="heuristic"; python scripts/dev.py`. Expected: mechanism badge
    **heuristic_fallback** everywhere, "Calibration unavailable" instead of an interval, and Demo A still
    works end to end (the uncertainty check reads "not evaluated").
-2. LLM unavailable: with a hosted provider selected and the network down, the diagnosis shows
-   **Offline rules**, "Check failed, offline diagnosis used" and human review requested.
+2. LLM unavailable: start with the model, then quit Ollama and inject a fault. Diagnosis shows
+   **Offline rules**, the amber banner "LLM unavailable, showing Offline rules" with the reason, and human review.
 3. Recorded replay: Demo C step 1 needs no lab.
 4. Browser without WebGL: add `?twin=2d`; the 2D topology is a full page, so the demo never depends on 3D.
 
