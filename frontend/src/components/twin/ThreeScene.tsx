@@ -11,8 +11,9 @@ const TONE: Record<NodeStatus, [string, string, string]> = {
   nom: ["#c4b5fd", "#7c3aed", "#5b21b6"],
   warn: ["#fde68a", "#d97706", "#92400e"],
   fault: ["#fda4af", "#e11d48", "#9f1239"],
+  none: ["#b6b1d9", "#6b6690", "#4a4668"],
 };
-const WORD: Record<NodeStatus, string> = { nom: "nominal", warn: "warning", fault: "fault" };
+const WORD: Record<NodeStatus, string> = { nom: "nominal", warn: "warning", fault: "fault", none: "not scored" };
 const BOX: [number, number, number] = [1.4, 1.1, 1.4];
 const ISO: [number, number, number] = [10, 10, 10]; // fixed isometric angle, never changes
 export const ZOOM_MIN = 0.6;

@@ -1,7 +1,7 @@
 import type { TelemetryMetrics } from "../api/types";
 import { statusOf } from "../live/derive";
 
-export type NodeStatus = "nom" | "warn" | "fault";
+export type NodeStatus = "nom" | "warn" | "fault" | "none"; // "none": no score, never shown as nominal
 
 export interface TwinNode {
   id: string;
@@ -57,6 +57,6 @@ export function liveNodes(predictions: Record<string, { score: number }>): TwinN
   return buildNodes(false).map((n) => {
     const p = predictions[n.id];
     const score = p?.score ?? null;
-    return { ...n, status: statusOf(score), risk: score ?? 0 };
+    return { ...n, status: score == null ? "none" : statusOf(score), risk: score ?? 0 };
   });
 }

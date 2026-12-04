@@ -1,6 +1,6 @@
 import type { NodeStatus, TwinNode } from "../mocks/nodes";
 
-const STATUS_WORD: Record<NodeStatus, string> = { nom: "nominal", warn: "warning", fault: "fault" };
+const STATUS_WORD: Record<NodeStatus, string> = { nom: "nominal", warn: "warning", fault: "fault", none: "not scored" };
 
 export interface Overlay {
   source?: string | null; // ranked source of the selected incident
@@ -31,6 +31,7 @@ export function Graph2D({
     nom: ["#2a2260", "#c4b5fd"],
     warn: ["#3a2a10", "#fcd34d"],
     fault: ["#4a1226", "#fb7185"],
+    none: ["#26233a", "#8a85ad"],
   };
   const slices = nodes.map((n) => n.slice);
   const minSlice = nodes.length ? Math.min(...slices) : 1;

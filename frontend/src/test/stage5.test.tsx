@@ -182,11 +182,11 @@ describe("twin on the pages (jsdom has no WebGL, so the 2D view takes over)", ()
     const user = userEvent.setup();
     renderAt("/topology?node=upf_1&incident=INC-001");
     await screen.findByTestId("node-detail");
-    await user.click(screen.getByRole("button", { name: /^gnb_2, nominal/ }));
+    await user.click(screen.getByRole("button", { name: /^gnb_2, not scored/ }));
     await waitFor(() => expect(screen.getByTestId("loc")).toHaveTextContent("node=gnb_2"));
     await waitFor(() => expect(screen.getByTestId("node-detail")).toHaveAttribute("data-node", "gnb_2"));
     expect(screen.getByTestId("loc")).toHaveTextContent("incident=INC-001"); // the incident is not lost
-    expect(screen.getByRole("button", { name: /^gnb_2, nominal, selected/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^gnb_2, not scored, selected/ })).toBeInTheDocument();
   });
 
   it("the incident bar stays and the selected node survives a trip to another page and back", async () => {

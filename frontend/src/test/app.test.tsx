@@ -120,7 +120,7 @@ describe("client-side tabs", () => {
   it("topology: node selection and 2D toggle", async () => {
     const user = userEvent.setup();
     renderAt("/topology?incident=INC-001");
-    await user.click(screen.getByRole("button", { name: /^gnb_2, nominal/ }));
+    await user.click(screen.getByRole("button", { name: /^gnb_2, not scored/ }));
     expect((await screen.findAllByText("gnb_2")).length).toBeGreaterThan(0);
     expect(await screen.findByText("No active incident on this node.")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "2D graph" }));

@@ -336,3 +336,5 @@ as T81 does for a wrong fault type. (b) A model reply without `evidence_ids` cit
 is discarded and validation fails. (c) The safety summary states the reason of every failed check, not only the
 first. | (a) is what the code and its test already did; (b) stops invented measurements being shown as evidence;
 (c) a model's risk claim hid the blast radius figure in Demo B
+
+**T91. Live polling grid and unscored nodes (2026-12-04, audit).** (a) The live source is polled on the interval grid, not a full interval after each poll; the old loop drifted, skipped a 5 s slot now and then, and each gap stopped all scoring for 12 ticks. A slot that is really missed is still a gap (T39). (b) A node with no score is drawn grey and called "not scored", never "nominal"; the hero says when its number is the last recorded one. Two selection tests that relied on the old name for unscored nodes now use the new one. | Found in a real lab screenshot: alerts at 0.99 beside "Risk not scored yet" and a ranked source drawn nominal

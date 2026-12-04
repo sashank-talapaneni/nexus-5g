@@ -241,6 +241,7 @@ export default function Topology() {
             <Chip tone="gray">Nominal</Chip>
             <Chip tone="amber">Warning</Chip>
             <Chip tone="rose">Fault</Chip>
+            {nodes.some((n) => n.status === "none") && <Chip tone="gray">Grey cube: not scored</Chip>}
             <span className="chip gray" style={{ borderStyle: "dashed" }}>Dependency neighbour</span>
             <span className="sub" style={{ marginLeft: "auto" }}>Click a node to select it</span>
           </div>

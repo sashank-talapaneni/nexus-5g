@@ -431,7 +431,9 @@ export default function Dashboard() {
                   ? `Fault risk: warming up (${engine?.scored_nodes ?? 0} of ${engine?.total_nodes ?? 12} nodes scored).`
                   : "Fault risk: not scored."
                 : isLive
-                  ? `Fault-classification risk of ${topNode}, the top ranked source. Not a forecast.`
+                  ? topPred
+                    ? `Fault-classification risk of ${topNode}, the top ranked source. Not a forecast.`
+                    : `Last fault-classification risk recorded for this incident. ${topNode} is not being scored right now. Not a forecast.`
                   : `Highest node risk right now${overall ? ` (${overall.node})` : ""}. Not a forecast.`}
             </div>
           </div>
