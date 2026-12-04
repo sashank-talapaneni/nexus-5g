@@ -329,3 +329,10 @@ offline rules. Two prompt changes were tried on development cases only (an order
 and after; resource metrics listed first, 16/20 before and after), neither helped, and both were reverted. The held-out
 set was therefore run once. The offline rules remain the fallback and the check on every model answer (T81). | Further
 tuning against the same two confusions would be fitting noise; a bigger model does not fit this laptop's time budget
+
+**T90. Audit clarifications (2026-12-04; amends T86).** (a) A model that names a node outside the context is not
+replaced by the offline rules: its answer is kept with the suspect node, validation fails and the gate escalates,
+as T81 does for a wrong fault type. (b) A model reply without `evidence_ids` cites nothing: its free-text evidence
+is discarded and validation fails. (c) The safety summary states the reason of every failed check, not only the
+first. | (a) is what the code and its test already did; (b) stops invented measurements being shown as evidence;
+(c) a model's risk claim hid the blast radius figure in Demo B

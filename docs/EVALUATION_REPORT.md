@@ -1,7 +1,7 @@
 # Evaluation report
 
 Sections 1 to 16 are measured on **seeded simulator data**: they show that the system works on the simulator.
-Section 17 reports the Open5GS lab separately. Neither is evidence about real 5G networks, which are harder. Numbers come from `results/benchmarks.json`
+Section 17 reports the Open5GS lab separately and Section 18 the diagnosis reasoners (simulated and lab incidents). Neither is evidence about real 5G networks, which are harder. Numbers come from `results/benchmarks.json`
 (written by `scripts/run_benchmarks.py`), `results/model_eval.json` and `results/forecast_eval.json`; the
 Validation and audit page shows the same file. Reproduce with the commands in the last section.
 
