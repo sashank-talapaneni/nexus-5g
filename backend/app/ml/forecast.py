@@ -1,12 +1,19 @@
-"""Forecasting with real timestamps, SLA checks and time to breach (T54).
+"""Forecasting with real timestamps, SLA checks and time to breach (T54, T94).
 
-Method: damped linear trend fitted to the last FIT_POINTS samples against their real timestamps
-(seconds), used only when the slope is statistically distinguishable from noise (|t| >= T_MIN);
-otherwise the forecast is the smoothed level, which equals persistence for flat data. Risk at a
-horizon is the heuristic scorer's noisy-OR applied to the projected values. The output is an
-estimate, never a prediction of a future fault, and it is unavailable when sample spacing is
-irregular. It is evaluated against a last-value persistence baseline in scripts/eval_forecast.py,
-separately from detection (detection AUC is not forecast evidence).
+Projections at +1/+3/+5 minutes: damped linear trend fitted to the last FIT_POINTS samples against
+their real timestamps (seconds), used only when both halves of the window show the trend; otherwise
+the forecast is the smoothed level, which equals persistence for flat data. Risk at a horizon is the
+heuristic scorer's noisy-OR applied to the projected values.
+
+Time to breach (Stage 8) uses a robust fit chosen per metric: latency a "flat, then linear" fit over
+up to LONG_POINTS samples, packet loss and PRB utilisation a Theil-Sen line over FIT_POINTS. The
+projected breach is when the fitted line comes within a multiple of the residual noise of the limit,
+because noisy samples cross a limit before the mean does. It is only reported when the recent trend
+is clear (t >= BREACH_T_MIN), so a flat or just-stepped series projects nothing.
+
+The output is an estimate, never a prediction of a future fault, and it is unavailable when sample
+spacing is irregular. It is evaluated against a last-value persistence baseline in
+scripts/eval_forecast.py, separately from detection (detection AUC is not forecast evidence).
 """
 
 import math
@@ -29,7 +36,18 @@ T_MIN = 3.0
 DAMPING_TAU_S = 1200.0
 MAX_TTB_S = 1800.0
 IRREGULAR_FACTOR = 1.5
-METHOD = "damped linear trend on real timestamps, heuristic risk of projected values"
+LONG_POINTS = 60  # longest window the time-to-breach fit may use
+BREACH_T_MIN = 6.0  # recent trend must be this clear before a breach time is stated
+# metric -> (robust fit, samples, noise margin in residual standard deviations), fixed on dev seeds
+BREACH_FITS = {
+    "latency_ms": ("hinge", LONG_POINTS, 1.0),
+    "packet_loss": ("theil_sen", FIT_POINTS, 0.5),
+    "prb_utilization": ("theil_sen", FIT_POINTS, 0.5),
+}
+METHOD = (
+    "damped linear trend on real timestamps for the projections; robust per-metric fit for time to "
+    "breach; heuristic risk of projected values"
+)
 FRACTIONS = {"cpu", "memory", "packet_loss", "prb_utilization"}
 
 SLA_METRICS = {  # metric -> SlaConfig field, preventive action from the approved catalogue
@@ -124,6 +142,68 @@ def time_to_breach(fit: TrendFit, limit: float, *, tau: float = DAMPING_TAU_S) -
     return t if t <= MAX_TTB_S else None
 
 
+@dataclass(frozen=True)
+class BreachFit:
+    level: float  # fitted value at the last timestamp
+    slope: float  # units per second
+    noise: float  # residual standard deviation
+
+
+def _theil_sen(t: np.ndarray, y: np.ndarray) -> BreachFit:
+    i, j = np.triu_indices(len(y), 1)
+    slope = float(np.median((y[j] - y[i]) / (t[j] - t[i])))
+    level = float(np.median(y - slope * t))  # t is zero at the last timestamp
+    noise = 1.4826 * float(np.median(np.abs(y - level - slope * t)))
+    return BreachFit(level, slope, noise)
+
+
+def _hinge(t: np.ndarray, y: np.ndarray) -> BreachFit:
+    """Flat, then linear: the break point with the smallest squared error. It finds the onset, so
+    a long window is not diluted by the quiet samples before it."""
+    best = None
+    for k in range(max(1, len(t) - MIN_POINTS + 3)):
+        x = np.maximum(0.0, t - t[k])
+        design = np.stack([np.ones_like(x), x], axis=1)
+        coef = np.linalg.lstsq(design, y, rcond=None)[0]
+        resid = y - design @ coef
+        loss = float(resid @ resid)
+        if best is None or loss < best[0]:
+            best = (loss, coef, float(np.std(resid)), float(x[-1]))
+    _, coef, noise, x_last = best
+    return BreachFit(float(coef[0] + coef[1] * x_last), float(coef[1]), noise)
+
+
+def regular_tail(timestamps: Sequence[datetime], interval_s: float) -> int:
+    """How many of the latest samples are evenly spaced (a gap ends the usable history)."""
+    n = 1 if timestamps else 0
+    for a, b in zip(reversed(timestamps[:-1]), reversed(timestamps[1:]), strict=True):
+        dt = (b - a).total_seconds()
+        if not interval_s / IRREGULAR_FACTOR <= dt <= IRREGULAR_FACTOR * interval_s:
+            break
+        n += 1
+    return n
+
+
+def breach_fit(metric: str, t_s: np.ndarray, v: np.ndarray) -> BreachFit | None:
+    kind, points, _ = BREACH_FITS[metric]
+    t, y = t_s[-points:], v[-points:]
+    ok = ~np.isnan(y)
+    if ok.sum() < MIN_POINTS:
+        return None
+    return (_hinge if kind == "hinge" else _theil_sen)(t[ok], y[ok])
+
+
+def breach_eta(metric: str, fit: BreachFit, recent: TrendFit, limit: float) -> float | None:
+    """Seconds until the breach; 0 if at the limit; None if no clear trend leads there."""
+    if fit.level >= limit:
+        return 0.0
+    if fit.slope <= 0 or recent.slope <= 0 or recent.t_stat < BREACH_T_MIN:
+        return None
+    target = limit - BREACH_FITS[metric][2] * fit.noise
+    eta = max(0.0, (target - fit.level) / fit.slope)
+    return eta if eta <= MAX_TTB_S else None
+
+
 def projected_risk(
     values: dict[str, float], baseline: BaselineStats | None, cfg: ScoringConfig
 ) -> float | None:
@@ -202,24 +282,31 @@ def make_forecast(
             )
     breaches: list[SlaBreach] = []
     limits = sla.slices.get(slice_id)
+    everything = list(timestamps)[-LONG_POINTS:]
+    long_ts = everything[-regular_tail(everything, interval) :]
+    long_t = np.array([(t - long_ts[-1]).total_seconds() for t in long_ts])
     action: ActionName | None = None
     action_note: str | None = None
     if limits is not None:
         soonest: tuple[float, str] | None = None
         for metric, (field, _act) in SLA_METRICS.items():
             fit = fits.get(metric)
-            if fit is None:
+            long = None
+            if fit is not None:
+                values = [np.nan if x is None else x for x in list(series[metric])[-len(long_ts) :]]
+                long = breach_fit(metric, long_t, np.array(values, dtype=float))
+            if fit is None or long is None:
                 continue
             limit = float(getattr(limits, field))
-            ttb = time_to_breach(fit, limit)
+            ttb = breach_eta(metric, long, fit, limit)
             breaches.append(
                 SlaBreach(
                     metric=metric,
                     limit=limit,
                     time_to_breach_s=None if ttb is None else round(ttb, 1),
-                    current_value=round(fit.level, 6),
-                    breached_now=fit.level >= limit,
-                    slope_per_min=round(fit.slope * 60.0, 6),
+                    current_value=round(long.level, 6),
+                    breached_now=long.level >= limit,
+                    slope_per_min=round(long.slope * 60.0, 6),
                 )
             )
             if ttb is not None and (soonest is None or ttb < soonest[0]):

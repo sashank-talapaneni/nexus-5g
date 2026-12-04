@@ -13,6 +13,7 @@ from .config_loader import Topology
 from .detect.alerts import risk_class
 from .lab.client import LabUnavailable
 from .lab.report import with_lab
+from .ml.forecast import LONG_POINTS
 from .observatory import build_observatory
 from .provenance import build_provenance
 from .runtime import Runtime
@@ -571,8 +572,10 @@ async def get_forecast(request: Request, node_id: str) -> Forecast:
 
     def _build() -> Forecast:
         with rt.session_factory() as s:
-            frames, _ = storage.query_frames(s, node=node_id, source=rt.source.value, limit=48)
-        return rt.intelligence.forecast(node_id, node.slice_id, frames[-48:], rt.engine)
+            frames, _ = storage.query_frames(
+                s, node=node_id, source=rt.source.value, limit=LONG_POINTS
+            )
+        return rt.intelligence.forecast(node_id, node.slice_id, frames[-LONG_POINTS:], rt.engine)
 
     return await asyncio.to_thread(_build)
 

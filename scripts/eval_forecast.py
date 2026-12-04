@@ -1,8 +1,11 @@
 """Forecast evaluation against last-value persistence and time-to-breach accuracy (Stage 4).
 
 Run:  cd backend; uv run python ../scripts/eval_forecast.py
-Two held-out sets (seeds 9101-9103, never used to tune; DAMPING_TAU_S and T_MIN were fixed from the
-development seeds 1-8 run with --dev):
+All fit parameters were fixed on development seeds 1-8 (--dev). Held-out sets:
+  fresh       seeds 9501-9503, first used for the Stage 8 numbers (the headline result)
+  previous    seeds 9101-9103, the Stage 4 set, kept so old and new can be compared
+  hard        seeds 29101-29103 seen through the hard family (noise, missing values, drift)
+Each is made of:
   controlled: slow, gradual degradations (ramp 60-120 ticks) injected on every node. Time to
               breach is scored only where the degradation peaks at >= 1.25x the SLA limit (so the
               breach happens mid-ramp) and the forecast is issued with 24 samples of degradation
@@ -29,6 +32,11 @@ from app.detect.windows import FEATURES  # noqa: E402
 from app.ml import forecast as fc  # noqa: E402
 from app.schemas.enums import FaultType  # noqa: E402
 from app.sim.engine import Simulator  # noqa: E402
+from app.sim.hard import HardProfile, HardSimulator  # noqa: E402
+
+FRESH_SEEDS = [9501, 9502, 9503]
+PREVIOUS_SEEDS = [9101, 9102, 9103]
+HARD_SEEDS = [29101, 29102, 29103]
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 SLA_FIELDS = {m: f for m, (f, _a) in fc.SLA_METRICS.items()}
@@ -43,8 +51,20 @@ DEGRADATIONS = [  # (fault kind, severity range)
 ]
 
 
-def run_series(topo, seed, fault=None, ticks=200):
-    sim = Simulator(topo, seed=seed, interval_s=INTERVAL_S, start=T0)
+def run_series(topo, seed, fault=None, ticks=200, hard=False):
+    common = {"seed": seed, "interval_s": INTERVAL_S, "start": T0}
+    if hard:
+        import random
+
+        rng = random.Random(f"hard-forecast|{seed}")
+        profile = HardProfile(
+            noise=rng.choice((2.0, 3.0)),
+            drift=round(rng.uniform(0.05, 0.20), 3),
+            burst_rate=round(rng.uniform(0.01, 0.04), 3),
+        )
+        sim = HardSimulator(topo, profile=profile, **common)
+    else:
+        sim = Simulator(topo, **common)
     if fault:
         sim.inject(
             FaultType(fault["kind"]),
@@ -90,14 +110,15 @@ def ts_list(n):
     return [T0 + timedelta(seconds=INTERVAL_S * i) for i in range(n)]
 
 
-def evaluate(cases, topo, sla, cfg, *, label, ticks, with_ttb):
+def evaluate(cases, topo, sla, cfg, *, label, ticks, with_ttb, hard=False):
     slice_of = {n.id: n.slice_id for n in topo.nodes}
     err = {h: {"trend": [], "persist": []} for h in fc.HORIZONS_S}
     per_metric = {h: {m: {"trend": [], "persist": []} for m in FEATURES} for h in fc.HORIZONS_S}
-    ttb_cases, within = 0, 0
+    ttb_cases, within, old_within = 0, 0, 0
+    by_metric: dict[str, list[int]] = {}
     ttb_detail = []
     for seed, fault in cases:
-        series = run_series(topo, seed, fault, ticks)
+        series = run_series(topo, seed, fault, ticks, hard)
         nodes = [fault["node"]] if (fault and with_ttb) else list(series)
         for node in nodes:
             s = series[node]
@@ -139,6 +160,7 @@ def evaluate(cases, topo, sla, cfg, *, label, ticks, with_ttb):
             for metric, field in SLA_FIELDS.items():
                 limit = getattr(lim_all, field)
                 v = [x if x is not None else 0.0 for x in series[node][metric]]
+                raw = series[node][metric]
                 breach = next(
                     (i for i in range(1, len(v)) if v[i] >= limit and v[i - 1] >= limit), None
                 )
@@ -150,7 +172,7 @@ def evaluate(cases, topo, sla, cfg, *, label, ticks, with_ttb):
                     if origin < fault["start"] + fc.FIT_POINTS:
                         continue
                     ts = ts_list(ticks)
-                    lo = origin - fc.FIT_POINTS + 1
+                    lo = max(0, origin - fc.LONG_POINTS + 1)
                     win = {m: series[node][m][lo : origin + 1] for m in FEATURES}
                     f = fc.make_forecast(
                         node,
@@ -168,6 +190,15 @@ def evaluate(cases, topo, sla, cfg, *, label, ticks, with_ttb):
                     ok = pred_s is not None and abs(pred_s - truth_s) <= 60.0
                     ttb_cases += 1
                     within += int(ok)
+                    by_metric.setdefault(metric, []).append(int(ok))
+                    # the Stage 4 method on the same case, for the old-against-new comparison
+                    lo = origin - fc.FIT_POINTS + 1
+                    old_fit = fc.fit_trend(
+                        np.array([(i - origin) * INTERVAL_S for i in range(lo, origin + 1)]),
+                        np.array([np.nan if x is None else x for x in raw[lo : origin + 1]], float),
+                    )
+                    old = None if old_fit is None else fc.time_to_breach(old_fit, limit)
+                    old_within += int(old is not None and abs(old - truth_s) <= 60.0)
                     ttb_detail.append(
                         {
                             "metric": metric,
@@ -199,29 +230,48 @@ def evaluate(cases, topo, sla, cfg, *, label, ticks, with_ttb):
             "cases": ttb_cases,
             "within_60s": within,
             "share_within_60s": within / ttb_cases if ttb_cases else None,
+            "by_metric": {
+                m: {"cases": len(v), "within_60s": sum(v)} for m, v in sorted(by_metric.items())
+            },
+            "stage4_method_within_60s": old_within,
+            "stage4_method_share": old_within / ttb_cases if ttb_cases else None,
             "details_sample": ttb_detail[:12],
         }
     return out
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--dev", action="store_true", help="development seeds 1-3 (tuning only)")
-    ap.add_argument("--log", action="store_true")
-    args = ap.parse_args()
-    topo, sla, cfg = load_topology(), load_sla(), load_scoring()
-    seeds = [1, 2, 3] if args.dev else [9101, 9102, 9103]
-    controlled = evaluate(
-        controlled_cases(topo, seeds),
-        topo,
-        sla,
-        cfg,
-        label="controlled degradations",
-        ticks=260,
-        with_ttb=True,
-    )
-    scen = make_scenarios([9001, 9002, 9003] if not args.dev else [1], topo, healthy_per_seed=1)
-    mixed_cases = [
+def false_breaches(cases, topo, sla, ticks: int) -> dict:
+    """On abrupt-fault and healthy runs: how often a breach within 5 minutes is projected although
+    the series does not reach the limit in the following 10. Stage 4 method alongside."""
+    slice_of = {n.id: n.slice_id for n in topo.nodes}
+    new = old = total = 0
+    for seed, fault in cases:
+        series = run_series(topo, seed, fault, ticks)
+        for node, s in series.items():
+            for metric, field in SLA_FIELDS.items():
+                limit = getattr(sla.slices[slice_of[node]], field)
+                v = np.array(s[metric], float)
+                for origin in range(65, ticks - 10, 17):
+                    if (v[origin - 3 : origin + 1] >= limit).any():
+                        continue
+                    if (v[origin + 1 : origin + 121] >= limit).any():
+                        continue
+                    lo = origin - fc.LONG_POINTS + 1
+                    t = np.arange(lo - origin, 1) * INTERVAL_S
+                    y = v[lo : origin + 1]
+                    recent = fc.fit_trend(t[-fc.FIT_POINTS :], y[-fc.FIT_POINTS :])
+                    long = fc.breach_fit(metric, t, y)
+                    a = fc.breach_eta(metric, long, recent, limit)
+                    b = fc.time_to_breach(recent, limit)
+                    total += 1
+                    new += int(a is not None and a <= 300)
+                    old += int(b is not None and b <= 300)
+    return {"windows": total, "false_within_5min": new, "stage4_method_false_within_5min": old}
+
+
+def mixed_cases(topo, seeds):
+    scen = make_scenarios(seeds, topo, healthy_per_seed=1)
+    return [
         (
             sc.seed,
             None
@@ -236,9 +286,29 @@ def main() -> None:
         )
         for sc in scen[::3]
     ]
-    mixed = evaluate(
-        mixed_cases, topo, sla, cfg, label="mixed step faults", ticks=160, with_ttb=False
-    )
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dev", action="store_true", help="development seeds 1-3 (tuning only)")
+    ap.add_argument("--log", action="store_true")
+    args = ap.parse_args()
+    topo, sla, cfg = load_topology(), load_sla(), load_scoring()
+
+    def controlled(seeds, label, hard=False):
+        return evaluate(
+            controlled_cases(topo, seeds),
+            topo,
+            sla,
+            cfg,
+            label=label,
+            ticks=260,
+            with_ttb=True,
+            hard=hard,
+        )
+
+    seeds = [1, 2, 3] if args.dev else FRESH_SEEDS
+    step = mixed_cases(topo, [1] if args.dev else [9001, 9002, 9003])
     result = {
         "seeds": seeds,
         "method": fc.METHOD,
@@ -246,11 +316,36 @@ def main() -> None:
             "fit_points": fc.FIT_POINTS,
             "t_min": fc.T_MIN,
             "damping_tau_s": fc.DAMPING_TAU_S,
+            "long_points": fc.LONG_POINTS,
+            "breach_t_min": fc.BREACH_T_MIN,
+            "breach_fits": fc.BREACH_FITS,
         },
-        "controlled": controlled,
-        "mixed": mixed,
+        "controlled": controlled(seeds, "controlled degradations"),
+        "mixed": evaluate(
+            step, topo, sla, cfg, label="mixed step faults", ticks=160, with_ttb=False
+        ),
         "targets": {"improvement_pct": 10.0, "time_to_breach_within_60s_share": 0.70},
     }
+    if not args.dev:
+        result["previous_seeds"] = {
+            "seeds": PREVIOUS_SEEDS,
+            "controlled": controlled(PREVIOUS_SEEDS, "controlled degradations, Stage 4 seeds"),
+        }
+        result["hard"] = {
+            "seeds": HARD_SEEDS,
+            "controlled": controlled(HARD_SEEDS, "controlled degradations, hard", hard=True),
+            "mixed": evaluate(
+                mixed_cases(topo, [29101, 29102, 29103]),
+                topo,
+                sla,
+                cfg,
+                label="mixed step faults, hard measurement",
+                ticks=160,
+                with_ttb=False,
+                hard=True,
+            ),
+        }
+        result["false_breaches"] = false_breaches(step, topo, sla, 200)
     print(json.dumps(result, indent=2))
     if not args.dev or args.log:
         (ROOT / "results" / ("forecast_dev.json" if args.dev else "forecast_eval.json")).write_text(
