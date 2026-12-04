@@ -254,6 +254,32 @@ describe("Audit page", () => {
     expect(rec.querySelectorAll("tbody tr")).toHaveLength(6);
   });
 
+  it("shows the provisional and confirmed entries as two linked rows", async () => {
+    const both = [
+      decision({ id: "AUD-0002", incident_id: "INC-001", stage: "confirmed", amends: "AUD-0001", changes: "unchanged" }),
+      decision({ id: "AUD-0001", incident_id: "INC-001", stage: "provisional", simulation: null }),
+    ];
+    renderAt("/audit?incident=INC-001", { decisions: both, incidents: [demoA] });
+    const rec = await screen.findByTestId("audit-record");
+    expect(rec).toHaveTextContent("Audit record AUD-0002");
+    const entries = screen.getByTestId("diagnosis-entries");
+    expect(entries.querySelector('tr[data-stage="provisional"]')).toHaveTextContent("Nothing was executed");
+    expect(entries.querySelector('tr[data-stage="confirmed"]')).toHaveTextContent("amends AUD-0001");
+    expect(entries).toHaveTextContent("Against the provisional entry: unchanged");
+    const rows = screen.getByTestId("audit-table").querySelectorAll('tr[data-incident="INC-001"]');
+    expect(Array.from(rows).map((r) => r.getAttribute("data-decision"))).toEqual(["permitted", "provisional"]);
+    expect(screen.getByTestId("audit-table")).toHaveTextContent("Confirmed, amends AUD-0001");
+  });
+
+  it("says nothing was done while a provisional entry is not yet confirmed", async () => {
+    const only = [decision({ id: "AUD-0001", incident_id: "INC-001", stage: "provisional", simulation: null })];
+    renderAt("/audit?incident=INC-001", { decisions: only, incidents: [demoA] });
+    const rec = await screen.findByTestId("audit-record");
+    expect(rec).toHaveTextContent("Provisional, no action taken");
+    expect(rec).toHaveTextContent("Not confirmed by a re-check, so no action has been taken.");
+    expect(rec).not.toHaveTextContent("Permitted for simulation");
+  });
+
   it("empty state is one sentence", async () => {
     renderAt("/audit");
     await openAuditTab();

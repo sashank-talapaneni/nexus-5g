@@ -39,9 +39,19 @@ interface Row {
   mech: string;
   label: string;
   source: string;
-  decision: "permitted" | "escalated" | "pending";
+  decision: "permitted" | "escalated" | "pending" | "provisional";
   reason: string;
+  link?: string;
 }
+
+const DECISION_CHIP = {
+  permitted: { tone: "teal", text: "Permitted" },
+  escalated: { tone: "amber", text: "Escalated" },
+  pending: { tone: "gray", text: "Pending" },
+  provisional: { tone: "vio", text: "Provisional, no action" },
+} as const;
+
+const gateText = (d: AuditDecision) => (d.decision === "permitted" ? "permitted" : "escalated to human review");
 
 function downloadJson(name: string, data: unknown) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -90,22 +100,57 @@ function LiveTab() {
   );
 }
 
+/** The early diagnosis and the re-check that followed it, oldest first (T95). */
+function DiagnosisEntries({ records }: { records: AuditDecision[] }) {
+  const unconfirmed = records.every((d) => d.stage === "provisional");
+  return (
+    <div style={{ marginTop: 8 }} data-testid="diagnosis-entries">
+      <table className="tbl">
+        <thead><tr><th>Record</th><th>Diagnosis entry</th><th>Time</th><th>Cause and action</th><th>What happened</th></tr></thead>
+        <tbody>
+          {records.map((d) => (
+            <tr key={d.id} data-stage={d.stage}>
+              <td className="mono">{d.id}</td>
+              <td>
+                <Chip tone={d.stage === "provisional" ? "vio" : "teal"}>{d.stage === "provisional" ? "Provisional" : d.stage === "confirmed" ? "Confirmed" : "Re-run"}</Chip>
+                {d.amends && <div className="sub">amends {d.amends}</div>}
+              </td>
+              <td className="mono">{clock(d.timestamp)}</td>
+              <td>{d.diagnosis.root_cause} · <span className="mono">{d.action}</span></td>
+              <td className="sub">
+                {d.stage === "provisional"
+                  ? `Nothing was executed. The safety gate at that moment: ${gateText(d)}.`
+                  : `Safety gate: ${gateText(d)}.${d.changes ? ` Against the provisional entry: ${d.changes}.` : ""}`}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {unconfirmed && <div className="note warn" style={{ marginTop: 6 }}>Not confirmed by a re-check, so no action has been taken.</div>}
+    </div>
+  );
+}
+
 /** One stored decision with its six checks and the audit events behind it. */
-function AuditRecord({ decision }: { decision: AuditDecision }) {
+function AuditRecord({ decision, records }: { decision: AuditDecision; records: AuditDecision[] }) {
   const events = useQuery({
     queryKey: ["audit-events", decision.incident_id, decision.id],
     queryFn: () => api.auditEvents(decision.incident_id),
   });
   const permitted = decision.decision === "permitted";
+  const provisional = decision.stage === "provisional";
   return (
     <DenseCard data-testid="audit-record">
       <div className="row between center">
         <span className="t">Audit record {decision.id} · {decision.incident_id}</span>
-        <Chip tone={permitted ? "teal" : "amber"}>{permitted ? "Permitted for simulation" : "Escalated to human review"}</Chip>
+        <Chip tone={provisional ? "vio" : permitted ? "teal" : "amber"}>
+          {provisional ? "Provisional, no action taken" : permitted ? "Permitted for simulation" : "Escalated to human review"}
+        </Chip>
       </div>
       <div className="note" style={{ marginTop: 6 }}>
         {decision.diagnosis.root_cause} · {decision.diagnosis_label} · action <span className="mono">{decision.action}</span> · {decision.reason}
       </div>
+      {records.some((d) => d.stage === "provisional") && <DiagnosisEntries records={records} />}
       <div className="row" style={{ marginTop: 8, alignItems: "flex-start" }}>
         <table className="tbl f1">
           <thead><tr><th>Check</th><th>Value</th><th>Limit</th><th></th></tr></thead>
@@ -153,8 +198,9 @@ function History() {
     mech: d.mechanism ?? "n/a",
     label: d.diagnosis_label,
     source: sourceName(d.source),
-    decision: d.decision,
-    reason: d.reason,
+    decision: d.stage === "provisional" ? "provisional" : d.decision,
+    reason: d.stage === "provisional" ? `Early diagnosis before the re-check; gate at that moment ${gateText(d)}` : d.reason,
+    link: d.amends ? `Confirmed, amends ${d.amends}` : undefined,
   }));
   const decidedIds = new Set(decided.map((d) => d.incident_id));
   for (const inc of Object.values(incidents)) {
@@ -184,7 +230,8 @@ function History() {
       : rows.length === 0
         ? "empty"
         : "ready";
-  const selected = decided.find((d) => d.incident_id === incidentId);
+  const records = decided.filter((d) => d.incident_id === incidentId).sort((a, b) => a.id.localeCompare(b.id));
+  const selected = [...records].reverse().find((d) => d.stage !== "provisional") ?? records[records.length - 1];
 
   const exportJson = async () => {
     setExportError(null);
@@ -208,6 +255,7 @@ function History() {
               <option value="all">All decisions</option>
               <option value="permitted">Permitted</option>
               <option value="escalated">Escalated</option>
+              <option value="provisional">Provisional</option>
             </select>
             <button className="btn2 sm" onClick={exportJson}>Export JSON</button>
           </div>
@@ -233,9 +281,8 @@ function History() {
                   <td><Chip tone="gray">{r.label}</Chip></td>
                   <td><Chip tone={r.source === "Simulation" ? "gray" : "vio"}>{r.source}</Chip></td>
                   <td>
-                    <Chip tone={r.decision === "permitted" ? "teal" : r.decision === "escalated" ? "amber" : "gray"}>
-                      {r.decision === "permitted" ? "Permitted" : r.decision === "escalated" ? "Escalated" : "Pending"}
-                    </Chip>
+                    <Chip tone={DECISION_CHIP[r.decision].tone}>{DECISION_CHIP[r.decision].text}</Chip>
+                    {r.link && <div className="sub">{r.link}</div>}
                   </td>
                   <td className="sub">{r.reason}</td>
                 </tr>
@@ -245,7 +292,7 @@ function History() {
           {shown.length === 0 && <div className="note" style={{ marginTop: 6 }}>No rows match this filter.</div>}
         </DataState>
       </DenseCard>
-      {selected && <AuditRecord decision={selected} />}
+      {selected && <AuditRecord decision={selected} records={records} />}
     </>
   );
 }

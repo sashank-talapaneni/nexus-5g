@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../api/client";
 import type { Explanation, Forecast, ModelInfo } from "../api/types";
+import { ForecastSetsTable, type ForecastEval } from "../components/ForecastSets";
 import { CausalEvidence } from "../components/CausalEvidence";
 import { DataState, type DataStatus } from "../components/DataState";
 import { LatencyForecastChart } from "../components/IntelCharts";
@@ -48,10 +49,11 @@ function CoverageBySet() {
   const sim = (q.data?.calibration ?? {}) as Cov;
   const lab = q.data?.lab as { live_method: string; live_model: string; methods: Record<string, { window?: { coverage?: Cov | null } }> } | null | undefined;
   const labCov = lab?.methods[lab.live_method]?.window?.coverage;
-  const rows: { name: string; cov?: number | null; width?: number | null; n?: number | null; missing: string }[] = [
-    { name: "Simulation (easy)", cov: sim.measured_coverage, width: sim.mean_width, n: sim.test_windows, missing: "Not measured" },
-    { name: "Simulation (hard)", missing: "Not run" },
-    { name: "Lab data", cov: labCov?.coverage, width: labCov?.mean_width, n: labCov?.windows, missing: "Not measured" },
+  const hard = (q.data?.calibration_hard ?? {}) as Cov;
+  const rows: { name: string; cov?: number | null; width?: number | null; n?: number | null }[] = [
+    { name: "Simulation (easy)", cov: sim.measured_coverage, width: sim.mean_width, n: sim.test_windows },
+    { name: "Simulation (hard)", cov: hard.coverage, width: hard.mean_width, n: hard.windows },
+    { name: "Lab data", cov: labCov?.coverage, width: labCov?.mean_width, n: labCov?.windows },
   ];
   return (
     <div style={{ marginTop: 14 }} data-testid="coverage-by-set">
@@ -63,9 +65,9 @@ function CoverageBySet() {
             {rows.map((r) => (
               <tr key={r.name} data-set={r.name}>
                 <td>{r.name}{r.name === "Lab data" && lab ? ` · ${lab.live_model}` : ""}</td>
-                <td className="mono">{r.cov == null ? r.missing : pct(r.cov)}</td>
-                <td className="mono">{r.width == null ? r.missing : r.width.toFixed(4)}</td>
-                <td className="mono">{r.n == null ? r.missing : r.n.toLocaleString("en-US")}</td>
+                <td className="mono">{r.cov == null ? "Not measured" : pct(r.cov)}</td>
+                <td className="mono">{r.width == null ? "Not measured" : r.width.toFixed(4)}</td>
+                <td className="mono">{r.n == null ? "Not measured" : r.n.toLocaleString("en-US")}</td>
               </tr>
             ))}
           </tbody>
@@ -126,7 +128,7 @@ function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
       <div className="note" style={{ marginTop: 6 }}>
         Split conformal interval for the window label (fault or not), {labModel
           ? "calibrated on real lab sessions (a small sample). Not a guarantee."
-          : "measured on simulator data. It is narrow because the model is very sharp on this easy simulator. Not a guarantee."}
+          : "calibrated on pooled easy, hard and lab calibration windows. A very narrow interval means the model is sharp on that set, not that it is certain to be right. Not a guarantee."}
       </div>
     </DenseCard>
   );
@@ -190,51 +192,17 @@ function ForecastCard({ f }: { f: Forecast }) {
   );
 }
 
-interface FcSet {
-  horizons: Record<string, { improvement_vs_persistence_pct: number }>;
-  time_to_breach?: { share_within_60s: number; within_60s: number; cases: number };
-}
-const signedPct = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)}%`;
-
 /** Offline, held-out forecast accuracy from results/forecast_eval.json (read through the benchmarks API). */
 function ForecastAccuracy() {
   const q = useQuery({ queryKey: ["benchmarks"], queryFn: api.benchmarks });
-  const fc = (q.data?.forecast ?? {}) as { controlled?: FcSet; mixed?: FcSet };
-  const ok = q.data?.available && fc.controlled;
-  const ttb = fc.controlled?.time_to_breach;
+  const fc = (q.data?.forecast ?? {}) as ForecastEval;
   return (
     <div style={{ marginTop: 12 }} data-testid="forecast-accuracy">
       <div className="t2" style={{ fontSize: 13 }}>Forecast accuracy against last-value persistence (offline, held-out)</div>
-      {!ok ? (
-        <div className="note">Forecast accuracy has not been measured. Run scripts/eval_forecast.py and scripts/run_benchmarks.py.</div>
+      {q.data?.available && fc.controlled ? (
+        <ForecastSetsTable forecast={fc} />
       ) : (
-        <>
-          <table className="tbl">
-            <thead><tr><th>Horizon</th><th>Gradual degradations</th><th>Abrupt faults</th><th>Target</th></tr></thead>
-            <tbody>
-              {([["60", "+1 min"], ["180", "+3 min"], ["300", "+5 min"]] as const).map(([h, label]) => (
-                <tr key={h}>
-                  <td>{label}</td>
-                  <td className="mono">{fc.controlled?.horizons[h] ? signedPct(fc.controlled.horizons[h].improvement_vs_persistence_pct) : "n/a"}</td>
-                  <td className="mono">{fc.mixed?.horizons[h] ? signedPct(fc.mixed.horizons[h].improvement_vs_persistence_pct) : "n/a"}</td>
-                  <td className="mono">≥ 10% on gradual</td>
-                </tr>
-              ))}
-              {ttb && (
-                <tr>
-                  <td>Time to breach within 60 s</td>
-                  <td className="mono">{(ttb.share_within_60s * 100).toFixed(0)}% ({ttb.within_60s}/{ttb.cases})</td>
-                  <td className="mono">n/a</td>
-                  <td className="mono">≥ 70% (missed)</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-          <div className="note" style={{ marginTop: 6 }}>
-            Error reduction against holding the last value. The trend helps on gradual degradations; on abrupt faults the
-            forecast is 1 to 2% worse than the baseline. The time-to-breach estimate runs late when a ramp curves near the limit.
-          </div>
-        </>
+        <div className="note">Forecast accuracy has not been measured. Run scripts/eval_forecast.py and scripts/run_benchmarks.py.</div>
       )}
     </div>
   );

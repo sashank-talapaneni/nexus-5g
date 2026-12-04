@@ -28,13 +28,15 @@ describe("Validation page, Offline benchmarks tab", () => {
     const f1 = within(table).getByText("F1, temporal GRU").closest("tr")!;
     expect(f1).toHaveTextContent("0.998");
     expect(f1).toHaveAttribute("data-status", "pass");
-    // hard and lab sets were never run: marked as such, never filled in
-    expect(f1).toHaveTextContent("not run");
+    expect(within(f1).getByTestId("hard-value")).toHaveTextContent("0.931");
+    expect(f1).toHaveTextContent("n/a"); // lab not measured here: marked, never filled in
     const miss = within(table).getByText("GRU vs best baseline (F1 difference)").closest("tr")!;
     expect(miss).toHaveAttribute("data-status", "fail");
     expect(miss).toHaveTextContent("+0.012");
-    expect(miss).toHaveTextContent("Missed");
-    expect(miss).toHaveTextContent("The heuristic baseline is near the ceiling.");
+    expect(miss).toHaveTextContent("Pass on hard set only");
+    expect(screen.getByTestId("target-notes")).toHaveTextContent("The heuristic baseline is near the ceiling.");
+    const speed = within(table).getByText(/Injection to audit record/).closest("tr")!;
+    expect(speed).toHaveTextContent("Pass for the first record only");
     const cov = within(table).getByText(/Backend line coverage/).closest("tr")!;
     expect(cov).toHaveAttribute("data-status", "not_measured");
   });
@@ -43,7 +45,7 @@ describe("Validation page, Offline benchmarks tab", () => {
     installNetwork(routes());
     renderAudit();
     expect(await screen.findByText(/Held-out scenarios only/)).toBeInTheDocument();
-    expect(screen.queryAllByText("not run").length).toBeGreaterThan(0);
+    expect(screen.queryAllByText("n/a").length).toBeGreaterThan(0);
     expect(screen.getByText(/never filled in/)).toBeInTheDocument();
   });
 
@@ -68,8 +70,9 @@ describe("Validation page, Offline benchmarks tab", () => {
     const fc = await screen.findByTestId("forecast-benchmark");
     expect(within(fc).getByText("+1 min").closest("tr")).toHaveTextContent("+51%");
     expect(within(fc).getByText("+5 min").closest("tr")).toHaveTextContent("−2%");
-    expect(within(fc).getByText(/Time to breach/).closest("tr")).toHaveTextContent("55% (17/31)");
-    expect(fc).toHaveTextContent("1 to 2% worse");
+    const ttb = within(fc).getByText(/Time to breach/).closest("tr")!;
+    for (const part of ["80%", "20/25", "55%", "17/31", "25%", "8/32"]) expect(ttb).toHaveTextContent(part);
+    expect(fc).toHaveTextContent("−2% to −1% against that baseline");
   });
 
   it("shows an error with a retry when the benchmarks cannot be loaded", async () => {
@@ -156,7 +159,8 @@ describe("Intelligence page, Forecast tab accuracy card", () => {
     const card = await screen.findByTestId("forecast-accuracy");
     expect(within(card).getByText("+1 min").closest("tr")).toHaveTextContent("+51%");
     expect(within(card).getByText("+3 min").closest("tr")).toHaveTextContent("−1%");
-    expect(within(card).getByText(/Time to breach/).closest("tr")).toHaveTextContent("55% (17/31)");
-    expect(card).toHaveTextContent("1 to 2% worse than the baseline");
+    expect(within(card).getByText(/Time to breach/).closest("tr")).toHaveTextContent("20/25");
+    expect(card).toHaveTextContent("against that baseline");
+    expect(card).toHaveTextContent("Lab data: the forecast has not been measured.");
   });
 });

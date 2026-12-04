@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { DataState, type DataStatus } from "../components/DataState";
+import { ForecastSetsTable, type ForecastEval } from "../components/ForecastSets";
 import { Chip, DenseCard } from "../components/ui";
 import { ReasonerTable, type ReasonerReport } from "../components/ReasonerBenchmark";
 
@@ -30,23 +31,11 @@ interface AblationData {
   topology_context?: { with: DiagVariant; without: DiagVariant };
   retrieved_incidents?: { with: DiagVariant; without: DiagVariant };
 }
-interface Horizon {
-  improvement_vs_persistence_pct: number;
-}
-interface ForecastSet {
-  horizons: Record<string, Horizon>;
-  time_to_breach?: { share_within_60s: number; within_60s: number; cases: number };
-}
-interface Forecast {
-  controlled?: ForecastSet;
-  mixed?: ForecastSet;
-}
 interface PerfData {
   metrics?: { diagnosis_ms?: { median: number } };
 }
 
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
-const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)}%`;
 
 export function StatusChip({ status }: { status: string }) {
   if (status === "pass") return <Chip tone="teal">Pass</Chip>;
@@ -54,7 +43,7 @@ export function StatusChip({ status }: { status: string }) {
   return <Chip tone="gray">Not measured</Chip>;
 }
 
-const NOT_RUN = "Not run: no hard simulation set exists yet.";
+const NO_HARD = "Not measured on the hard set.";
 const NO_LAB = "Not measured on lab data.";
 
 interface LabMethod {
@@ -70,14 +59,27 @@ export interface LabEval {
   methods: Record<string, LabMethod>;
 }
 
-/** Simulation and lab verdicts in one chip, in words, so neither hides the other. */
-export function CombinedStatus({ sim, lab }: { sim: string; lab?: string }) {
-  if (!lab || lab === "not_measured") return <StatusChip status={sim} />;
-  if (sim === "pass" && lab === "pass") return <Chip tone="teal">Pass</Chip>;
-  if (sim === "fail" && lab === "fail") return <Chip tone="rose">Missed</Chip>;
-  if (sim === "pass") return <Chip tone="rose">Missed on lab data</Chip>;
-  if (sim === "fail") return <Chip tone="amber">Pass on lab data only</Chip>;
-  return <StatusChip status={lab} />;
+/** The easy, hard and lab verdicts in one chip, in words, so none of them hides another. */
+export function CombinedStatus({ sim, hard, lab, label }: { sim: string; hard?: string; lab?: string; label?: string | null }) {
+  if (label) {
+    const text = lab === "fail" ? `${label}, missed on lab data` : label;
+    return <Chip tone={text.startsWith("Missed") ? "rose" : "amber"}>{text}</Chip>;
+  }
+  const sets = [
+    { name: "the easy set", status: sim },
+    { name: "hard set", status: hard },
+    { name: "lab data", status: lab },
+  ].filter((x) => x.status === "pass" || x.status === "fail");
+  const passed = sets.filter((x) => x.status === "pass").map((x) => x.name);
+  const failed = sets.filter((x) => x.status === "fail").map((x) => x.name);
+  if (sets.length === 0) return <StatusChip status="not_measured" />;
+  if (failed.length === 0) return <Chip tone="teal">Pass</Chip>;
+  if (passed.length === 0) return <Chip tone="rose">Missed</Chip>;
+  const join = (names: string[]) =>
+    names.length === 2 && names[0] === "hard set" ? "hard and lab sets" : names.join(" and ");
+  if (sim === "pass") return <Chip tone="rose">Missed on {join(failed)}</Chip>;
+  const only = sim === "fail" && failed.length === 1 && passed.length === 2 ? "" : " only";
+  return <Chip tone="amber">Pass on {join(passed)}{only}</Chip>;
 }
 
 export function Offline() {
@@ -91,7 +93,7 @@ export function Offline() {
   const labDiag = lab?.methods[lab.live_method]?.diagnosis;
   const safety = (r?.safety ?? {}) as unknown as Partial<SafetyBench>;
   const diag = (r?.diagnosis ?? {}) as unknown as Partial<DiagBench>;
-  const fc = (r?.forecast ?? {}) as unknown as Forecast;
+  const fc = (r?.forecast ?? {}) as unknown as ForecastEval;
   const ab = (abl.data?.data ?? {}) as unknown as AblationData;
   const diagMs = ((perf.data?.data ?? {}) as unknown as PerfData).metrics?.diagnosis_ms?.median;
   const status: DataStatus = q.isPending ? "loading" : q.isError ? "error" : "ready";
@@ -111,9 +113,7 @@ export function Offline() {
   if (ab.topology_context) reasoners.push({ label: "Offline rules, no topology context", v: ab.topology_context.without });
   if (ab.retrieved_incidents) reasoners.push({ label: "Offline rules, no retrieved incidents", v: ab.retrieved_incidents.without });
 
-  const ctrl = fc.controlled?.horizons ?? {};
-  const mixed = fc.mixed?.horizons ?? {};
-  const ttb = fc.controlled?.time_to_breach;
+  const noted = targets.filter((t) => t.note);
   return (
     <DataState
       status={status}
@@ -135,34 +135,47 @@ export function Offline() {
                   <th>Metric</th>
                   <th>Target</th>
                   <th>Simulation (easy)</th>
-                  <th style={{ whiteSpace: "nowrap" }}>Simulation (hard)</th>
-                  <th style={{ whiteSpace: "nowrap" }}>Lab data</th>
+                  <th>Simulation (hard)</th>
+                  <th>Lab data</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {targets.map((t) => (
                   <tr key={t.metric} data-status={t.status}>
-                    <td title={t.evidence}>
-                      {t.metric}
-                      {t.note && <div className="sub">{t.note}</div>}
-                    </td>
+                    <td title={t.evidence}>{t.metric}</td>
                     <td className="mono">{t.target}</td>
                     <td className="mono">{t.value}</td>
-                    <td className="sub" title={NOT_RUN} style={{ whiteSpace: "nowrap" }}>not run</td>
+                    {t.hard_value ? (
+                      <td className="mono" data-testid="hard-value">{t.hard_value}</td>
+                    ) : (
+                      <td className="sub" title={NO_HARD}>n/a</td>
+                    )}
                     {t.lab_value ? (
                       <td className="mono" data-testid="lab-value">{t.lab_value}</td>
                     ) : (
                       <td className="sub" title={NO_LAB}>n/a</td>
                     )}
-                    <td><CombinedStatus sim={t.status} lab={t.lab_status} /></td>
+                    <td>
+                      <CombinedStatus sim={t.status} hard={t.hard_status} lab={t.lab_status} label={t.status_label} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {noted.length > 0 && (
+              <ul className="note" style={{ margin: "8px 0 0", paddingLeft: 16 }} data-testid="target-notes">
+                {noted.map((t) => (
+                  <li key={t.metric}>
+                    <b>{t.metric}:</b> {t.note}
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="note" style={{ marginTop: 6 }}>
-              Generated {r.generated_at}. Simulation (easy) is the seeded simulator on held-out seeds. A hard set has not
-              been measured yet and is marked "not run", never filled in.{" "}
+              Generated {r.generated_at}. Simulation (easy) is the seeded simulator on held-out seeds. Simulation (hard)
+              adds more noise, missing data, drift, slow onsets and overlapping faults, on its own held-out seeds. n/a means
+              not measured, never filled in.{" "}
               {lab
                 ? `Lab data: ${lab.test_sessions} held-out real sessions (${lab.test_faults} with a fault) of ${lab.sessions_recorded} recorded, scored by the ${lab.live_model}; a small sample.`
                 : "No lab evaluation has been run, so that column is empty."}
@@ -212,34 +225,10 @@ export function Offline() {
             )}
           </DenseCard>
 
-          <div className="row" style={{ marginTop: 12, alignItems: "flex-start" }}>
-            <DenseCard className="f1" data-testid="forecast-benchmark">
+          <div className="row" style={{ marginTop: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
+            <DenseCard style={{ flex: "1.6 1 460px" }} data-testid="forecast-benchmark">
               <span className="t">Forecast versus last-value baseline</span>
-              <table className="tbl" style={{ marginTop: 6 }}>
-                <thead><tr><th>Horizon</th><th>Gradual faults</th><th>Abrupt faults</th><th>Target</th></tr></thead>
-                <tbody>
-                  {([["60", "+1 min"], ["180", "+3 min"], ["300", "+5 min"]] as const).map(([h, label]) => (
-                    <tr key={h}>
-                      <td>{label}</td>
-                      <td className="mono">{ctrl[h] ? signed(ctrl[h].improvement_vs_persistence_pct) : "n/a"}</td>
-                      <td className="mono">{mixed[h] ? signed(mixed[h].improvement_vs_persistence_pct) : "n/a"}</td>
-                      <td className="mono">≥ 10% (gradual)</td>
-                    </tr>
-                  ))}
-                  {ttb && (
-                    <tr>
-                      <td>Time to breach within 60 s</td>
-                      <td className="mono">{pct(ttb.share_within_60s)} ({ttb.within_60s}/{ttb.cases})</td>
-                      <td className="mono">n/a</td>
-                      <td className="mono">≥ 70%</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-              <div className="note" style={{ marginTop: 6 }}>
-                MAE improvement over persistence. The trend helps on gradual degradations; on abrupt faults the forecast is
-                1 to 2% worse than the baseline.
-              </div>
+              <ForecastSetsTable forecast={fc} />
             </DenseCard>
             <DenseCard className="f1" data-testid="safety-benchmark">
               <span className="t">Safety gate benchmark</span>

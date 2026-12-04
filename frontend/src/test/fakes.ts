@@ -369,15 +369,15 @@ export const benchmarksOf = (available = true) =>
         note: "",
         environment: {},
         targets: [
-          { area: "Detection", metric: "F1, temporal GRU", value: "0.998", target: ">= 0.85", status: "pass", evidence: "results/model_eval.json", note: "" },
-          { area: "Detection", metric: "GRU vs best baseline (F1 difference)", value: "+0.012", target: ">= +0.03", status: "fail", evidence: "results/model_eval.json", note: "The heuristic baseline is near the ceiling." },
+          { area: "Detection", metric: "F1, temporal GRU", value: "0.998", target: ">= 0.85", status: "pass", evidence: "results/model_eval.json", note: "", hard_value: "0.931", hard_status: "pass" },
+          { area: "Detection", metric: "GRU vs best baseline (F1 difference)", value: "+0.012", target: ">= +0.03", status: "fail", evidence: "results/model_eval.json", note: "The heuristic baseline is near the ceiling.", hard_value: "+0.045", hard_status: "pass" },
           { area: "Localisation", metric: "Top-1 source node (GRU engine / heuristic engine)", value: "1.000 / 1.000", target: ">= 0.80", status: "pass", evidence: "x", note: "" },
           { area: "Uncertainty", metric: "Empirical coverage at 90% target", value: "90.7%", target: "87% to 93%", status: "pass", evidence: "x", note: "" },
           { area: "Diagnosis", metric: "Correct cause on 30 held-out incidents (offline rules)", value: "1.000 (30/30)", target: ">= 0.80", status: "pass", evidence: "x", note: "" },
           { area: "Safety gate", metric: "Boundary cases correct (>= 4 violations per constraint, >= 8 valid)", value: "40/40", target: "100%", status: "pass", evidence: "x", note: "" },
           { area: "Forecast", metric: "MAE vs persistence at +1 / +3 / +5 min (controlled degradations)", value: "+51.0% / +36.9% / +15.8%", target: ">= 10% better at each", status: "pass", evidence: "x", note: "" },
           { area: "Speed", metric: "Fault injection to alert, median (GRU / heuristic), simulation time", value: "0.0 s / 5.0 s", target: "<= 5 s", status: "pass", evidence: "x", note: "" },
-          { area: "Speed", metric: "Injection to audit record, offline diagnosis, p95 (simulation time)", value: "25 s (median 20 s)", target: "<= 15 s", status: "fail", evidence: "x", note: "Diagnosis waits 15 s." },
+          { area: "Speed", metric: "Injection to audit record, offline diagnosis, p95 (simulation time)", value: "10 s first record, 25 s decision", target: "<= 15 s", status: "pass", evidence: "x", note: "Diagnosis waits 15 s.", status_label: "Pass for the first record only" },
           { area: "Engineering", metric: "Backend line coverage (safety, ingestion, scoring >= 90%; other >= 70%)", value: "not measured", target: ">= 90% / >= 70%", status: "not_measured", evidence: "x", note: "" },
         ],
         detection: {},
@@ -408,7 +408,19 @@ export const benchmarksOf = (available = true) =>
               "180": { improvement_vs_persistence_pct: 36.9 },
               "300": { improvement_vs_persistence_pct: 15.8 },
             },
-            time_to_breach: { share_within_60s: 0.55, within_60s: 17, cases: 31 },
+            time_to_breach: { share_within_60s: 0.8, within_60s: 20, cases: 25 },
+          },
+          previous_seeds: {
+            controlled: {
+              horizons: { "60": { improvement_vs_persistence_pct: 50.0 } },
+              time_to_breach: { share_within_60s: 0.55, within_60s: 17, cases: 31 },
+            },
+          },
+          hard: {
+            controlled: {
+              horizons: { "60": { improvement_vs_persistence_pct: 36.0 } },
+              time_to_breach: { share_within_60s: 0.25, within_60s: 8, cases: 32 },
+            },
           },
           mixed: {
             horizons: {
@@ -419,6 +431,7 @@ export const benchmarksOf = (available = true) =>
           },
         },
         calibration: {},
+        calibration_hard: { coverage: 0.884, mean_width: 0.0321, windows: 48000 },
       }
     : { available: false, note: "No benchmark has been run. Run scripts/run_benchmarks.py.", environment: {}, targets: [], detection: {}, localisation: {}, safety: {}, diagnosis: {}, forecast: {}, calibration: {} };
 

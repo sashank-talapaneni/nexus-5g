@@ -175,7 +175,7 @@ describe("Lab results beside simulation", () => {
     expect(screen.getByTestId("benchmark-cards")).toHaveTextContent("12 held-out real sessions");
   });
 
-  it("shows coverage and width for easy, hard (not run) and lab sets", async () => {
+  it("shows coverage and width for easy, hard and lab sets", async () => {
     installNetwork((url) => {
       if (url.includes("/api/benchmarks")) return withLab();
       if (url.endsWith("/explanation")) return { incident_id: "INC-001", node_id: "upf_1", risk: 0.9, mechanism: "temporal_gru", interval: null, calibration_status: "unavailable", relevant_edges: [] };
@@ -185,6 +185,7 @@ describe("Lab results beside simulation", () => {
     const box = await screen.findByTestId("coverage-by-set");
     await waitFor(() => expect(box.querySelector('[data-set="Lab data"]')).toHaveTextContent("88.4%"));
     expect(box.querySelector('[data-set="Simulation (easy)"]')).toHaveTextContent("90.7%");
-    expect(box.querySelector('[data-set="Simulation (hard)"]')).toHaveTextContent("Not run");
+    expect(box.querySelector('[data-set="Simulation (hard)"]')).toHaveTextContent("88.4%");
+    expect(box.querySelector('[data-set="Simulation (hard)"]')).toHaveTextContent("48,000");
   });
 });
