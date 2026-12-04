@@ -1,2 +1,4 @@
 *.sh text eol=lf
 *.jsonl text eol=lf
+# scaler.json is hashed byte for byte against metadata.json (T92).
+backend/models/**/*.json text eol=lf

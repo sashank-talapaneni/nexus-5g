@@ -58,7 +58,8 @@ def save_artifacts(directory: Path, model: CausalAttentionGRU, scaler: Scaler, e
     ckpt = directory / "model.pt"
     torch.save(model.state_dict(), ckpt)
     sc = directory / "scaler.json"
-    sc.write_text(json.dumps(scaler.to_dict(), indent=2))
+    # LF on every OS: the hash below must match the bytes git checks out (T92)
+    sc.write_text(json.dumps(scaler.to_dict(), indent=2), newline="\n")
     digest = sha256_file(ckpt)
     meta = {
         "schema_version": SCHEMA_VERSION,

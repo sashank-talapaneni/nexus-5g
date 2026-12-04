@@ -382,3 +382,11 @@ def test_forecast_reports_the_fitted_value_now_for_metrics_without_an_sla_limit(
     f = _forecast(ts, v)
     assert f.current["cpu"] == pytest.approx(10.0)
     assert "cpu" not in {b.metric for b in f.breaches}
+
+
+@pytest.mark.parametrize("name", ["gru_v1", "gru_lab"])
+def test_committed_scaler_is_lf_and_matches_its_hash(name):
+    """A CRLF hash recorded on Windows made every Linux checkout fall back (T92)."""
+    directory = DEFAULT_MODEL_DIR.parent / name
+    assert b"\r" not in (directory / "scaler.json").read_bytes()
+    load_artifacts(directory)

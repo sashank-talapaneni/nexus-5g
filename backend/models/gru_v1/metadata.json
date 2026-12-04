@@ -67,7 +67,7 @@
   "torch_version": "2.5.1+cpu",
   "checkpoint_file": "model.pt",
   "checkpoint_sha256": "e51f1fb37cc9099d39fd54dca143f7aab35f825ef22df892fa1e00d9444f8e7a",
-  "scaler_sha256": "b587f7c2d1999edde554aecb9693b0dfbb4e639e6c818b6afd903f4b5cd84a9d",
+  "scaler_sha256": "72a6e755a22be468e640b5bf0337a3a989095cde91cf98023928d2a69a35afe5",
   "seed": 42,
   "created_note": "trained from scratch on simulator data; CPU",
   "training": {
