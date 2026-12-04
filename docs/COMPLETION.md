@@ -41,7 +41,7 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 | Topology localisation integrated | Done | Top-1/top-3 1.000 on 180 held-out scenarios vs baseline 0.872 (`results/benchmarks.json`); `test_localise.py` |
 | Incident retrieval working | Done | `test_kb.py`; similar incidents on the Diagnosis page |
 | GraphRAG context constructed correctly | Done | Incident knowledge graph (T84): `test_stage10_graphrag.py`, `test_providers.py`, "Retrieved context" on Diagnosis |
-| Structured LLM diagnosis and fallback tested | Partly | Validation, injection safety and fallback tested with injected transports (`test_providers.py`, `test_stage5_llm_provenance.py`, failure row 5). **No hosted LLM was ever called with a real key** |
+| Structured LLM diagnosis and fallback tested | Done (local model) | `ollama/qwen2.5:3b` through the whole pipeline; `test_stage10_llm.py` (unreachable, timeout, malformed, off-catalogue, injection, non-blocking); held-out benchmark EVALUATION_REPORT 18: 30/40 causes, **below the offline rules (36/40)**. Hosted Anthropic and OpenAI were never called (no key) |
 | Safety constraints and rejection reasons tested | Done | `test_safety.py`, 40-case benchmark 40/40 (`test_bench.py`), Demo B "Blast radius 9 exceeds 4" (`e2e:lifecycle`) |
 | Simulated remediation clearly labelled | Done | `ActionSimulation.simulated: Literal[True]`, `test_orchestrator.py::test_nothing_real_is_touched_simulated_flag_everywhere`, "Simulated" label in `docs/design/screenshots/stage3-diagnosis-permitted.png` |
 | Incident audit records persisted | Done | `test_orchestrator.py` audit tests, Audit page, `e2e:lifecycle` (2 records, export ok) |
@@ -85,5 +85,6 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 Failed (reported, not tuned): GRU advantage (+0.012 vs 0.03), time-to-breach (55% vs 70%), injection-to-audit p95 on
 the 30 benchmark incidents (25 s vs 15 s, T66; Demo A alone measures 15 s).
 Not measured: hosted-LLM diagnosis quality (no key), hard simulation set (shown as "not run").
+Stage 10 (EVALUATION_REPORT 18): the local model is below the offline rules (30/40 against 36/40).
 Lab test split, model in use (EVALUATION_REPORT 17), also missed: GRU advantage over the heuristic, localisation
 Top-1 0.70, highest-risk baseline not beaten, diagnosis 6/10, injection to audit 30 s, fault-window coverage 0%.

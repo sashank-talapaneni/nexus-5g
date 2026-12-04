@@ -1,6 +1,6 @@
 """Measure local models on DEVELOPMENT incidents only, to choose one and to develop the prompt.
 
-Uses simulator seeds from 7101, never the benchmark's held-out seeds (9101+) or lab test sessions.
+Uses simulator seeds from 7101 (20 cases), never the benchmark's held-out seeds (9101+) or lab test sessions.
 
 Run:  cd backend; uv run python ../scripts/try_models.py qwen2.5:3b llama3.2:3b
 """
@@ -20,7 +20,7 @@ from app.diagnosis.llm import OllamaProvider  # noqa: E402
 from app.schemas.enums import FaultType  # noqa: E402
 
 DEV_SEED = 7101
-N = 10
+N = 20
 
 
 def dev_cases(node_ids: list[str]) -> list[bench.BenchCase]:

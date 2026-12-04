@@ -323,3 +323,9 @@ the held-out set. On this laptop (Core Ultra 7 155H, CPU only) `qwen2.5:3b` got 
 a maximum of 41 s on an idle machine; `llama3.2:3b` got 7/10 and was slower. With a second model loaded or other heavy
 work running, answers took 80 to 110 s, so the budget is 90 s. An ordered "check PRB first, then memory" prompt was
 tried and dropped (also 8/10). | Smallest model that was both accurate enough and quick enough here
+
+**T89. The reasoner stays weaker than the rules; no further tuning.** Held-out: 30/40 causes against 36/40 for the
+offline rules. Two prompt changes were tried on development cases only (an ordered decision checklist, 8/10 before
+and after; resource metrics listed first, 16/20 before and after), neither helped, and both were reverted. The held-out
+set was therefore run once. The offline rules remain the fallback and the check on every model answer (T81). | Further
+tuning against the same two confusions would be fitting noise; a bigger model does not fit this laptop's time budget

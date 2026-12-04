@@ -201,3 +201,12 @@ Model used by the app for lab sources: lab fine-tuned GRU (chosen on the val spl
   24-sample sliding windows 1,125, blocked 680 (60%).
 - Audit rerun of the live demo (real lab, UPF congestion 0.8): `upf_1` ranked first, action permitted and simulated,
   fault to alert 19.5 s, alert to audit 15.5 s (target 5 s missed; third run, after 6.4 s and 37 s).
+
+## 2026-12-04: Stage 10 reasoner benchmark (held out, 40 incidents, ollama/qwen2.5:3b, CPU, 90 s budget)
+- Correct cause and node: offline rules 36/40 (sim 30/30, lab 6/10); LLM full 30/40 (24/30, 6/10); without GraphRAG
+  24/40; without topology 32/40; without causal edges 30/40.
+- Cites the deciding metric: 37, 37, 36, 37, 36 of 40. Approved action: 37, 31, 26, 33, 31 of 40.
+- Every LLM variant: catalogue-valid 40/40, schema valid 40/40, fallbacks 0/40. Median latency 29 / 16 / 26 / 22 s
+  (full / no GraphRAG / no topology / no causal), p95 up to 47 s on lab cases.
+- The model is below the rules; reported as measured (EVALUATION_REPORT 18). Run once, on 2026-12-03 and 04.
+- Development cases only (seeds 7101 to 7120): 16/20 with the shipped prompt.

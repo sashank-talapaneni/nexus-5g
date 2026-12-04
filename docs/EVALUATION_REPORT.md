@@ -276,3 +276,37 @@ unseen by the method's design.
 the Dashboard): both ranked `upf_1` first, diagnosed UPF congestion and simulated `scale_capacity`. Fault to alert
 was 6.4 s in one run and **37 s** in the other (target 5 s); alert to audit about 16-17 s in both. The latency rise
 was visible within seconds in the second run, so the delay is the model's, not the lab's.
+
+## 18. Diagnosis reasoners: offline rules and the local model (Stage 10, 2026-12-04)
+
+`scripts/run_diag_benchmark.py` -> `results/diagnosis_llm.json`. 40 held-out incidents: the 30 simulated ones (seeds
+9101+) and the 10 faulted real lab test sessions. None is in the knowledge graph. Model `ollama/qwen2.5:3b`, CPU only,
+90 s budget. Every reasoner gets the same context and the same rubric (T67, T88).
+
+| Reasoner | Correct cause and node | Simulated / lab | Cites deciding metric | Approved action from a validated answer | In catalogue | Schema valid | Fallback | Median / p95 latency |
+|---|---|---|---|---|---|---|---|---|
+| Offline rules | **36/40** | 30/30, 6/10 | 37/40 | 37/40 | 40/40 | n/a | n/a | milliseconds |
+| LLM, full evidence | 30/40 | 24/30, 6/10 | 37/40 | 31/40 | 40/40 | 40/40 | 0/40 | 29 s / 44 s |
+| LLM without GraphRAG | 24/40 | 20/30, 4/10 | 36/40 | 26/40 | 40/40 | 40/40 | 0/40 | 16 s / 31 s |
+| LLM without topology | 32/40 | 27/30, 5/10 | 37/40 | 33/40 | 40/40 | 40/40 | 0/40 | 26 s / 33 s |
+| LLM without causal edges | 30/40 | 25/30, 5/10 | 36/40 | 31/40 | 40/40 | 40/40 | 0/40 | 22 s / 40 s |
+
+**The local model is worse than the offline rules** (30 against 36). The whole gap is on simulated incidents: it called
+two congestion cases a latency spike and four function degradations (memory) a CPU overload. All six answers
+contradicted the metric rules, failed validation (T81) and were escalated, so none was acted on. On the lab sessions
+both get 6/10.
+
+**Wrong and permitted by the safety gate:** LLM 3/10 lab cases, offline rules 2/10, none on simulated incidents for
+either. The gate checks the action, not whether the diagnosis is true; this is a real limit.
+
+**Evidence ablation.** Removing GraphRAG costs 6 correct causes (30 to 24), the only effect clearly larger than a few
+cases. Removing topology (+2) or the learned NOTEARS edges (0) made no useful difference, so this benchmark does not
+show that either helps the model. Topology still matters to localisation, which is not part of this ablation.
+
+**Caveats.** 40 cases is small. Latency was measured partly on mains power and partly on battery (full-evidence median
+26 s in the first 21 cases, 34 s in the last 19), with the machine otherwise idle. Prompts were developed on separate
+seeds (T88); two later prompt changes did not help on those and were dropped (T89), so the held-out set was run once.
+Hosted Anthropic and OpenAI models were not exercised: no key exists.
+
+Reproduce: `powershell -ExecutionPolicy Bypass -File scripts\ollama.ps1`, then
+`cd backend; uv run python ../scripts/run_diag_benchmark.py --model qwen2.5:3b --fresh` (about 80 minutes on CPU).
