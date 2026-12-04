@@ -56,7 +56,7 @@ export function ReasonerTable({ report, offlineMs }: { report: ReasonerReport; o
         </tbody>
       </table>
       <div className="note" style={{ marginTop: 6 }}>
-        Model {report.model} on this machine, {report.budget_s} s budget per diagnosis, generated {report.generated_at}. Every reasoner gets the same context and the same rubric: injected node and fault type, the fault&apos;s deciding metric cited, an action approved for that fault from a validated answer. Valid action means in the approved catalogue. Schema valid counts only replies the model returned. Confidence is never scored.
+        Model {report.model} on this machine, {report.budget_s} s budget per diagnosis, generated {report.generated_at}. Every reasoner gets the same context and the same rubric: injected node and fault type, the fault&apos;s deciding metric cited, an action approved for that fault from a validated answer. Valid action means in the approved catalogue. Schema valid counts only replies the model returned. Confidence is never scored. The offline rules latency is the diagnosis, gate and audit time from results/performance.json.
       </div>
     </>
   );
