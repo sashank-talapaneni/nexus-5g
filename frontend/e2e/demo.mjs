@@ -61,6 +61,8 @@ const NEW_ELEMENTS = {
   "performance-table": ["/audit", "Live monitoring"],
   "coverage-card": ["/audit", "Live monitoring"],
   "audit-table": ["/audit", "Incident audit"],
+  // Stage 8
+  "target-notes": ["/audit", "Offline benchmarks"],
   // Stage 10
   "ablation-llm": ["/audit", "Ablations"],
   "causal-graph-card": ["/intelligence", "Causal evidence"],
@@ -195,14 +197,15 @@ try {
   else assert.equal(await page.getByTestId("outcome").count(), 0, "nothing simulated when escalated");
   await page.goto(`${h.WEB}/audit?incident=INC-001`, { waitUntil: "domcontentloaded" });
   await page.getByRole("tab", { name: "Incident audit" }).click();
-  const rowA = page.getByTestId("audit-table").locator('tr[data-incident="INC-001"]');
+  const rowA = page.getByTestId("audit-table").locator('tr[data-incident="INC-001"]:not([data-decision="provisional"])');
   await rowA.getByText(decisionA === "permitted" ? "Permitted" : "Escalated", { exact: true }).waitFor();
   await rowA.getByText(LLM_LABEL).waitFor();
   await rowA.getByText("Simulation", { exact: true }).waitFor();
   await page.goto(`${h.WEB}/sources?incident=INC-001`, { waitUntil: "domcontentloaded" });
   await page.getByTestId("llm-card").getByText(LLM_LABEL).waitFor();
-  const decA = (await h.json("/api/audit/decisions?incident=INC-001")).decisions;
-  assert.equal(decA.length, 1);
+  const allA = (await h.json("/api/audit/decisions?incident=INC-001")).decisions;
+  assert.deepEqual(allA.map((d) => d.stage).sort(), ["confirmed", "provisional"]);
+  const decA = allA.filter((d) => d.stage !== "provisional");
   assert.equal(decA[0].decision, decisionA);
   if (decisionA === "permitted") assert.equal(decA[0].simulation?.simulated, true);
 
@@ -221,10 +224,10 @@ try {
   await settle();
   await page.screenshot({ path: join(shots, "stage7b-demo-b-diagnosis.png"), fullPage: true });
   await checkPage("/audit", "Incident audit", "audit-incident-demo-b", [], "INC-002");
-  const rowB = page.getByTestId("audit-table").locator('tr[data-incident="INC-002"]');
+  const rowB = page.getByTestId("audit-table").locator('tr[data-incident="INC-002"]:not([data-decision="provisional"])');
   await rowB.getByText("Escalated", { exact: true }).waitFor();
   assert.match(await rowB.innerText(), /Blast radius 9 exceeds 4/);
-  assert.equal((await h.json("/api/audit/decisions")).decisions.length, 2);
+  assert.equal((await h.json("/api/audit/decisions")).decisions.filter((d) => d.stage !== "provisional").length, 2);
 
   // ---- Demo C: the model is stopped. Demos A and B again: labelled offline fallback, a person is asked ----
   stopModel();
@@ -246,7 +249,7 @@ try {
     await page.screenshot({ path: join(shots, `stage10-demo-c-${node}.png`), fullPage: true });
     await page.goto(`${h.WEB}/audit?incident=${id}`, { waitUntil: "domcontentloaded" });
     await page.getByRole("tab", { name: "Incident audit" }).click();
-    await page.getByTestId("audit-table").locator(`tr[data-incident="${id}"]`).getByText("Offline rules").waitFor();
+    await page.getByTestId("audit-table").locator(`tr[data-incident="${id}"]:not([data-decision="provisional"])`).first().getByText("Offline rules").waitFor();
   }
   // an earlier model answer keeps its own label
   await page.goto(`${h.WEB}/diagnosis?incident=INC-001`, { waitUntil: "domcontentloaded" });
@@ -281,7 +284,7 @@ try {
   assert.ok((await page.locator("[data-quality]").count()) >= 6, "a quality chip beside every metric");
   await page.goto(`${h.WEB}/audit?incident=${recorded.id}`, { waitUntil: "domcontentloaded" });
   await page.getByRole("tab", { name: "Incident audit" }).click();
-  await page.getByTestId("audit-table").locator(`tr[data-incident="${recorded.id}"]`).getByText(/Open5GS recorded/).waitFor();
+  await page.getByTestId("audit-table").locator(`tr[data-incident="${recorded.id}"]`).getByText(/Open5GS recorded/).first().waitFor();
 
   // ---- existing elements stay, no horizontal overflow at 1280 and 1440, no stacked or floating panels ----
   for (const width of [1280, 1440]) {

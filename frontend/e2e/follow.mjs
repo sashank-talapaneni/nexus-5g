@@ -172,9 +172,10 @@ try {
   await nav("Validation and audit");
   const table = page.getByTestId("audit-table");
   await table.waitFor();
-  await table.locator('tr[data-incident="INC-001"]').getByText("Permitted", { exact: true }).waitFor();
+  await table.locator('tr[data-incident="INC-001"]:not([data-decision="provisional"])').getByText("Permitted", { exact: true }).waitFor();
   await stillOnIncident("Audit");
-  assert.equal((await json("/api/audit/decisions?incident=INC-001")).decisions.length, 1);
+  const stages = (await json("/api/audit/decisions?incident=INC-001")).decisions.map((d) => d.stage).sort();
+  assert.deepEqual(stages, ["confirmed", "provisional"]);
 
   // ---- 6. Provenance for the same incident ----
   await nav("Intelligence");

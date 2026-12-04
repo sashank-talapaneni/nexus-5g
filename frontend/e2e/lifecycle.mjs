@@ -114,17 +114,22 @@ try {
   await page.screenshot({ path: join(shots, "stage3-diagnosis-permitted.png"), fullPage: true });
 
   // The decision is in the audit trail (API and UI).
-  const decA = (await json("/api/audit/decisions?incident=INC-001")).decisions;
-  assert.equal(decA.length, 1);
+  // Two linked entries (T95): the early provisional one, with nothing done, and the confirmed one.
+  const allA = (await json("/api/audit/decisions?incident=INC-001")).decisions;
+  assert.deepEqual(allA.map((d) => d.stage).sort(), ["confirmed", "provisional"]);
+  assert.equal(allA.find((d) => d.stage === "provisional").simulation, null);
+  const decA = allA.filter((d) => d.stage !== "provisional");
+  assert.equal(decA[0].amends, allA.find((d) => d.stage === "provisional").id);
   assert.equal(decA[0].decision, "permitted");
   assert.equal(decA[0].constraints.length, 6);
   await nav("Validation and audit");
   const table = page.getByTestId("audit-table");
   await table.waitFor();
-  const rowA = table.locator('tr[data-incident="INC-001"]');
+  const rowA = table.locator('tr[data-incident="INC-001"]:not([data-decision="provisional"])');
   await rowA.getByText("Permitted", { exact: true }).waitFor();
   await rowA.getByText("Offline rules").waitFor();
   await page.getByTestId("audit-record").waitFor();
+  await page.getByTestId("diagnosis-entries").locator('tr[data-stage="provisional"]').getByText("Nothing was executed", { exact: false }).waitFor();
 
   // ---------------- Demo B: shared router fault, escalated ----------------
   await nav("Dashboard");
@@ -156,12 +161,13 @@ try {
   await page.screenshot({ path: join(shots, "stage3-diagnosis-escalated.png"), fullPage: true });
 
   // Both decisions are stored with the exact reason; the audit page filters and exports them.
-  const decs = (await json("/api/audit/decisions")).decisions;
+  const stored = (await json("/api/audit/decisions")).decisions;
+  const decs = stored.filter((d) => d.stage !== "provisional");
   assert.deepEqual(decs.map((d) => [d.incident_id, d.decision]), [["INC-002", "escalated"], ["INC-001", "permitted"]]);
   assert.match(decs[0].reason, /^Blast radius 9 exceeds 4/);
   await nav("Validation and audit");
   await table.waitFor();
-  assert.equal(await table.locator("tbody tr").count(), 2);
+  assert.equal(await table.locator("tbody tr").count(), stored.length);
   await page.getByLabel("Filter by decision").selectOption("escalated");
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="audit-table"] tbody tr').length === 1);
   assert.equal(await table.locator("tbody tr").count(), 1);
@@ -169,14 +175,14 @@ try {
   await page.getByLabel("Filter by decision").selectOption("all");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export JSON" }).click()]);
   const exported = JSON.parse(readFileSync(await download.path(), "utf8"));
-  assert.equal(exported.decisions.length, 2);
+  assert.equal(exported.decisions.length, stored.length);
   assert.ok(exported.events.length >= 8);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(shots, "stage3-audit.png"), fullPage: true });
 
   assert.deepEqual(errors.filter((e) => !/favicon|WebSocket connection|Failed to load resource|ERR_CONNECTION/.test(e)), [], "browser console errors");
-  console.log(`PASS: Demo A permitted + simulated (${wall.toFixed(1)} s wall from inject to simulated), Demo B escalated on "Blast radius 9 exceeds 4", 2 audit records, export ok`);
+  console.log(`PASS: Demo A permitted + simulated (${wall.toFixed(1)} s wall from inject to simulated), Demo B escalated on "Blast radius 9 exceeds 4", ${stored.length} audit records (provisional and confirmed), export ok`);
   await browser.close();
 } catch (e) {
   failed = true;
