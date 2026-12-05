@@ -317,3 +317,8 @@ Time to breach on the same Stage 4 seeds (9101-9103): old method 55% (17/31), ne
 Abrupt faults: the forecast stays 0.8 to 2.4% worse than persistence. The new fits project a breach within 5 min
 more often when none follows (168 against 110 of 15,451 windows).
 
+## 2026-12-06: UI update latency re-measured after Stage 8
+
+`$env:RECORD="1"; npm run e2e:latency`, 60 frames, headless Chromium on the build machine: median 16.6 ms, p95 25.9 ms,
+max 27.2 ms (target 1 s). Earlier run (2026-12-02): median 25.7 ms, p95 35.7 ms. The cause of the difference was not
+investigated. `results/benchmarks.json` was rebuilt; no other mark changed.

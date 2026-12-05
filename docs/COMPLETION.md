@@ -75,7 +75,7 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 | Ablations (scorer, topology context, retrieved incidents, safety gate) | Done | `scripts/run_ablations.py`, `results/ablations.json`, EVALUATION_REPORT 11, Validation Ablations tab. Topology helps (30/30 vs 28/30); retrieval gives **no accuracy benefit** (30/30 both, only confidence changes); gate blocked 26/26 and 15/15 unsafe cases; GRU +0.013 F1 on easy |
 | System performance, 7 runs, median and p95 | Done | `scripts/run_performance.py`, `results/performance.json`, EVALUATION_REPORT 12, Live monitoring tab |
 | Backend line coverage | Done | pytest-cov: safety 100.0%, ingestion 94.2%, scoring 94.1%, rest 95.7% (579 tests), `results/coverage.json` |
-| UI update latency | Done | `npm run e2e:latency`: median 25.7 ms, p95 35.7 ms over 60 frames (target 1 s) |
+| UI update latency | Done | `npm run e2e:latency`: median 16.6 ms, p95 25.9 ms over 60 frames (target 1 s) |
 | Forecast per horizon, time to breach and abrupt caveat | Done | EVALUATION_REPORT 8, Offline tab card, Intelligence Forecast tab "Forecast accuracy" |
 | Whole demo story and layout rules | Done | `npm run e2e:demo` (six routes, incident bar and source label on every page, new elements only on their page and tab, no overflow at 1280 and 1440, no console errors) |
 | Upload message "1 node" | Done | `uploads.plural`, `test_upload_message_uses_singular_and_plural` |

@@ -40,7 +40,7 @@ measurement, and are not part of any benchmark.
 | Forecast | Time-to-breach within 60 s | >= 70% | 88% (22/25) fresh; 68% (21/31) Stage 4 seeds | 28% (9/32) | not measured | **pass on fresh easy seeds only** |
 | Speed | Injection to alert, median GRU / heuristic | <= 5 s | 0 / 5 s | 5 / 15 s | 2.5 / 5 s | **missed on hard (heuristic)** |
 | Speed | Injection to audit, p95: first record / decision | <= 15 s | 20 / 25 s | 20 / 30 s | 25 / 25 s | **missed** |
-| Speed | UI update after a frame | <= 1 s | median 25.7 ms, p95 35.7 ms | | | pass |
+| Speed | UI update after a frame | <= 1 s | median 16.6 ms, p95 25.9 ms | | | pass |
 | Engineering | Golden-path test | passes | passes | | | pass |
 | Engineering | Backend line coverage | >= 90% / >= 70% | safety 100.0%, ingestion 94.2%, scoring 94.1%, rest 95.7% | | | pass |
 | Reliability | Failure scenarios of roadmap 16.2 | pass | 10/10 | | | pass |
@@ -211,7 +211,7 @@ are compute cost, not real-time delay.
 | End to end, inject request to audit readable (wall) | 276 ms | 331 ms |
 | Backend CPU (percent of one core, 0.2 s samples) | 127% | 135% |
 | Backend memory, peak resident | 408 MB | 409 MB |
-| UI update, WebSocket frame to Dashboard DOM (60 frames, 10x collector) | 25.7 ms | 35.7 ms |
+| UI update, WebSocket frame to Dashboard DOM (60 frames, 10x collector) | 16.6 ms | 25.9 ms |
 
 **Where the time goes** (30 held-out incidents, simulation time): the tick is 5 s; the GRU alerts at the first or
 second faulty tick but the slowest ramps take longer (hysteresis needs consecutive scores); the confirmed decision

@@ -13,104 +13,104 @@
     "uv": "uv 0.13.10 (e3e7c1eac 2026-11-24 x86_64-pc-windows-msvc)",
     "scorer": "temporal_gru (checkpoint loaded) when valid, as in the app",
     "data": "simulation source, collector off, ticks stepped via /api/sim/step",
-    "tick_interval_sim_s": 5.0
+    "tick_interval_sim_s": 5
   },
   "mechanism": "temporal_gru",
   "metrics": {
     "ingestion_fps": {
       "median": 237.7,
       "p95": 252.9,
-      "min": 216.0,
+      "min": 216,
       "max": 252.9,
       "runs": 7,
       "values": [
         225.8,
         248.5,
-        242.0,
+        242,
         235.2,
         252.9,
         237.7,
-        216.0
+        216
       ]
     },
     "fault_to_alert_s": {
-      "median": 0.0,
-      "p95": 0.0,
-      "min": 0.0,
-      "max": 0.0,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0,
       "runs": 7,
       "values": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
       ]
     },
     "diagnosis_ms": {
-      "median": 12.0,
-      "p95": 20.0,
-      "min": 7.0,
-      "max": 20.0,
+      "median": 12,
+      "p95": 20,
+      "min": 7,
+      "max": 20,
       "runs": 7,
       "values": [
-        9.0,
-        11.0,
-        17.0,
-        12.0,
-        7.0,
-        19.0,
-        20.0
+        9,
+        11,
+        17,
+        12,
+        7,
+        19,
+        20
       ]
     },
     "injection_to_first_record_s": {
-      "median": 5.0,
-      "p95": 15.0,
-      "min": 5.0,
-      "max": 15.0,
+      "median": 5,
+      "p95": 15,
+      "min": 5,
+      "max": 15,
       "runs": 7,
       "values": [
-        5.0,
-        5.0,
-        5.0,
-        15.0,
-        10.0,
-        10.0,
-        5.0
+        5,
+        5,
+        5,
+        15,
+        10,
+        10,
+        5
       ]
     },
     "injection_to_audit_s": {
-      "median": 15.0,
-      "p95": 15.0,
-      "min": 15.0,
-      "max": 15.0,
+      "median": 15,
+      "p95": 15,
+      "min": 15,
+      "max": 15,
       "runs": 7,
       "values": [
-        15.0,
-        15.0,
-        15.0,
-        15.0,
-        15.0,
-        15.0,
-        15.0
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15
       ]
     },
     "end_to_end_ms": {
-      "median": 276.0,
-      "p95": 331.0,
-      "min": 257.0,
-      "max": 331.0,
+      "median": 276,
+      "p95": 331,
+      "min": 257,
+      "max": 331,
       "runs": 7,
       "values": [
-        260.0,
-        257.0,
-        290.0,
-        276.0,
-        262.0,
-        331.0,
-        312.0
+        260,
+        257,
+        290,
+        276,
+        262,
+        331,
+        312
       ]
     },
     "cpu_percent": {
@@ -131,9 +131,9 @@
     },
     "rss_mb": {
       "median": 407.5,
-      "p95": 409.0,
+      "p95": 409,
       "min": 405.7,
-      "max": 409.0,
+      "max": 409,
       "runs": 7,
       "values": [
         405.7,
@@ -142,7 +142,7 @@
         407.5,
         407.8,
         408.4,
-        409.0
+        409
       ]
     }
   },
@@ -155,12 +155,12 @@
     "CPU is the median of 0.2 s samples (percent of one core) over each run, summed over the backend process tree; memory is the peak resident size in each run."
   ],
   "ui_update_latency": {
-    "median_ms": 25.7,
-    "p95_ms": 35.7,
-    "max_ms": 38.8,
+    "median_ms": 16.6,
+    "p95_ms": 25.9,
+    "max_ms": 27.2,
     "runs": 60,
     "target_ms": 1000,
     "method": "Headless Chromium on the build machine; a page-side listener stamps each WebSocket frames message, a MutationObserver stamps data-latest-frame on the Dashboard summary changing to that frame; backend collector at 10x speed (one tick every 0.5 s).",
-    "measured_at": "2026-12-02T21:47:13.596Z"
+    "measured_at": "2026-12-05T19:21:08.061Z"
   }
 }
