@@ -11,7 +11,7 @@ If Ollama is running, the app uses the local model automatically and Diagnosis s
 answers in about 30 seconds on a CPU laptop, and the answer can differ from run to run. In the browser walkthrough of
 2026-12-04 the model called `scale_capacity` medium risk in Demo A, so the safety gate **escalated** it instead of
 permitting it; in other runs it was permitted. On the held-out benchmark the model is weaker than the rules (30/40
-against 36/40).
+against 36/40). That run used the lab model from before Stage 8, and its re-run is only partly done (172 of 200 rows).
 
 **For a presentation that must follow the steps below exactly**, choose **Offline rules** in Data sources first (or
 start with `$env:LLM_PROVIDER="offline"`). Show the model afterwards as a second pass. To show the fallback, quit

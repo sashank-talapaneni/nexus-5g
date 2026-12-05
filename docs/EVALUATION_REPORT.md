@@ -353,3 +353,5 @@ Hosted Anthropic and OpenAI models were not exercised: no key exists.
 
 Reproduce: `powershell -ExecutionPolicy Bypass -File scripts\ollama.ps1`, then
 `cd backend; uv run python ../scripts/run_diag_benchmark.py --model qwen2.5:3b --fresh` (about 80 minutes on CPU).
+To finish the partial re-run instead, leave out `--fresh`: only the 28 missing rows are run. Run it on a machine that
+can carry the local model (the build laptop froze twice).
