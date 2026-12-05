@@ -31,7 +31,9 @@ Headless check: `uv run --project backend python scripts/demo.py demo_a` (expect
 5. Safety gate: six rows (Confidence, Risk class, Blast radius 2 (limit 4), Downtime 4 s (limit 10 s),
    Uncertainty, Action valid), all passed, chip **Permitted for simulation**.
 6. Candidate action **scale_capacity**; the before and after card is labelled **Simulated**.
-7. **Validation and audit**: one record `AUD-0001`, decision permitted, with the six check results.
+7. **Validation and audit**: two linked records for INC-001. `AUD-0001` is **Provisional, no action** (the early
+   diagnosis, T95); `AUD-0002` is **Permitted** and says it amends `AUD-0001`, with the six check results. The
+   record card lists both entries and what changed.
 
 ## Demo B: shared router fault, safe rejection
 
@@ -42,7 +44,8 @@ Headless: `uv run --project backend python scripts/demo.py demo_b`.
 3. Safety gate: **Blast radius 9 (limit 4): failed**. Summary starts "Blast radius 9 exceeds 4: the action
    would touch router_1, router_2, router_3, upf_1, upf_2, upf_3, app_1, app_2, app_3". The chip is amber
    **Escalated to human review**, the outcome card is hidden, nothing is simulated.
-4. Audit page: decision **Escalated**, failed check Blast radius, event `escalated_to_human`.
+4. Audit page: a provisional entry and then decision **Escalated**, failed check Blast radius, event
+   `escalated_to_human`.
 
 ## Demo C: Open5GS pathway (live if available, otherwise recorded)
 
@@ -75,4 +78,5 @@ This is the path when Ollama is not running: the diagnosis provider is the offli
 
 Dashboard (10 s) -> inject UPF congestion (Demo A, 40 s) -> Diagnosis walk through evidence and the six
 checks (60 s) -> inject router fault (Demo B, 30 s) -> read the rejection reason aloud -> Validation and
-audit: pass-mark cards, including the misses (30 s). State the limits: simulator data, simulated remediation.
+audit: the pass-mark table with easy, hard and lab columns, including the misses (30 s). State the limits:
+simulator data, simulated remediation.

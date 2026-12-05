@@ -86,7 +86,7 @@ rules; with Ollama running, choose **Offline rules** in Data sources first (the 
    is simulated.
 3. Demo B: clear, then inject **Congestion** on `router_1`. The gate fails "Blast radius 9 exceeds 4" and
    the incident is escalated to human review, with no simulation.
-4. Open **Validation and audit** for the benchmark results and the two audit records.
+4. Open **Validation and audit** for the benchmark results and the audit records (a provisional and a final entry per incident).
 
 Headless version: `uv run --project backend python scripts/demo.py demo_a` (and `demo_b`) against the
 running backend.
