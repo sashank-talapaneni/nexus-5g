@@ -316,6 +316,10 @@ was visible within seconds in the second run, so the delay is the model's, not t
 
 ## 18. Diagnosis reasoners: offline rules and the local model (Stage 10, 2026-12-04)
 
+> **Out of date for the lab incidents (2026-12-05).** The numbers below were measured with the Stage 9 lab model.
+> Stage 8 re-trained it, and the re-run of the 10 lab cases was not completed (the build laptop froze twice).
+> The 30 simulated cases do not depend on that model.
+
 `scripts/run_diag_benchmark.py` -> `results/diagnosis_llm.json`. 40 held-out incidents: the 30 simulated ones (seeds
 9101+) and the 10 faulted real lab test sessions. None is in the knowledge graph. Model `ollama/qwen2.5:3b`, CPU only,
 90 s budget. Every reasoner gets the same context and the same rubric (T67, T88).
