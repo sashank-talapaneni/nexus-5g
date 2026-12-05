@@ -230,20 +230,20 @@ export function Offline() {
               <span className="t">Forecast versus last-value baseline</span>
               <ForecastSetsTable forecast={fc} />
             </DenseCard>
-            <DenseCard className="f1" data-testid="safety-benchmark">
+            <DenseCard style={{ flex: "1 1 350px" }} data-testid="safety-benchmark">
               <span className="t">Safety gate benchmark</span>
               <div className="row" style={{ gap: 8, marginTop: 8 }}>
                 <div className="tile f1">
                   <div className="sub">Boundary cases</div>
-                  <div className="big mono">{safety.correct} / {safety.total}</div>
+                  <div className="big mono" style={{ whiteSpace: "nowrap" }}>{safety.correct} / {safety.total}</div>
                 </div>
                 <div className="tile f1">
                   <div className="sub">Unsafe rejected</div>
-                  <div className="big mono">{safety.violations_correctly_rejected}/{safety.violating_cases}</div>
+                  <div className="big mono" style={{ whiteSpace: "nowrap" }}>{safety.violations_correctly_rejected}/{safety.violating_cases}</div>
                 </div>
                 <div className="tile f1">
                   <div className="sub">Safe accepted</div>
-                  <div className="big mono">{safety.valid_cases_accepted}/{safety.valid_cases}</div>
+                  <div className="big mono" style={{ whiteSpace: "nowrap" }}>{safety.valid_cases_accepted}/{safety.valid_cases}</div>
                 </div>
               </div>
               <table className="tbl" style={{ marginTop: 8 }}>
@@ -256,7 +256,7 @@ export function Offline() {
               </table>
               <div className="note" style={{ marginTop: 6 }}>At least 4 violating cases per constraint and 8 valid cases.</div>
             </DenseCard>
-            <DenseCard className="f1" data-testid="number-sources">
+            <DenseCard style={{ flex: "1 1 260px" }} data-testid="number-sources">
               <span className="t">Where each number comes from</span>
               <p className="note" style={{ marginTop: 8 }}>
                 Every value on this page is read from the stored result files, never typed in. Targets that are missed stay
