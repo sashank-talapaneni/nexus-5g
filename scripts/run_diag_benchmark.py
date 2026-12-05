@@ -117,6 +117,11 @@ def simulated_cases(s: Setup):
         yield case.id, "simulated", case.fault, case.node, prepared
 
 
+def lab_model_id() -> str | None:
+    loaded = load_model_status(Settings(_env_file=None).lab_model_dir).loaded
+    return loaded.metadata["model_id"] if loaded else None
+
+
 def lab_cases(s: Setup):
     settings = Settings(_env_file=None)
     status = load_model_status(settings.lab_model_dir)
@@ -271,6 +276,7 @@ def main() -> int:
         "budget_s": args.budget,
         "machine": f"{platform.system()} {platform.release()}, {platform.processor()}, CPU only",
         "rubric": "T67 rubric, identical for every reasoner",
+        "lab_model_id": lab_model_id(),
         "variants": [
             {
                 "id": v,

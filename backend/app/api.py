@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSock
 from fastapi.responses import JSONResponse
 
 from . import monitoring, storage, uploads
+from .bench.reasoner import completion
 from .config_loader import Topology
 from .detect.alerts import risk_class
 from .lab.client import LabUnavailable
@@ -429,6 +430,15 @@ async def get_benchmarks(request: Request) -> BenchmarkReport:
     )
     if llm_raw is not None:
         report.diagnosis_llm = {k: v for k, v in llm_raw.items() if k != "cases"}
+        try:
+            report.diagnosis_llm["completion"] = await asyncio.to_thread(
+                completion,
+                llm_raw,
+                rt_of(request).intelligence.results_dir / "diagnosis_llm_rows.jsonl",
+                rt_of(request).settings.lab_model_dir,
+            )
+        except (OSError, KeyError, TypeError):
+            log.warning("the reasoner benchmark's completeness could not be checked")
     return report
 
 

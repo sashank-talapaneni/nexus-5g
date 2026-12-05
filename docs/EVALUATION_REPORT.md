@@ -319,6 +319,8 @@ was visible within seconds in the second run, so the delay is the model's, not t
 > **Out of date for the lab incidents (2026-12-05).** The numbers below were measured with the Stage 9 lab model.
 > Stage 8 re-trained it, and the re-run of the 10 lab cases was not completed (the build laptop froze twice).
 > The 30 simulated cases do not depend on that model.
+> The re-run is **partial: 172 of 200 rows** (all 150 simulated rows and 22 of 50 lab rows; 28 to run). Every number
+> below is from the earlier complete run, and the Validation page marks the tables "Partial" and "Out of date" (T97).
 
 `scripts/run_diag_benchmark.py` -> `results/diagnosis_llm.json`. 40 held-out incidents: the 30 simulated ones (seeds
 9101+) and the 10 faulted real lab test sessions. None is in the knowledge graph. Model `ollama/qwen2.5:3b`, CPU only,

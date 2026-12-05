@@ -64,6 +64,24 @@ describe("Validation page, Offline benchmarks tab", () => {
     expect(within(diag).getByText("0.01 s")).toBeInTheDocument(); // measured diagnosis latency, 10 ms
   });
 
+  it("marks an unfinished reasoner re-run as partial and out of date", async () => {
+    const set = { n: 40, diagnosed: 40, cause_correct: 36, fault_type_correct: 37, evidence_relevant: 37, action_correct: 37, catalogue_valid_actions: 40, schema_valid: null, model_replies: null, fallbacks: null, permitted: 18, wrong_and_permitted: 2, latency_median_s: null, latency_p95_s: null };
+    const diagnosis_llm = {
+      generated_at: "2026-12-04T05:08:55+00:00", model: "ollama/m", budget_s: 90, machine: "test",
+      variants: [{ id: "offline", label: "Offline rules", all: set, simulated: set, lab: set }],
+      completion: { rows_done: 172, rows_total: 200, partial: true, lab_out_of_date: true },
+    };
+    installNetwork((url) => {
+      const res = routes()(url);
+      return url.includes("/api/benchmarks") ? { ...(res as object), diagnosis_llm } : res;
+    });
+    renderAudit();
+    const mark = await screen.findByTestId("reasoner-stale");
+    expect(mark).toHaveTextContent("Partial");
+    expect(mark).toHaveTextContent("Out of date");
+    expect(mark).toHaveTextContent("172 of 200 rows; 28 are still to run");
+  });
+
   it("forecast card shows each horizon, abrupt faults and time to breach", async () => {
     installNetwork(routes());
     renderAudit();

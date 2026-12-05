@@ -23,6 +23,7 @@ export interface ReasonerReport {
   model: string;
   budget_s: number;
   machine: string;
+  completion?: { rows_done: number | null; rows_total: number; partial: boolean; lab_out_of_date: boolean };
   variants: { id: string; label: string; all: ReasonerSet; simulated: ReasonerSet; lab: ReasonerSet }[];
 }
 
@@ -30,11 +31,31 @@ const pct = (a: number | null | undefined, b: number | null | undefined) => (a =
 const secs = (v: number | null | undefined) => (v == null ? "n/a" : `${v.toFixed(v < 1 ? 2 : 1)} s`);
 const cause = (s: ReasonerSet) => (s.n ? (s.cause_correct / s.n).toFixed(2) : "n/a");
 
+// Shown wherever the stored numbers are, until a finished run replaces them (T97).
+function Staleness({ report }: { report: ReasonerReport }) {
+  const c = report.completion;
+  if (!c || (!c.partial && !c.lab_out_of_date)) return null;
+  const labels = [c.partial ? "Partial" : null, c.lab_out_of_date ? "Out of date" : null].filter(Boolean);
+  return (
+    <div className="row center" style={{ gap: 8, marginTop: 8, flexWrap: "wrap" }} data-testid="reasoner-stale">
+      {labels.map((l) => (
+        <span key={l} className="chip amber">{l}</span>
+      ))}
+      <span className="note warn">
+        {c.partial ? `Re-run has ${c.rows_done} of ${c.rows_total} rows; ${c.rows_total - (c.rows_done ?? 0)} are still to run. ` : ""}
+        The numbers below are from the earlier complete run ({report.generated_at.slice(0, 10)}).
+        {c.lab_out_of_date ? " Its lab incidents, and the totals that include them, were measured with an earlier lab model." : ""}
+      </span>
+    </div>
+  );
+}
+
 export function ReasonerTable({ report, offlineMs }: { report: ReasonerReport; offlineMs?: number }) {
   const first = report.variants[0];
   return (
     <>
       <span className="t">Diagnosis benchmark · {first.simulated.n} simulated and {first.lab.n} lab incidents, held out</span>
+      <Staleness report={report} />
       <table className="tbl" style={{ marginTop: 6 }} data-testid="reasoner-table">
         <thead>
           <tr><th>Reasoner</th><th>Correct cause</th><th>Simulated / lab</th><th>Cites deciding metric</th><th>Approved action</th><th>Valid action</th><th>Schema valid</th><th>Fallback</th><th>Latency (median)</th></tr>
@@ -68,6 +89,7 @@ export function ReasonerAblation({ report }: { report: ReasonerReport }) {
   return (
     <DenseCard style={{ marginTop: 12 }} data-testid="ablation-llm">
       <span className="t">Ablation: what the LLM reasoner is given ({report.model})</span>
+      <Staleness report={report} />
       <table className="tbl" style={{ marginTop: 6 }}>
         <thead><tr><th>Evidence given</th><th>Correct cause and node</th><th>Change from full</th><th>Correct fault type</th><th>Approved action</th><th>Permitted by gate</th><th>Wrong and permitted</th></tr></thead>
         <tbody>
