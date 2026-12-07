@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-04T13:39:48+00:00",
-  "commit": "7b302dd52063b96eee6a31181416e0274cc3aaab",
+  "date": "2026-12-07T09:46:49+00:00",
+  "commit": "7e02a2b11abbb407202f9b1e63562695d3a4bb45",
   "passed": true,
-  "detail": "AUD-0001 scale_capacity permitted and simulated, audit record stored",
+  "detail": "AUD-0002 scale_capacity permitted and simulated, audit record stored",
   "steps": [
     {
       "step": "clone",
-      "command": "git clone C:\\Users\\sasha\\nexus-5g (HEAD 7b302dd5)",
+      "command": "git clone C:\\Users\\sasha\\nexus-5g (HEAD 7e02a2b1)",
       "ok": true,
       "seconds": 0
     },
@@ -14,19 +14,19 @@
       "step": "install",
       "command": "cd backend; uv sync; uv run alembic upgrade head; cd ..",
       "ok": true,
-      "seconds": 24.2
+      "seconds": 31.1
     },
     {
       "step": "install",
       "command": "cd frontend; npm ci; cd ..",
       "ok": true,
-      "seconds": 32.9
+      "seconds": 24.4
     },
     {
       "step": "install",
       "command": "copy .env.example .env",
       "ok": true,
-      "seconds": 0.7
+      "seconds": 0.5
     },
     {
       "step": "start",
@@ -38,7 +38,7 @@
       "step": "demo_a",
       "command": "uv run --project backend python scripts/demo.py demo_a",
       "ok": true,
-      "seconds": 3.5
+      "seconds": 2.8
     }
   ]
 }
