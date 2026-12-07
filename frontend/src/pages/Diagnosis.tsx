@@ -1,8 +1,11 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
-import type { Diagnosis as DiagnosisRecord, Incident } from "../api/types";
+import type { Diagnosis as DiagnosisRecord, Incident, SafetyResult } from "../api/types";
 import { DataState } from "../components/DataState";
+import { InfoTip } from "../components/InfoTip";
+import { termFor } from "../explain/glossary";
+import { LIMITS, explainCheck, explainConfidence, explainDecision, explainDiagnosis, explainInterval, explainRisk } from "../explain/live";
 import { useIncidentId } from "../components/Layout";
 import { RetrievedGraph, RetrievedLegend } from "../components/RetrievedGraph";
 import { CalibrationChip, Chip, DenseCard, GlassCard, Pass, intervalText } from "../components/ui";
@@ -71,33 +74,45 @@ function reasoningText(d: DiagnosisRecord) {
   return rule ? `Offline rules: ${rule.text.slice(6)}.` : "No reasoning text was stored for this diagnosis.";
 }
 
+/** The number in a gate limit such as "≥ 0.70", so the popovers quote the configured limit. */
+function limitOf(g: SafetyResult | null | undefined, name: string, fallback: number) {
+  const c = g?.checks.find((x) => x.name === name);
+  const m = /\d+(\.\d+)?/.exec(String(c?.limit ?? ""));
+  return m ? Number(m[0]) : fallback;
+}
+const faultTerm = (f: string | null | undefined) => (f === "packet_loss" ? "fault_packet_loss" : termFor(f, "fault_type"));
+
 function DiagnosisCard({ inc, d }: { inc: Incident; d: DiagnosisRecord }) {
   const llm = d.provider === "llm";
+  const g = inc.safety_result;
+  // Already returned by the backend for the Intelligence page; used here only to explain the diagnosis.
+  const expl = useQuery({ queryKey: ["explanation", inc.id], queryFn: () => api.explanation(inc.id), retry: false, staleTime: 15_000 });
   return (
     <GlassCard data-testid="diagnosis-card">
       <div className="row center" style={{ gap: 6, flexWrap: "wrap" }}>
-        <span className="t" style={{ marginRight: 6 }}>Diagnosis</span>
+        <span className="t" style={{ marginRight: 6 }}>Diagnosis<InfoTip term="diagnosis" live={explainDiagnosis(inc, d, expl.data)} /></span>
         <Chip tone={llm ? "teal" : "gray"}>{d.provider_label ?? "Offline rules"}</Chip>
+        <InfoTip term={llm ? "llm_reasoner" : "offline_rules"} />
         {d.schema_valid === true && <Chip tone="teal">Schema valid</Chip>}
         {d.schema_valid === false && <Chip tone="amber">Schema invalid</Chip>}
         {d.cached && <Chip tone="gray">Cached reply</Chip>}
       </div>
       <div className="lab" style={{ marginTop: 12 }}>Suspected component</div>
       <div className="mono" style={{ fontSize: 20 }}>{d.affected_node}</div>
-      <div className="lab" style={{ marginTop: 10 }}>Probable fault</div>
+      <div className="lab" style={{ marginTop: 10 }}>Probable fault<InfoTip term={faultTerm(d.fault_type ?? inc.fault_type)} /></div>
       <h1 style={{ fontSize: 20, fontWeight: 500, margin: 0 }} data-testid="root-cause">{d.root_cause}</h1>
       {inc.prediction && (
         <div className="row" style={{ gap: 6, marginTop: 8, flexWrap: "wrap" }} data-testid="diagnosis-risk">
-          <Chip tone="vio" mono>{inc.prediction.mechanism}</Chip>
-          <Chip tone="gray">{`Risk ${inc.prediction.score.toFixed(2)}`}</Chip>
+          <span><Chip tone="vio" mono>{inc.prediction.mechanism}</Chip><InfoTip term={termFor(inc.prediction.mechanism, "mechanism")} /></span>
+          <span><Chip tone="gray">{`Risk ${inc.prediction.score.toFixed(2)}`}</Chip><InfoTip term="risk" live={explainRisk(inc.prediction.score, inc.prediction.node_id, inc.prediction.mechanism)} /></span>
           <CalibrationChip pred={inc.prediction} />
-          {intervalText(inc.prediction) && <span className="mono sub">{intervalText(inc.prediction)}</span>}
+          {intervalText(inc.prediction) && <span className="mono sub">{intervalText(inc.prediction)}<InfoTip term="conformal_interval" live={explainInterval(inc.prediction, limitOf(g, "Uncertainty", LIMITS.width))} /></span>}
         </div>
       )}
       <div className="lab" style={{ marginTop: 12 }}>Reasoning from evidence</div>
       <div className="note" data-testid="reasoning">{reasoningText(d)}</div>
       <div className="row" style={{ gap: 6, marginTop: 10, flexWrap: "wrap" }}>
-        <Chip tone="gray">{`Confidence ${d.confidence.toFixed(2)}, not calibrated`}</Chip>
+        <span><Chip tone="gray">{`Confidence ${d.confidence.toFixed(2)}, not calibrated`}</Chip><InfoTip term="confidence" live={explainConfidence(d, limitOf(g, "Confidence", LIMITS.confidence))} /></span>
         <Chip tone="vio" mono>{`Action: ${d.recommended_action}`}</Chip>
         <Chip tone="teal">In approved catalogue</Chip>
         {d.requires_human_review && <Chip tone="amber">Human review requested</Chip>}
@@ -159,7 +174,7 @@ function RetrievedCard({ inc, d }: { inc: Incident; d: DiagnosisRecord }) {
   return (
     <GlassCard data-testid="retrieved-context" style={{ flex: 1 }}>
       <div className="row between">
-        <span className="t">Retrieved context · GraphRAG</span>
+        <span className="t">Retrieved context · GraphRAG<InfoTip term="graphrag" /></span>
         <span className="sub" style={{ textAlign: "right", maxWidth: 220 }}>Similar incidents, symptoms, actions and topology neighbours</span>
       </div>
       {(rag || (inc.graph_context?.neighbours ?? []).length > 0) && (
@@ -194,7 +209,7 @@ function EvidenceCard({ d }: { d: DiagnosisRecord }) {
   const items = d.evidence_items ?? [];
   return (
     <DenseCard data-testid="evidence-table" style={{ flex: 1 }}>
-      <div className="t">Evidence given to the reasoner</div>
+      <div className="t">Evidence given to the reasoner<InfoTip term="evidence" /></div>
       {items.length ? (
         <table className="tbl" style={{ marginTop: 4 }}>
           <thead><tr><th>ID</th><th>Evidence</th><th>Used</th></tr></thead>
@@ -331,8 +346,11 @@ export default function Diagnosis() {
 
       <DenseCard style={escalated ? { borderColor: "rgba(252,211,77,.4)" } : undefined} data-testid="safety-gate">
           <div className="row between center">
-            <span className="t">Safety gate</span>
-            {escalated ? <Chip tone="amber">Escalated to human review</Chip> : <Chip tone="teal">Permitted for simulation</Chip>}
+            <span className="t">Safety gate<InfoTip term="safety_gate" /></span>
+            <span data-testid="gate-decision">
+              {escalated ? <Chip tone="amber">Escalated to human review</Chip> : <Chip tone="teal">Permitted for simulation</Chip>}
+              <InfoTip term={escalated ? "escalated" : "permitted"} live={explainDecision(g)} />
+            </span>
           </div>
           {escalated && (
             <div className="note warn" style={{ marginTop: 6 }} data-testid="escalation-reason">
@@ -344,7 +362,7 @@ export default function Diagnosis() {
             <tbody>
               {g.checks.map((c) => (
                 <tr key={c.name} data-check={c.name} data-passed={c.passed}>
-                  <td title={c.reason}>{c.name}</td>
+                  <td title={c.reason}>{c.name}<InfoTip term={termFor(c.name, "safety_gate")} label={`${c.name} check`} live={explainCheck(c)} /></td>
                   <td className="mono">{fmt(c.value)}</td>
                   <td className="mono">{fmt(c.limit)}</td>
                   <td><Pass ok={c.passed} /></td>
@@ -359,7 +377,7 @@ export default function Diagnosis() {
 
       <div className="row" style={{ alignItems: "stretch", flexWrap: "wrap" }}>
         <DenseCard style={{ flex: "1 1 280px", minWidth: 0 }}>
-          <div className="row between center"><span className="t">Candidate action</span><Chip tone="amber">Simulated only</Chip></div>
+          <div className="row between center"><span className="t">Candidate action<InfoTip term={termFor(d.recommended_action, "action_catalogue")} /></span><span><Chip tone="amber">Simulated only</Chip><InfoTip term="simulated" /></span></div>
           <div className="mono" style={{ fontSize: 20, marginTop: 8, color: "#c4b5fd" }} data-testid="action">{d.recommended_action}</div>
           <div className="note">{ACTION_LABEL[d.recommended_action] ?? d.recommended_action} · target {d.affected_node} ({inc.slice_id}) · from approved action catalogue</div>
           {d.action_rationale && <div className="note" style={{ marginTop: 4 }}>{d.action_rationale}</div>}
@@ -396,7 +414,7 @@ export default function Diagnosis() {
 
       <div className="row" style={{ alignItems: "stretch", flexWrap: "wrap" }}>
         <DenseCard style={{ flex: "1 1 320px", minWidth: 0 }}>
-          <div className="row between"><span className="t">Output validation</span><Chip tone={d.validation_passed ? "teal" : "amber"}>{d.validation_passed ? "All checks passed" : d.provider === "llm" ? "Check failed, human review requested" : "Check failed, offline diagnosis used"}</Chip></div>
+          <div className="row between"><span className="t">Output validation<InfoTip term="output_validation" /></span><Chip tone={d.validation_passed ? "teal" : "amber"}>{d.validation_passed ? "All checks passed" : d.provider === "llm" ? "Check failed, human review requested" : "Check failed, offline diagnosis used"}</Chip></div>
           <table className="tbl" style={{ marginTop: 4 }} data-testid="validation">
             <tbody>
               {(d.validation_notes ?? []).map((n) => {

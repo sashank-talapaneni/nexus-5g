@@ -6,6 +6,7 @@ import type { AuditDecision } from "../api/types";
 import { DataState, type DataStatus } from "../components/DataState";
 import { useIncidentId } from "../components/Layout";
 import { Chip, DenseCard, Pass, Tabs } from "../components/ui";
+import { InfoTip } from "../components/InfoTip";
 import { useLive } from "../live/store";
 import { AblationsTab } from "./AuditAblations";
 import { Offline } from "./AuditOffline";
@@ -142,7 +143,7 @@ function AuditRecord({ decision, records }: { decision: AuditDecision; records: 
   return (
     <DenseCard data-testid="audit-record">
       <div className="row between center">
-        <span className="t">Audit record {decision.id} · {decision.incident_id}</span>
+        <span className="t">Audit record {decision.id} · {decision.incident_id}<InfoTip term="audit_entry" />{provisional && <InfoTip term="provisional" />}{decision.stage === "confirmed" && <InfoTip term="confirmed" />}</span>
         <Chip tone={provisional ? "vio" : permitted ? "teal" : "amber"}>
           {provisional ? "Provisional, no action taken" : permitted ? "Permitted for simulation" : "Escalated to human review"}
         </Chip>
@@ -245,7 +246,7 @@ function History() {
     <>
       <DenseCard>
         <div className="row between center">
-          <span className="t">Incident history and decisions</span>
+          <span className="t">Incident history and decisions<InfoTip term="audit_entry" /></span>
           <div className="row center" style={{ gap: 8 }}>
             <select aria-label="Filter by fault" className="field" style={{ padding: "6px 12px", width: "auto" }} value={fault} onChange={(e) => setFault(e.target.value)}>
               <option value="all">Filter: all faults</option>

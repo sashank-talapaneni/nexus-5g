@@ -8,6 +8,9 @@ import { DataState, type DataStatus } from "../components/DataState";
 import { LatencyForecastChart } from "../components/IntelCharts";
 import { useIncidentId } from "../components/Layout";
 import { CalibrationChip, Chip, DenseCard, Tabs, intervalText } from "../components/ui";
+import { InfoTip } from "../components/InfoTip";
+import { termFor } from "../explain/glossary";
+import { explainAttention, explainBreach, explainForecast, explainInterval, explainShap } from "../explain/live";
 import { useIncident } from "../live/useIncident";
 import { newestLiveIncident, useLive } from "../live/store";
 
@@ -57,7 +60,7 @@ function CoverageBySet() {
   ];
   return (
     <div style={{ marginTop: 14 }} data-testid="coverage-by-set">
-      <div className="t" style={{ fontSize: 13 }}>Coverage and interval width by evaluation set · 90% target</div>
+      <div className="t" style={{ fontSize: 13 }}>Coverage and interval width by evaluation set · 90% target<InfoTip term="coverage" /></div>
       <DataState status={q.data ? "ready" : q.isError ? "error" : "loading"} onRetry={() => void q.refetch()} minHeight={80}>
         <table className="tbl">
           <thead><tr><th>Set</th><th>Measured coverage</th><th>Mean interval width</th><th>Test windows</th></tr></thead>
@@ -87,9 +90,9 @@ function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
   return (
     <DenseCard style={{ minHeight: 420 }} data-testid="uncertainty">
       <div className="row between">
-        <span className="t">Uncertainty</span>
+        <span className="t">Uncertainty<InfoTip term="conformal_interval" live={explainInterval(e.risk == null ? null : ({ interval: e.interval } as never))} /></span>
         <div className="row" style={{ gap: 6 }}>
-          {e.mechanism && <Chip tone="vio" mono>{e.mechanism}</Chip>}
+          {e.mechanism && <span><Chip tone="vio" mono>{e.mechanism}</Chip><InfoTip term={termFor(e.mechanism, "mechanism")} /></span>}
           <CalibrationChip pred={{ calibration_status: e.calibration_status } as never} />
         </div>
       </div>
@@ -134,12 +137,20 @@ function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
   );
 }
 
+/** The SLA row that breaches first (or the first row), explained. */
+function nearest(f: Forecast) {
+  const rows = f.breaches ?? [];
+  const hit = [...rows].filter((b) => b.breached_now || b.time_to_breach_s != null).sort((a, b) => (a.breached_now ? 0 : a.time_to_breach_s!) - (b.breached_now ? 0 : b.time_to_breach_s!))[0];
+  const b = hit ?? rows[0];
+  return b ? explainBreach(b) : null;
+}
+
 function ForecastCard({ f }: { f: Forecast }) {
   const lat = (f.points ?? []).filter((p) => p.metric === "latency_ms");
   const risk = (f.points ?? []).filter((p) => p.metric === "latency_ms" && p.projected_risk != null);
   return (
     <DenseCard style={{ minHeight: 420 }} data-testid="forecast">
-      <div className="row between"><span className="t">Forecast for {f.node_id}</span><Chip tone="amber">{f.label}</Chip></div>
+      <div className="row between"><span className="t">Forecast for {f.node_id}<InfoTip term="forecast" live={explainForecast(f)} /></span><Chip tone="amber">{f.label}</Chip></div>
       <DataState status={f.available ? "ready" : "empty"} emptyText={f.unavailable_reason ?? "Forecast unavailable."} minHeight={160}>
         <LatencyForecastChart f={f} />
         <table className="tbl" style={{ marginTop: 8 }}>
@@ -159,9 +170,9 @@ function ForecastCard({ f }: { f: Forecast }) {
             })}
           </tbody>
         </table>
-        <div className="t2" style={{ marginTop: 10, fontSize: 13 }}>Slice SLA checks ({f.sla_slice ?? "n/a"})</div>
+        <div className="t2" style={{ marginTop: 10, fontSize: 13 }}>Slice SLA checks ({f.sla_slice ?? "n/a"})<InfoTip term="sla" /></div>
         <table className="tbl" data-testid="sla">
-          <thead><tr><th>Metric</th><th>Limit</th><th>Time to breach</th></tr></thead>
+          <thead><tr><th>Metric</th><th>Limit</th><th>Time to breach<InfoTip term="time_to_breach" live={nearest(f)} /></th></tr></thead>
           <tbody>
             {(f.breaches ?? []).map((b) => (
               <tr key={b.metric}>
@@ -217,7 +228,7 @@ function Provenance({ e, model }: { e: Explanation; model?: ModelInfo }) {
   return (
     <div className="row" style={{ minHeight: 385 }} data-testid="provenance">
       <DenseCard style={{ flex: 2 }}>
-        <div className="row between"><span className="t">Signal provenance for {e.incident_id}</span><span className="sub">Where each result came from</span></div>
+        <div className="row between"><span className="t">Signal provenance for {e.incident_id}<InfoTip term="provenance" /></span><span className="sub">Where each result came from</span></div>
         <DataState status={prov.isPending ? "loading" : prov.isError ? "error" : "ready"} errorText="The provenance trace could not be loaded. Check that the backend is running, then retry." onRetry={() => void prov.refetch()} minHeight={120}>
           <div className="row" style={{ marginTop: 14, gap: 6, alignItems: "stretch" }} data-testid="provenance-steps" data-complete={String(p?.complete ?? false)}>
             {steps.map((st, i) => (
@@ -260,7 +271,7 @@ function Provenance({ e, model }: { e: Explanation; model?: ModelInfo }) {
       </DenseCard>
       <div className="col f1">
         <DenseCard>
-          <div className="t">Attention over last 12 steps</div>
+          <div className="t">Attention over last 12 steps<InfoTip term="attention" live={explainAttention(e)} /></div>
           {attn.length ? (
             <div data-testid="attention-strip" style={{ display: "flex", gap: 3, marginTop: 8 }} role="img" aria-label="Attention weights over the last 12 time steps, darker means more weight">
               {attn.map((st, i) => (
@@ -273,7 +284,7 @@ function Provenance({ e, model }: { e: Explanation; model?: ModelInfo }) {
           <div className="note" data-testid="attention-disclaimer">{p?.attention_disclaimer ?? e.attention?.disclaimer ?? "Attention is not a full explanation of the model."}</div>
         </DenseCard>
         <DenseCard>
-          <div className="t">Auxiliary random forest (SHAP)</div>
+          <div className="t">Auxiliary random forest (SHAP)<InfoTip term="shap" live={explainShap(e)} /></div>
           {e.aux_model ? (
             <>
               <Chip tone="gray">{e.aux_model.label}</Chip>

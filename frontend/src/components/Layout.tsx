@@ -9,6 +9,8 @@ import { useIncident } from "../live/useIncident";
 import type { Incident } from "../api/types";
 import { useUi } from "../store/ui";
 import { CalibrationChip, Chip, intervalText, riskTone } from "./ui";
+import { InfoTip } from "./InfoTip";
+import { termFor } from "../explain/glossary";
 
 export const NAV = [
   { to: "/", label: "Dashboard", end: true },
@@ -137,6 +139,7 @@ export function Header() {
       <span className={`src-pill ${amber ? "amber" : connectedLive ? "live" : "sim"}`} style={{ marginLeft: 0 }} aria-label="Data source">
         {pillLabel}
       </span>
+      <InfoTip term={termFor(active?.source, "data_source")} label="data source" />
     </header>
   );
 }

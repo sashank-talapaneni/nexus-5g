@@ -8,6 +8,7 @@ import type { Overlay } from "../components/IsoTwin";
 import { Twin, useTwinView } from "../components/twin/Twin";
 import { useIncidentId, useSelectedNode } from "../components/Layout";
 import { CalibrationChip, Chip, DenseCard, GlassCard, MetricTile, QualityChip, Tabs, riskTone } from "../components/ui";
+import { InfoTip } from "../components/InfoTip";
 import { STATUS_LABEL, hms, statusOf, topOf } from "../live/derive";
 import { latestTick, newestLiveIncident, useLive } from "../live/store";
 import { liveNodes, SLICE_NAME, TYPE_LABEL } from "../mocks/nodes";
@@ -52,12 +53,12 @@ function Detail({ detail, status, onRetry }: { detail: NodeDetail | undefined; s
             </div>
             {m ? (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 14 }}>
-                <MetricTile label="CPU" value={pct(m.cpu.value)} unit={m.cpu.value == null ? undefined : "%"} badge={<QualityChip quality={m.cpu.quality} />} tone={tone(m.cpu.value, 0.8, 0.6)} />
-                <MetricTile label="Memory" value={pct(m.memory.value)} unit={m.memory.value == null ? undefined : "%"} badge={<QualityChip quality={m.memory.quality} />} />
-                <MetricTile label="Latency" value={num(m.latency_ms.value)} unit={m.latency_ms.value == null ? undefined : "ms"} badge={<QualityChip quality={m.latency_ms.quality} />} />
-                <MetricTile label="Packet loss" value={num(m.packet_loss.value == null ? null : m.packet_loss.value * 100, 2)} unit={m.packet_loss.value == null ? undefined : "%"} badge={<QualityChip quality={m.packet_loss.quality} />} tone={tone(m.packet_loss.value, 0.05, 0.02)} />
-                <MetricTile label="Throughput" value={num(m.throughput_mbps.value, 0)} unit={m.throughput_mbps.value == null ? undefined : "Mbps"} badge={<QualityChip quality={m.throughput_mbps.quality} />} />
-                <MetricTile label="PRB use" value={pct(m.prb_utilization.value)} unit={m.prb_utilization.value == null ? undefined : "%"} badge={<QualityChip quality={m.prb_utilization.quality} />} />
+                <MetricTile label="CPU" info={<InfoTip term="cpu" />} value={pct(m.cpu.value)} unit={m.cpu.value == null ? undefined : "%"} badge={<QualityChip quality={m.cpu.quality} />} tone={tone(m.cpu.value, 0.8, 0.6)} />
+                <MetricTile label="Memory" info={<InfoTip term="memory" />} value={pct(m.memory.value)} unit={m.memory.value == null ? undefined : "%"} badge={<QualityChip quality={m.memory.quality} />} />
+                <MetricTile label="Latency" info={<InfoTip term="latency_ms" />} value={num(m.latency_ms.value)} unit={m.latency_ms.value == null ? undefined : "ms"} badge={<QualityChip quality={m.latency_ms.quality} />} />
+                <MetricTile label="Packet loss" info={<InfoTip term="packet_loss" />} value={num(m.packet_loss.value == null ? null : m.packet_loss.value * 100, 2)} unit={m.packet_loss.value == null ? undefined : "%"} badge={<QualityChip quality={m.packet_loss.quality} />} tone={tone(m.packet_loss.value, 0.05, 0.02)} />
+                <MetricTile label="Throughput" info={<InfoTip term="throughput_mbps" />} value={num(m.throughput_mbps.value, 0)} unit={m.throughput_mbps.value == null ? undefined : "Mbps"} badge={<QualityChip quality={m.throughput_mbps.quality} />} />
+                <MetricTile label="PRB use" info={<InfoTip term="prb_utilization" />} value={pct(m.prb_utilization.value)} unit={m.prb_utilization.value == null ? undefined : "%"} badge={<QualityChip quality={m.prb_utilization.quality} />} />
               </div>
             ) : (
               <div className="note" style={{ marginTop: 14 }}>No telemetry received from this node yet.</div>
@@ -133,7 +134,7 @@ function WhyThisNode({
   return (
     <DenseCard className="f1" style={{ minWidth: 0 }}>
       <div className="row between center">
-        <span className="t">Why this node</span>
+        <span className="t">Why this node<InfoTip term="localisation" /></span>
         <span className="sub">Ranked hypothesis, not proof</span>
       </div>
       {!incident || !loc || ranked.length === 0 ? (
@@ -234,7 +235,7 @@ export default function Topology() {
       <div className="row" style={{ minHeight: 640 }}>
         <GlassCard className="f2" style={{ flex: 2.1 }}>
           <div className="row between center">
-            <span className="t">Network twin · 12 nodes</span>
+            <span className="t">Network twin · 12 nodes<InfoTip term="digital_twin" /></span>
             <Tabs label="Twin view" value={twin.view} onChange={twin.choose} tabs={[{ id: "3d", label: "3D isometric" }, { id: "2d", label: "2D graph" }]} />
           </div>
           <div className="row" style={{ gap: 8, margin: "8px 0 0" }}>
@@ -261,7 +262,7 @@ export default function Topology() {
       <div className="row">
         <DenseCard style={{ flex: 2 }}>
           <div className="row between">
-            <span className="t">Dependency neighbourhood of <span className="mono">{node}</span></span>
+            <span className="t">Dependency neighbourhood of <span className="mono">{node}</span><InfoTip term="blast_radius" /></span>
             <span className="sub">Within 2 hops · detected node and ranked source can differ</span>
           </div>
           {neighbours.length > 0 ? (

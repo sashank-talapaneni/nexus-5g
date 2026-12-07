@@ -4,6 +4,8 @@ import { api, uploadFile } from "../api/client";
 import type { LabAction, LabStatus, LlmSetting, MetricDistribution, Observatory, SourceStatus, UploadResult } from "../api/types";
 import { DataState, type DataStatus } from "../components/DataState";
 import { Chip, DenseCard, GlassCard, QualityChip } from "../components/ui";
+import { InfoTip } from "../components/InfoTip";
+import { termFor } from "../explain/glossary";
 import { SLICES, hms } from "../live/derive";
 
 const KIND_LABEL = { simulated: "Simulated", real: "Real Open5GS data", uploaded: "Uploaded file" } as const;
@@ -120,7 +122,7 @@ export function ObservatoryCard({ o, metric, setMetric }: { o: Observatory; metr
   return (
     <div data-testid="observatory" data-level={o.level}>
       <div className="row between center" style={{ flexWrap: "wrap", gap: 8 }}>
-        <span className="t">Observatory · active {o.active_label} vs shadow {o.shadow_label ?? "none"}</span>
+        <span className="t">Observatory · active {o.active_label} vs shadow {o.shadow_label ?? "none"}<InfoTip term="observatory" /></span>
         <div className="row" style={{ gap: 6 }}>
           <Chip tone="gray">{`Active: ${o.active_label}`}</Chip>
           <Chip tone="gray">{`Shadow: ${o.shadow_label ?? "none"}`}</Chip>
@@ -218,6 +220,7 @@ function SourceCards({ sources, busy, onSwitch }: { sources: SourceStatus[]; bus
           <Card key={s.source} className={`f1 source-card${canUse ? " pick" : ""}`} style={s.active ? { borderColor: bad || s.fallback_active ? "rgba(251,191,36,.7)" : "var(--accent-2)", borderWidth: 2 } : undefined}>
             <div data-source={s.source} data-health={s.health} data-active={String(s.active)}>
               <div className="row between" style={{ gap: 8, alignItems: "flex-start" }}>
+                <span className="row center" style={{ gap: 0, minWidth: 0 }}>
                 {canUse ? (
                   <button className="card-pick t" data-testid={`use-${s.source}`} disabled={busy} aria-label={`Use ${CARD_TITLE[s.source]}`} onClick={() => onSwitch({ source: s.source })}>
                     {CARD_TITLE[s.source]}{s.placeholder ? " (placeholder)" : ""}
@@ -225,6 +228,8 @@ function SourceCards({ sources, busy, onSwitch }: { sources: SourceStatus[]; bus
                 ) : (
                   <span className="t">{CARD_TITLE[s.source]}{s.placeholder ? " (placeholder)" : ""}</span>
                 )}
+                <InfoTip term={termFor(s.source, "data_source")} label={CARD_TITLE[s.source]} />
+                </span>
                 <Chip tone={chip.tone}>{chip.text}</Chip>
               </div>
               <div className="note" style={{ marginTop: 8 }}>{s.detail ?? ""}</div>
@@ -263,7 +268,7 @@ export function LabCard({ lab, activeSource, busy, error, onAction, onFallback }
   return (
     <div data-testid="lab-status" data-up={String(lab.up)}>
       <div className="row between center" style={{ flexWrap: "wrap", gap: 8 }}>
-        <span className="t">Lab status · Open5GS + UERANSIM</span>
+        <span className="t">Lab status · Open5GS + UERANSIM<InfoTip term="source_open5gs_live" label="Open5GS lab" /></span>
         <div className="row" style={{ gap: 8 }}>
           {(["start", "stop", "check"] as const).map((a) => (
             <button key={a} className={a === "start" ? "btn sm" : "btn2 sm"} disabled={busy || running} onClick={() => onAction(a)}>
@@ -412,7 +417,7 @@ export default function Sources() {
           </DataState>
         </DenseCard>
         <DenseCard className="f1">
-          <span className="t">Metric availability · quality per KPI</span>
+          <span className="t">Metric availability · quality per KPI<InfoTip term="metric_quality" /></span>
           <div className="sub">Latest tick, {availability.data?.source_label ?? "…"} · hover a row for the method</div>
           <DataState status={availability.data && nodeRows.length === 0 ? "empty" : st(availability)} emptyText="No frames stored for this source yet, so there is no quality to report." onRetry={() => void availability.refetch()} minHeight={220}>
             <div className="scroll" style={{ maxHeight: 320, marginTop: 6 }}>
@@ -444,7 +449,7 @@ export default function Sources() {
         <UploadZone kind="telemetry" title="Upload telemetry" hint="Drop a CSV or JSON file" kinds={["csv", "json"]} note="Up to 10 MB. Checks timestamps, IDs, units and missing values. Invalid files are rejected and nothing is stored." />
         <UploadZone kind="topology" title="Upload topology" hint="Drop a topology JSON file" kinds={["json"]} note="Nodes, edges and slice IDs are validated. The built-in 12-node blueprint stays live; an uploaded topology only validates telemetry uploads." />
         <DenseCard className="f1">
-          <span className="t">Source health</span>
+          <span className="t">Source health<InfoTip term="data_source" /></span>
           <DataState status={healthRows.length ? st(health) : health.isError ? "error" : "loading"} onRetry={() => void health.refetch()} minHeight={120}>
             <table className="tbl" style={{ marginTop: 6 }} data-testid="source-health">
               <thead><tr><th>Source</th><th>Frames / min</th><th>Rejected</th></tr></thead>
@@ -464,7 +469,7 @@ export default function Sources() {
         </DenseCard>
         <DenseCard className="f1" data-testid="llm-card">
           <div className="row between center">
-            <span className="t">Diagnosis reasoner</span>
+            <span className="t">Diagnosis reasoner<InfoTip term="llm_reasoner" /><InfoTip term="offline_rules" /></span>
             {llm.data && <Chip tone={llm.data.active_label.startsWith("LLM") ? "vio" : "gray"}>{llm.data.active_label}</Chip>}
           </div>
           <DataState status={st(llm)} onRetry={() => void llm.refetch()} minHeight={100}>

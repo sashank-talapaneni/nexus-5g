@@ -4,6 +4,7 @@ import { DataState, type DataStatus } from "../components/DataState";
 import { DetectionCompare, type DetectionCompareProps } from "../components/DetectionCompare";
 import { ForecastSetsTable, type ForecastEval } from "../components/ForecastSets";
 import { Chip, DenseCard } from "../components/ui";
+import { InfoTip } from "../components/InfoTip";
 import { ReasonerTable, type ReasonerReport } from "../components/ReasonerBenchmark";
 
 interface SafetyBench {
@@ -127,7 +128,7 @@ export function Offline() {
         <>
           <DenseCard data-testid="benchmark-cards">
             <div className="row between center">
-              <span className="t">Detection, localisation and calibration</span>
+              <span className="t">Detection, localisation and calibration<InfoTip term="benchmark" /></span>
               <span className="sub">Held-out scenarios only · targets from the project pass marks</span>
             </div>
             <table className="tbl" style={{ marginTop: 6 }} data-testid="targets-table">
@@ -185,7 +186,7 @@ export function Offline() {
 
           <DenseCard style={{ marginTop: 12 }} data-testid="detection-compare-card">
             <div className="row between center">
-              <span className="t">Detection versus the threshold baseline</span>
+              <span className="t">Detection versus the threshold baseline<InfoTip term="threshold_baseline" /></span>
               <span className="sub">Per tick, held-out sets · precision, recall, F1, ROC-AUC</span>
             </div>
             <DetectionCompare
@@ -245,11 +246,11 @@ export function Offline() {
 
           <div className="row" style={{ marginTop: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
             <DenseCard style={{ flex: "1.6 1 460px" }} data-testid="forecast-benchmark">
-              <span className="t">Forecast versus last-value baseline</span>
+              <span className="t">Forecast versus last-value baseline<InfoTip term="forecast" /></span>
               <ForecastSetsTable forecast={fc} />
             </DenseCard>
             <DenseCard style={{ flex: "1 1 350px" }} data-testid="safety-benchmark">
-              <span className="t">Safety gate benchmark</span>
+              <span className="t">Safety gate benchmark<InfoTip term="safety_gate" /></span>
               <div className="row" style={{ gap: 8, marginTop: 8 }}>
                 <div className="tile f1">
                   <div className="sub">Boundary cases</div>

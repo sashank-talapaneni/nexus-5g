@@ -19,6 +19,9 @@ import { DataState, type DataStatus } from "../components/DataState";
 import { Link } from "react-router-dom";
 import { useIncidentId, useSelectedNode } from "../components/Layout";
 import { CalibrationChip, Chip, DenseCard, GlassCard, Line, MetricTile, intervalText, riskTone } from "../components/ui";
+import { InfoTip } from "../components/InfoTip";
+import { termFor } from "../explain/glossary";
+import { explainInterval, explainRisk } from "../explain/live";
 import {
   METRIC_VIEW,
   NODE_IDS,
@@ -111,7 +114,7 @@ function FaultInjection() {
   return (
     <GlassCard className="f1 inject-card" style={{ flex: 2.2, padding: "14px 18px" }} data-testid="fault-injection">
       <div className="row between center">
-        <span className="t">{live ? "Fault injection · real lab" : "Fault injection"}</span>
+        <span className="t">{live ? "Fault injection · real lab" : "Fault injection"}<InfoTip term="fault_type" /><InfoTip term="severity" /></span>
         {live ? <Chip tone="rose">Real faults, lab only</Chip> : loaded && !simulation ? <Chip tone="gray">Off for this source</Chip> : <Chip tone="amber">Simulation only</Chip>}
       </div>
       <div className="sub" style={{ marginTop: 6 }} data-testid="acting-on">
@@ -189,7 +192,7 @@ function RealVersusInjected({ data }: { data: RealVsInjected }) {
   ];
   return (
     <DenseCard className="rvi" data-testid="real-vs-injected">
-      <span className="t">Real versus injected</span>
+      <span className="t">Real versus injected<InfoTip term="source_open5gs_live" /></span>
       <div className="sub">{FAULT_LABELS[gt.fault_type]} · {gt.scenario_id} · {data.active ? "running" : "over"}</div>
       <table className="tbl" style={{ marginTop: 6 }}>
         <thead><tr><th>Item</th><th>Value</th></tr></thead>
@@ -220,7 +223,7 @@ function AlertsTable() {
   return (
     <DenseCard style={{ flex: 1.1 }} className="alerts-card">
       <div className="row between center">
-        <span className="t">Recent alerts</span>
+        <span className="t">Recent alerts<InfoTip term="severity" label="alert severity" /></span>
         <span className="sub">Mechanism: {engine?.mechanism ?? "n/a"} · {source === "simulation" ? "simulated time" : source === "open5gs_live" ? "wall clock" : "replay time"}</span>
       </div>
       <DataState
@@ -295,7 +298,7 @@ function TelemetryChart() {
   return (
     <DenseCard style={{ flex: 1.6 }}>
       <div className="row between center">
-        <span className="t">Live telemetry · <span className="mono">{node}</span></span>
+        <span className="t">Live telemetry · <span className="mono">{node}</span><InfoTip term="data_source" /></span>
         <span className="sub">
           Source: {label}{source === "open5gs_live" ? " · Prometheus" : ""} · {view.label} in {view.unit} · 5 s interval · last {minutes || "<1"} min
         </span>
@@ -417,17 +420,22 @@ export default function Dashboard() {
             <div className="note" style={{ paddingBottom: 8 }}>
               <div className="row" style={{ gap: 6, marginBottom: 6 }}>
                 {mechanism ? (
-                  <Chip tone="vio" mono>
-                    {mechanism}
-                  </Chip>
+                  <span>
+                    <Chip tone="vio" mono>
+                      {mechanism}
+                    </Chip>
+                    <InfoTip term={termFor(mechanism, "mechanism")} />
+                  </span>
                 ) : (
                   <Chip tone="gray">Mechanism not reported yet</Chip>
                 )}
                 <CalibrationChip pred={shownPred} />
+                <InfoTip term="risk" live={explainRisk(heroScore, isLive ? topNode : overall?.node, mechanism)} />
               </div>
               {intervalText(heroPred) && (
                 <div className="mono" data-testid="interval" style={{ marginBottom: 6 }}>
                   {intervalText(heroPred)}
+                  <InfoTip term="conformal_interval" live={explainInterval(heroPred)} />
                 </div>
               )}
               {heroScore == null
@@ -452,6 +460,7 @@ export default function Dashboard() {
               <div className="f1">
                 <MetricTile
                   label={tileNode ? `Latency · ${tileNode}` : "Latency, mean of nodes"}
+                  info={<InfoTip term="latency_ms" />}
                   value={fmt(mean(tileFrames, "latency_ms"), "latency_ms")}
                   unit="ms"
                 />
@@ -459,6 +468,7 @@ export default function Dashboard() {
               <div className="f1">
                 <MetricTile
                   label={tileNode ? `Packet loss · ${tileNode}` : "Packet loss, mean"}
+                  info={<InfoTip term="packet_loss" />}
                   value={fmt(mean(tileFrames, "packet_loss"), "packet_loss")}
                   unit="%"
                 />
@@ -466,6 +476,7 @@ export default function Dashboard() {
               <div className="f1">
                 <MetricTile
                   label={tileNode ? `Throughput · ${tileNode}` : "Throughput, mean per node"}
+                  info={<InfoTip term="throughput_mbps" />}
                   value={fmt(mean(tileFrames, "throughput_mbps"), "throughput_mbps")}
                   unit="Mbps"
                 />
@@ -475,7 +486,7 @@ export default function Dashboard() {
         </section>
         <GlassCard className="f1" style={{ flex: 1.25 }}>
           <div className="row between">
-            <span className="t">Digital twin · {heroSlice} slice</span>
+            <span className="t">Digital twin · {heroSlice} slice<InfoTip term="digital_twin" /></span>
             <span className="sub">Visual state, not a protocol simulator</span>
           </div>
           <Twin view={twin.view} notice={twin.notice} onFallback={twin.fallback} nodes={twinNodes} selected={selectedNode} onSelect={selectNode} overlay={{ source: isLive ? topNode : null }} variant="slice" />
@@ -493,7 +504,7 @@ export default function Dashboard() {
           return (
             <DenseCard key={name} className="f1">
               <div className="row between">
-                <span className="t">{name}</span>
+                <span className="t">{name}<InfoTip term="slice" label={`${name} slice`} /></span>
                 {risk ? (
                   <Chip tone={riskTone(risk.score)}>{`${STATUS_LABEL[st]} · risk ${risk.score.toFixed(2)}`}</Chip>
                 ) : (

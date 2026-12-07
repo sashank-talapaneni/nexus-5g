@@ -66,16 +66,19 @@ export function MetricTile({
   unit,
   tone,
   badge,
+  info,
 }: {
   label: string;
   value: string;
   unit?: string;
   tone?: "bad" | "warn" | "ok";
   badge?: ReactNode;
+  /** Stage 11: an (i) InfoTip shown after the label. */
+  info?: ReactNode;
 }) {
   return (
     <div className="tile">
-      <div className="sub">{label}</div>
+      <div className="sub">{label}{info}</div>
       <div className={`big ${tone ?? ""}`}>
         {value}
         {unit && <span className="sub"> {unit}</span>}

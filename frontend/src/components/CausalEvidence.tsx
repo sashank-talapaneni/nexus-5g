@@ -7,6 +7,7 @@ import type { CausalEdge, CausalGraphResponse, Explanation } from "../api/types"
 import { useLive } from "../live/store";
 import { DataState, type DataStatus } from "./DataState";
 import { Chip, DenseCard, GlassCard } from "./ui";
+import { InfoTip } from "./InfoTip";
 
 const SHORT: Record<string, string> = {
   cpu: "cpu",
@@ -162,7 +163,7 @@ export function CausalEvidence({ e }: { e: Explanation }) {
   if (!g || !g.available) {
     return (
       <DenseCard data-testid="causal" style={{ minHeight: 420 }}>
-        <span className="t">Learned metric graph · NOTEARS</span>
+        <span className="t">Learned metric graph · NOTEARS<InfoTip term="causal_graph" /></span>
         <DataState status={status} emptyText={g?.reason ?? "No learned graph yet."} errorText="The learned metric graph could not be loaded. Check that the backend is running, then retry." onRetry={() => void q.refetch()} minHeight={300}>
           {null}
         </DataState>
@@ -175,7 +176,7 @@ export function CausalEvidence({ e }: { e: Explanation }) {
         <div className="row" style={{ alignItems: "stretch", flexWrap: "wrap" }}>
           <GlassCard style={{ flex: "2 1 620px", minWidth: 0, padding: 20 }} data-testid="causal-graph-card">
             <div className="row between center">
-              <span className="t">Learned metric graph · NOTEARS</span>
+              <span className="t">Learned metric graph · NOTEARS<InfoTip term="causal_graph" /></span>
               <Chip tone="amber">{g.label}</Chip>
             </div>
             {edges.length ? <NotearsGraph graph={g} abnormal={abnormal} /> : <div className="note" style={{ minHeight: 200 }}>No edge passed the threshold, the stability level and cross-slice voting.</div>}

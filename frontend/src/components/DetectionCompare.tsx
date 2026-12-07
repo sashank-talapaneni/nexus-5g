@@ -1,4 +1,5 @@
 import { Chip } from "./ui";
+import { InfoTip } from "./InfoTip";
 
 /** Tick-level detection scores as stored by eval_model.py, run_benchmarks.py and eval_lab.py. */
 export interface DetectionScores {
@@ -71,9 +72,9 @@ export function DetectionCompare({ detection, labMethods, labLiveMethod }: Detec
         <tr>
           <th>Set</th>
           <th>Detector</th>
-          <th>Precision</th>
-          <th>Recall</th>
-          <th>F1</th>
+          <th>Precision<InfoTip term="precision" /></th>
+          <th>Recall<InfoTip term="recall" /></th>
+          <th>F1<InfoTip term="f1" /></th>
           <th>ROC-AUC</th>
           <th>False positives</th>
         </tr>
