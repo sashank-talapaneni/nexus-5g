@@ -267,7 +267,7 @@ describe("InfoTip", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Explain/ }));
     await userEvent.click(await screen.findByTestId("ip-rephrase"));
     const fb = await screen.findByTestId("ip-fallback");
-    expect(fb).toHaveTextContent("Local model unavailable, showing template text. The local model timed out after 90 s.");
+    expect(fb).toHaveTextContent("Local model text not used, showing template text. The local model timed out after 90 s.");
     expect(screen.getByTestId("ip-live-text")).toHaveTextContent(live.text);
     expect(screen.queryByText("local model")).toBeNull();
   });

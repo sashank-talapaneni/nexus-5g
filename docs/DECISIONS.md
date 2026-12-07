@@ -397,3 +397,17 @@ no forbidden claim (T17). Otherwise the template is kept with the labelled fallb
 1024 px. At 1000 px the existing narrow-window notice replaces the app (below 1024 px), so there is nothing to open. |
 A presenter should not have to memorise terms; templates are deterministic and testable, and a model's wording is
 never trusted with numbers
+
+
+**T102. The rephrase freezes on the template it was sent and must keep its meaning words (final close-out,
+2026-12-07).** Two real bugs, found by running the rephrase against the real qwen2.5:3b (`npm run e2e:explain-llm`,
+results/explain_llm.json). (1) The diagnosis explainer's text refreshes while the model answers (SHAP and attention
+arrive later), so a rephrase could appear next to newer numbers. The popover now shows the exact template sent
+("When you pressed Rephrase"), plus a note when the live value has moved on. (2) The model kept "2.0%" but turned
+"packet loss is already beyond its SLA limit" into "now at its SLA limit". Validation now also requires every word in
+a short meaning list (not, no, beyond, below, above, wider, within, already, fails, escalated, permitted) that the
+template uses. The warning reads "Local model text not used, showing template text." because the model may have
+answered and been rejected, not been unavailable. Measured with the real model: diagnosis card rephrased in 17.7 s,
+confidence in 3.4 s, the time-to-breach rewording rejected in 1.9 s; an injected changed figure was rejected in
+3.4 s and an injected hang fell back after 90.4 s. | Matching numbers alone does not stop a rewording from flipping a
+result; a rephrase must describe exactly the figures it was given

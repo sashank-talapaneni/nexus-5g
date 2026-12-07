@@ -1,0 +1,53 @@
+{
+  "model": "ollama/qwen2.5:3b",
+  "budget_s": 90,
+  "generated_at": "2026-12-07T17:49:48.256Z",
+  "passed": true,
+  "runs": [
+    {
+      "what": "diagnosis card",
+      "mode": "pass",
+      "seconds": 17.7,
+      "outcome": "rephrased",
+      "template": "LLM: ollama/qwen2.5:3b points at upf_1 with congestion, confidence 0.95 (not calibrated). Strongest symptoms: latency up 22.6 standard deviations, packet loss up 15.9 standard deviations, PRB utilisation up 6.0 standard deviations. Top SHAP features of the auxiliary forest: latency_ms:z_mean3 (+0.176), packet_loss:z_last (+0.154), packet_loss:z_mean3 (+0.136). GRU attention peaks at step 1 of 12. Learned edges behind it: CPU → PRB utilization, PRB utilization → Throughput, Latency → Packet loss (plausible, not proven causal). The safety gate then permitted scale_capacity.",
+      "text": "...LLM: ollama/qwen2.5:3b points at upf_1 with congestion, confidence 0.95 (not calibrated). Strongest symptoms: latency up 22.6 standard deviations, packet loss up 15.9 standard deviations, PRB utilisation up 6.0 standard deviations. Top SHAP features: latency_ms:z_mean3 (+0.176), packet_loss:z_last (+0.154), packet_loss:z_mean3 (+0.136). GRU attention peaks at step 1 of 12. Learned edges: CPU → PRB utilization, PRB utilization → Throughput, Latency → Packet loss (plausible, not proven causal). The safety gate then permitted scale_capacity.",
+      "warning": null
+    },
+    {
+      "what": "confidence",
+      "mode": "pass",
+      "seconds": 3.4,
+      "outcome": "rephrased",
+      "template": "The reasoner reports confidence 0.95. That meets the 0.70 minimum, so the confidence check passes. It is the reasoner's own estimate and is not calibrated.",
+      "text": "The reasoner reports a confidence of 0.95, which meets the minimum requirement of 0.70. It is the reasoner's own estimate and is not calibrated.",
+      "warning": null
+    },
+    {
+      "what": "time to breach",
+      "mode": "pass",
+      "seconds": 1.9,
+      "outcome": "template_fallback",
+      "template": "packet loss is already beyond its SLA limit of 2.0%.",
+      "text": "packet loss is already beyond its SLA limit of 2.0%.",
+      "warning": "Local model text not used, showing template text. Rejected: the model dropped the word 'beyond', which changes the meaning."
+    },
+    {
+      "what": "confidence",
+      "mode": "tamper",
+      "seconds": 3.4,
+      "outcome": "template_fallback",
+      "template": "The reasoner reports confidence 0.95. That meets the 0.70 minimum, so the confidence check passes. It is the reasoner's own estimate and is not calibrated.",
+      "text": "The reasoner reports confidence 0.95. That meets the 0.70 minimum, so the confidence check passes. It is the reasoner's own estimate and is not calibrated.",
+      "warning": "Local model text not used, showing template text. Rejected: the model dropped or changed 0.95."
+    },
+    {
+      "what": "confidence",
+      "mode": "hang",
+      "seconds": 90.4,
+      "outcome": "template_fallback",
+      "template": "The reasoner reports confidence 0.95. That meets the 0.70 minimum, so the confidence check passes. It is the reasoner's own estimate and is not calibrated.",
+      "text": "The reasoner reports confidence 0.95. That meets the 0.70 minimum, so the confidence check passes. It is the reasoner's own estimate and is not calibrated.",
+      "warning": "Local model text not used, showing template text. The local model timed out after 90 s."
+    }
+  ]
+}

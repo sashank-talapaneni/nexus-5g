@@ -22,6 +22,23 @@ NUMBER = re.compile(r"\d+(?:\.\d+)?")
 # Wording the project never claims (T17). A reply may use one only as often as the template does,
 # so "not a guarantee" stays allowed and a new "guaranteed" is rejected.
 FORBIDDEN = ("guarantee", "proven", "certain", "will fail", "will happen", "autonomous", "predicts")
+# Words that carry the meaning of a figure (T102). The real model once kept "2.0%" but turned
+# "already beyond its SLA limit" into "now at its SLA limit"; a reply must keep each of these words
+# the template uses, so a rewording cannot flip a result while every number still matches.
+KEEP = (
+    "not",
+    "no",
+    "beyond",
+    "below",
+    "above",
+    "wider",
+    "within",
+    "already",
+    "fails",
+    "escalated",
+    "permitted",
+)
+WORD = re.compile(r"[a-z]+")
 
 SYSTEM = (
     "You reword a short explanation from a 5G fault monitoring tool so a presenter can read it aloud "
@@ -48,6 +65,10 @@ def validate(template: str, numbers: list[str], reply: str) -> str | None:
     if added:
         return f"the model added the figure {added[0]}"
     low_in, low_out = template.lower(), out.lower()
+    words_in, words_out = set(WORD.findall(low_in)), set(WORD.findall(low_out))
+    lost = [w for w in KEEP if w in words_in and w not in words_out]
+    if lost:
+        return f"the model dropped the word '{lost[0]}', which changes the meaning"
     for w in FORBIDDEN:
         if low_out.count(w) > low_in.count(w):
             return f"the model added the claim '{w}'"

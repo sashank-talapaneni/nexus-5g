@@ -158,7 +158,7 @@ function LiveBlock({ live }: { live: Live }) {
       </div>
       {failed && (
         <div className="note warn" role="status" data-testid="ip-fallback" style={{ marginTop: 6 }}>
-          Local model unavailable, showing template text. {re.isError ? (re.error as Error).message : result?.reason}
+          Local model text not used, showing template text. {re.isError ? (re.error as Error).message : result?.reason}
         </div>
       )}
     </div>

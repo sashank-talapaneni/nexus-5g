@@ -118,14 +118,14 @@ try {
     const r = { what, mode, seconds: Number(seconds.toFixed(1)), outcome: fellBack ? "template_fallback" : "rephrased", template, text, warning };
     if (fellBack) {
       assert.equal(text, template, `${what}: a fallback must show the template text unchanged`);
-      assert.ok(warning.startsWith("Local model unavailable, showing template text."), `${what}: warning label missing`);
+      assert.ok(warning.startsWith("Local model text not used, showing template text."), `${what}: warning label missing`);
       assert.equal(await pop.locator(".chip", { hasText: "template" }).count(), 1, `${what}: template chip missing`);
     } else {
       assert.notEqual(text, template, `${what}: rephrased text equals the template`);
       assert.deepEqual(numbers(text), numbers(template), `${what}: rephrase changed the numbers`);
       assert.equal(await pop.locator(".chip", { hasText: "local model" }).count(), 1, `${what}: local model chip missing`);
     }
-    if (expect === "rejected") assert.ok(fellBack && /Rejected: the model (dropped or changed|added the figure)/.test(warning), `${what}: tampered figure was not rejected: ${warning}`);
+    if (expect === "rejected") assert.ok(fellBack && /Rejected: the model (dropped or changed|added the figure|dropped the word)/.test(warning), `${what}: tampered figure was not rejected: ${warning}`);
     if (expect === "timeout") {
       assert.ok(fellBack && warning.includes(`timed out after ${BUDGET_S} s`), `${what}: no timeout warning: ${warning}`);
       assert.ok(seconds >= BUDGET_S - 1 && seconds < BUDGET_S + 30, `${what}: timeout took ${seconds} s`);
