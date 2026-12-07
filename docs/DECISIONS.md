@@ -379,3 +379,21 @@ text names exactly the four fault kinds that are built (plus VNF degradation fro
 13.2 fix the five faults and five actions. A new fault class needs a simulator generator, a lab fault, knowledge-base
 incidents, a catalogue action, re-training `gru_v2` and the lab model and re-running every held-out benchmark, which
 replaces every reported number; roadmap section 23 freezes the scope. The exact steps are in docs/CONFORMANCE.md
+
+**T101. (i) explain icons: one glossary, template live explainers, an optional labelled rephrase (Stage 11,
+2026-12-07).** `frontend/src/explain/glossary.ts` is the single source of truth: 73 terms, each with a one-line
+definition, why it matters here, and what it is in this project. One `InfoTip` component shows the (i) icon next to
+labels and headings only (not inside table cells, apart from the six gate check names, which label their rows). The
+popover is rendered in a portal with a fixed position, so opening it moves nothing. Enter, Space or a click opens it;
+Esc (focus returns to the icon) or an outside click closes it, and only one is open at a time. The button's accessible
+name comes from `title`, not `aria-label`, so existing `getByLabel("Fault type")` lookups still find only the form
+field, and the "i" glyph is drawn in CSS so no label's text changes. Live explanations (`explain/live.ts`) are plain
+templates over data the backend already returns: failing check and its numbers, top SHAP features, attention peak,
+learned-edge parents, interval width against the 0.30 limit, blast radius against 4, confidence against 0.70, time to
+breach. No new model or XAI method. The optional rephrase is `POST /api/explain/rephrase` (an API endpoint; the six
+page routes are unchanged). It only runs on a button press when Ollama is selected and reachable, uses the reasoner's
+URL, model and 90 s budget off the event loop, and accepts the reply only if it keeps every figure, adds none and adds
+no forbidden claim (T17). Otherwise the template is kept with the labelled fallback. Widths: tested at 1440, 1280 and
+1024 px. At 1000 px the existing narrow-window notice replaces the app (below 1024 px), so there is nothing to open. |
+A presenter should not have to memorise terms; templates are deterministic and testable, and a model's wording is
+never trusted with numbers

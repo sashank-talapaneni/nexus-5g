@@ -18,6 +18,17 @@ interrupted run (EVALUATION_REPORT 18).
 start with `$env:LLM_PROVIDER="offline"`). Show the model afterwards as a second pass. To show the fallback, quit
 Ollama and inject another fault. The scripted checks (`scripts/demo.py`) switch to the rules themselves.
 
+## Explaining terms with the (i) icons
+
+Every technical term and key number has a small **(i)** icon next to its label (Stage 11, T101). Click it, or
+Tab to it and press Enter, to open a short explanation: what the term means, why it matters on this screen, and what
+it is in this project (simulated or real). Esc or a click outside closes it. On the Diagnosis card, the safety gate
+decision, each gate check, confidence, the interval and the forecast, the popover also has a **Right now** box that
+explains the current value from the incident's own numbers, for example "Blast radius fails: value 9, limit ≤ 4".
+That text comes from fixed templates. When the local model is selected and running, the box shows a **Rephrase with
+local model** button. It only runs when you press it, can take up to 90 s, is labelled "local model", and falls back
+to the template text if the model fails or changes a number. With Offline rules the button is not shown.
+
 ## Demo A: UPF congestion, permitted and simulated
 
 Headless check: `uv run --project backend python scripts/demo.py demo_a` (expects the outcome below, exit 0).
