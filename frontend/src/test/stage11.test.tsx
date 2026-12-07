@@ -188,7 +188,7 @@ function network(llmSelected: string, rephrase?: (body: { text: string }) => unk
     const path = String(url).replace(/^https?:\/\/[^/]+/, "");
     let body: unknown;
     if (path.startsWith("/api/llm")) body = { ...llmOf(llmSelected), available: true };
-    else if (path.startsWith("/api/explain/rephrase")) body = rephrase ? rephrase(JSON.parse(String(init?.body))) : { detail: "x" };
+    else if (path.startsWith("/api/explain/rephrase")) body = rephrase ? await rephrase(JSON.parse(String(init?.body))) : { detail: "x" };
     else body = base(String(url));
     return body instanceof Response ? body : new Response(JSON.stringify(body), { status: 200 });
   }));
@@ -270,6 +270,30 @@ describe("InfoTip", () => {
     expect(fb).toHaveTextContent("Local model unavailable, showing template text. The local model timed out after 90 s.");
     expect(screen.getByTestId("ip-live-text")).toHaveTextContent(live.text);
     expect(screen.queryByText("local model")).toBeNull();
+  });
+
+  it("freezes on the template sent, so a rephrase never sits next to newer numbers (T102)", async () => {
+    const sent: string[] = [];
+    let answer: (v: unknown) => void = () => {};
+    network("ollama", (b) => {
+      sent.push(b.text);
+      return new Promise((r) => (answer = r)).then((v) => new Response(JSON.stringify(v)));
+    });
+    const qc = new QueryClient();
+    const view = (l: Live) => <QueryClientProvider client={qc}><InfoTip term="check_blast_radius" live={l} /></QueryClientProvider>;
+    const { rerender } = render(view(live));
+    await userEvent.click(screen.getByRole("button", { name: /^Explain/ }));
+    await userEvent.click(await screen.findByTestId("ip-rephrase"));
+    // the value ticks while the model is answering
+    const newer: Live = { text: "Blast radius fails: value 9, limit ≤ 4.", numbers: ["9", "≤ 4"] };
+    rerender(view(newer));
+    expect(screen.getByTestId("ip-live-text")).toHaveTextContent(live.text);
+    expect(screen.getByTestId("ip-stale")).toBeInTheDocument();
+    await waitFor(() => expect(sent).toEqual([live.text]));
+    answer({ text: "It would reach 6 parts but only ≤ 4 are allowed.", rephrased: true, label: "local model: ollama/m" });
+    await waitFor(() => expect(screen.getByText("local model")).toBeInTheDocument());
+    expect(screen.getByTestId("ip-live-text")).toHaveTextContent("It would reach 6 parts");
+    expect(screen.getByText("When you pressed Rephrase")).toBeInTheDocument();
   });
 });
 

@@ -128,19 +128,30 @@ export function InfoTip({ term, live, label }: { term: TermKey; live?: Live | nu
 function LiveBlock({ live }: { live: Live }) {
   const llm = useQuery({ queryKey: ["llm"], queryFn: api.llm, staleTime: 10_000, retry: false });
   const canRephrase = llm.data?.selected === "ollama" && llm.data.available !== false;
-  const re = useMutation({ mutationFn: () => api.rephrase({ text: live.text, numbers: live.numbers }) });
+  const re = useMutation({ mutationFn: (l: Live) => api.rephrase({ text: l.text, numbers: l.numbers }) });
+  // A rephrase belongs to the exact template it was made from (T102). From the press on, the block shows
+  // that frozen template (or its rephrase), never a rephrase next to newer numbers; a note says when the
+  // live value has moved on since.
+  const frozen = re.variables;
   const result = re.data;
   const used = result?.rephrased === true;
   const failed = re.isError || (result && !used);
+  const shown = frozen ?? live;
+  const stale = frozen != null && frozen.text !== live.text;
   return (
     <div className="ip-live" data-testid="ip-live">
-      <div className="ip-k" style={{ marginTop: 0 }}>Right now</div>
-      <div data-testid="ip-live-text">{used ? result!.text : live.text}</div>
+      <div className="ip-k" style={{ marginTop: 0 }}>{frozen ? "When you pressed Rephrase" : "Right now"}</div>
+      <div data-testid="ip-live-text">{used ? result!.text : shown.text}</div>
+      {stale && (
+        <div className="t2" data-testid="ip-stale" style={{ fontSize: 12 }}>
+          The live value has changed since; close and reopen for the current figures.
+        </div>
+      )}
       <div className="ip-row">
         {used && <Chip tone="vio">local model</Chip>}
         {!used && <Chip tone="gray">template</Chip>}
         {canRephrase && !used && (
-          <button type="button" className="btn2 sm" data-testid="ip-rephrase" disabled={re.isPending} onClick={() => re.mutate()}>
+          <button type="button" className="btn2 sm" data-testid="ip-rephrase" disabled={re.isPending} onClick={() => re.mutate(live)}>
             {re.isPending ? "Rephrasing (up to 90 s)..." : "Rephrase with local model"}
           </button>
         )}
