@@ -322,3 +322,9 @@ more often when none follows (168 against 110 of 15,451 windows).
 `$env:RECORD="1"; npm run e2e:latency`, 60 frames, headless Chromium on the build machine: median 16.6 ms, p95 25.9 ms,
 max 27.2 ms (target 1 s). Earlier run (2026-12-02): median 25.7 ms, p95 35.7 ms. The cause of the difference was not
 investigated. `results/benchmarks.json` was rebuilt; no other mark changed.
+
+## 2026-12-07: reasoner benchmark re-run completed (Stage 8 lab model)
+
+`run_diag_benchmark.py --model qwen2.5:3b` without `--fresh`: 28 missing rows, 200/200. Correct cause and node:
+offline rules 36/40 (sim 30/30, lab 6/10); LLM full 29/40 (24/30, 5/10); without GraphRAG 26/40; without topology
+33/40; without causal edges 31/40. 22 lab rows are from the interrupted run of 2026-12-05 (higher latencies).

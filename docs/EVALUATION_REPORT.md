@@ -316,11 +316,8 @@ was visible within seconds in the second run, so the delay is the model's, not t
 
 ## 18. Diagnosis reasoners: offline rules and the local model (Stage 10, 2026-12-04)
 
-> **Out of date for the lab incidents (2026-12-05).** The numbers below were measured with the Stage 9 lab model.
-> Stage 8 re-trained it, and the re-run of the 10 lab cases was not completed (the build laptop froze twice).
-> The 30 simulated cases do not depend on that model.
-> The re-run is **partial: 172 of 200 rows** (all 150 simulated rows and 22 of 50 lab rows; 28 to run). Every number
-> below is from the earlier complete run, and the Validation page marks the tables "Partial" and "Out of date" (T97).
+Re-run completed on 2026-12-07 with the Stage 8 lab model (`gru_lab-2b0d3251`): 200 of 200 rows. The 150 simulated
+rows do not depend on that model and are the ones measured on 2026-12-04; all 50 lab rows are new.
 
 `scripts/run_diag_benchmark.py` -> `results/diagnosis_llm.json`. 40 held-out incidents: the 30 simulated ones (seeds
 9101+) and the 10 faulted real lab test sessions. None is in the knowledge graph. Model `ollama/qwen2.5:3b`, CPU only,
@@ -329,29 +326,37 @@ was visible within seconds in the second run, so the delay is the model's, not t
 | Reasoner | Correct cause and node | Simulated / lab | Cites deciding metric | Approved action from a validated answer | In catalogue | Schema valid | Fallback | Median / p95 latency |
 |---|---|---|---|---|---|---|---|---|
 | Offline rules | **36/40** | 30/30, 6/10 | 37/40 | 37/40 | 40/40 | n/a | n/a | milliseconds |
-| LLM, full evidence | 30/40 | 24/30, 6/10 | 37/40 | 31/40 | 40/40 | 40/40 | 0/40 | 29 s / 44 s |
-| LLM without GraphRAG | 24/40 | 20/30, 4/10 | 36/40 | 26/40 | 40/40 | 40/40 | 0/40 | 16 s / 31 s |
-| LLM without topology | 32/40 | 27/30, 5/10 | 37/40 | 33/40 | 40/40 | 40/40 | 0/40 | 26 s / 33 s |
-| LLM without causal edges | 30/40 | 25/30, 5/10 | 36/40 | 31/40 | 40/40 | 40/40 | 0/40 | 22 s / 40 s |
+| LLM, full evidence | 29/40 | 24/30, 5/10 | 37/40 | 29/40 | 40/40 | 40/40 | 0/40 | 27 s / 52 s |
+| LLM without GraphRAG | 26/40 | 20/30, 6/10 | 36/40 | 28/40 | 40/40 | 40/40 | 0/40 | 15 s / 31 s |
+| LLM without topology | 33/40 | 27/30, 6/10 | 37/40 | 34/40 | 40/40 | 40/40 | 0/40 | 24 s / 51 s |
+| LLM without causal edges | 31/40 | 25/30, 6/10 | 36/40 | 32/40 | 40/40 | 40/40 | 0/40 | 20 s / 46 s |
 
-**The local model is worse than the offline rules** (30 against 36). The whole gap is on simulated incidents: it called
-two congestion cases a latency spike and four function degradations (memory) a CPU overload. All six answers
+**The local model is worse than the offline rules** (29 against 36). Six of the seven are on simulated incidents: it
+called two congestion cases a latency spike and four function degradations (memory) a CPU overload. All six answers
 contradicted the metric rules, failed validation (T81) and were escalated, so none was acted on. On the lab sessions
-both get 6/10.
+it gets 5/10 against 6/10 for the rules (with the previous lab model both got 6/10).
 
-**Wrong and permitted by the safety gate:** LLM 3/10 lab cases, offline rules 2/10, none on simulated incidents for
-either. The gate checks the action, not whether the diagnosis is true; this is a real limit.
+**Wrong and permitted by the safety gate:** 2 of 10 lab cases for the LLM and 2 of 10 for the offline rules (the same
+two sessions), none on simulated incidents for either. The gate checks the action, not whether the diagnosis is true;
+this is a real limit.
 
-**Evidence ablation.** Removing GraphRAG costs 6 correct causes (30 to 24), the only effect clearly larger than a few
-cases. Removing topology (+2) or the learned NOTEARS edges (0) made no useful difference, so this benchmark does not
-show that either helps the model. Topology still matters to localisation, which is not part of this ablation.
+**Evidence ablation.** Against 29/40 with full evidence: without GraphRAG 26 (-3), without topology 33 (+4), without
+the learned NOTEARS edges 31 (+2). With 40 cases these are all differences of a few cases. GraphRAG helps on the
+simulated incidents (24 against 20) but not on the lab ones (5 against 6 without it). The benchmark does not show that
+topology or causal lines in the prompt help this model; it did better without them. Topology still matters to
+localisation, which is not part of this ablation. The earlier run showed a larger GraphRAG effect (30 against 24);
+that figure no longer holds.
 
-**Caveats.** 40 cases is small. Latency was measured partly on mains power and partly on battery (full-evidence median
-26 s in the first 21 cases, 34 s in the last 19), with the machine otherwise idle. Prompts were developed on separate
-seeds (T88); two later prompt changes did not help on those and were dropped (T89), so the held-out set was run once.
-Hosted Anthropic and OpenAI models were not exercised: no key exists.
+**Latency caveat: the rows come from three sittings.** The 150 simulated rows are from 2026-12-04, partly on mains
+power and partly on battery. 22 lab rows are from the interrupted run of 2026-12-05, which ended with the laptop
+freezing: their model-call median was 35 s and their maximum 86 s (close to the 90 s budget). The last 28 rows, run on
+2026-12-07, had a median of 18 s and a maximum of 22 s. The p95 figures above 45 s come from the interrupted run's
+rows, so do not read them, or any lab latency, as a clean measurement.
+
+**Other caveats.** 40 cases is small. Prompts were developed on separate seeds (T88); two later prompt changes did not
+help on those and were dropped (T89). No prompt or setting changed between the two runs. Hosted Anthropic and OpenAI
+models were not exercised: no key exists.
 
 Reproduce: `powershell -ExecutionPolicy Bypass -File scripts\ollama.ps1`, then
 `cd backend; uv run python ../scripts/run_diag_benchmark.py --model qwen2.5:3b --fresh` (about 80 minutes on CPU).
-To finish the partial re-run instead, leave out `--fresh`: only the 28 missing rows are run. Run it on a machine that
-can carry the local model (the build laptop froze twice).
+Without `--fresh` an interrupted run resumes and only the missing rows are run.
