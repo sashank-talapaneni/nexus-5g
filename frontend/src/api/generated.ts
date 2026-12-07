@@ -132,6 +132,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/explain/rephrase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain Rephrase
+         * @description Stage 11 (T101): reword a template explanation with the local model, on request only.
+         *
+         *     Runs off the event loop with the reasoner's time budget; any failure returns the template text.
+         */
+        post: operations["explain_rephrase_api_explain_rephrase_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/faults/plan": {
         parameters: {
             query?: never;
@@ -2468,6 +2490,27 @@ export interface components {
             source_label: string;
         };
         /**
+         * RephraseRequest
+         * @description Stage 11 (T101): a template explanation to put in plainer words with the local model.
+         */
+        RephraseRequest: {
+            /** Numbers */
+            numbers?: string[];
+            /** Text */
+            text: string;
+        };
+        /** RephraseResult */
+        RephraseResult: {
+            /** Label */
+            label: string;
+            /** Reason */
+            reason?: string | null;
+            /** Rephrased */
+            rephrased: boolean;
+            /** Text */
+            text: string;
+        };
+        /**
          * ResultFile
          * @description A stored result file served as is (ablations.json, performance.json, coverage.json).
          */
@@ -3122,6 +3165,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CausalGraphResponse"];
+                };
+            };
+        };
+    };
+    explain_rephrase_api_explain_rephrase_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RephraseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RephraseResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

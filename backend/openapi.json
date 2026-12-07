@@ -4652,6 +4652,66 @@
         "title": "RealVsInjected",
         "type": "object"
       },
+      "RephraseRequest": {
+        "additionalProperties": false,
+        "description": "Stage 11 (T101): a template explanation to put in plainer words with the local model.",
+        "properties": {
+          "numbers": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Numbers",
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "RephraseRequest",
+        "type": "object"
+      },
+      "RephraseResult": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rephrased": {
+            "title": "Rephrased",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "rephrased",
+          "label"
+        ],
+        "title": "RephraseResult",
+        "type": "object"
+      },
       "ResultFile": {
         "additionalProperties": false,
         "description": "A stored result file served as is (ablations.json, performance.json, coverage.json).",
@@ -6165,6 +6225,48 @@
           }
         },
         "summary": "Get Causal Graph",
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
+    "/api/explain/rephrase": {
+      "post": {
+        "description": "Stage 11 (T101): reword a template explanation with the local model, on request only.\n\nRuns off the event loop with the reasoner's time budget; any failure returns the template text.",
+        "operationId": "explain_rephrase_api_explain_rephrase_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RephraseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RephraseResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Explain Rephrase",
         "tags": [
           "intelligence"
         ]

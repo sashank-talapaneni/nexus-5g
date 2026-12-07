@@ -14,6 +14,8 @@ import type {
   LabJob,
   LabStatus,
   RealVsInjected,
+  RephraseRequest,
+  RephraseResult,
   SourceHealthRow,
   Incident,
   BenchmarkReport,
@@ -147,4 +149,7 @@ export const api = {
   labAction: (action: LabAction) => request<LabJob>(`/api/lab/${action}`, { method: "POST", headers: LAB_HEADER }),
   realVsInjected: () => request<RealVsInjected>("/api/lab/real-vs-injected"),
   sourceHealth: () => request<SourceHealthRow[]>("/api/sources/health"),
+  /** Stage 11 (T101): on request only; the backend keeps the template text on any failure. */
+  rephrase: (body: RephraseRequest) =>
+    request<RephraseResult>("/api/explain/rephrase", { method: "POST", body: JSON.stringify(body) }),
 };

@@ -61,3 +61,17 @@ class Explanation(ApiModel):
     aux_model: AuxExplanation | None = None
     attention: AttentionInfo | None = None
     limits: list[str] = Field(default_factory=list)
+
+
+class RephraseRequest(ApiModel):
+    """Stage 11 (T101): a template explanation to put in plainer words with the local model."""
+
+    text: str = Field(min_length=1, max_length=1200)
+    numbers: list[str] = Field(default_factory=list, max_length=40)
+
+
+class RephraseResult(ApiModel):
+    text: str  # the rephrased text, or the template text unchanged
+    rephrased: bool  # true only when the local model answered and passed validation
+    label: str  # "local model: ollama/<model>" or "template"
+    reason: str | None = None  # why the template was kept

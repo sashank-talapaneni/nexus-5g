@@ -67,6 +67,8 @@ export type LabJob = S["LabJob"];
 export type FaultPlan = S["FaultPlan"];
 export type RealVsInjected = S["RealVsInjected"];
 export type SourceHealthRow = S["SourceHealthRow"];
+export type RephraseRequest = S["RephraseRequest"];
+export type RephraseResult = S["RephraseResult"];
 export type StreamMessage =
   | HelloMessage
   | FramesMessage

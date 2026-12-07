@@ -12,6 +12,7 @@ from . import monitoring, storage, uploads
 from .bench.reasoner import completion
 from .config_loader import Topology
 from .detect.alerts import risk_class
+from .diagnosis.rephrase import rephrase
 from .lab.client import LabUnavailable
 from .lab.report import with_lab
 from .ml.forecast import LONG_POINTS
@@ -34,7 +35,7 @@ from .schemas.causal import CausalGraphResponse
 from .schemas.common import INCIDENT_ID_RE, NODE_ID_RE, utcnow
 from .schemas.detect import Neighbourhood, NodeDetail, NodeIncidentRef
 from .schemas.enums import DataSource, IncidentStatus, SafetyDecision
-from .schemas.explain import Explanation
+from .schemas.explain import Explanation, RephraseRequest, RephraseResult
 from .schemas.forecast import Forecast
 from .schemas.incident import Incident
 from .schemas.lab import (
@@ -503,6 +504,15 @@ def select_llm(request: Request, body: LlmSelect) -> LlmSetting:
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from exc
     return rt.llm.setting()
+
+
+@router.post("/explain/rephrase", response_model=RephraseResult, tags=["intelligence"])
+async def explain_rephrase(request: Request, body: RephraseRequest) -> RephraseResult:
+    """Stage 11 (T101): reword a template explanation with the local model, on request only.
+
+    Runs off the event loop with the reasoner's time budget; any failure returns the template text.
+    """
+    return await asyncio.to_thread(rephrase, rt_of(request).llm, body)
 
 
 async def _read_capped(request: Request) -> bytes:
