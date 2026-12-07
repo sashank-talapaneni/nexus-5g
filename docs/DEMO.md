@@ -1,94 +1,60 @@
-# Demo package
+# Demo script (about 8 minutes, Offline rules)
 
-Three demos plus an offline fallback. All use simulated data unless stated. Start with
-`python scripts/dev.py` and open http://127.0.0.1:5173. Reset between demos with **Clear faults** on the
-Dashboard (or restart). Timings are simulation time unless marked wall clock; the app runs one tick per 5 s
-of simulated time in real time, so allow about 20 s.
+Everything below uses **Offline rules** as the reasoner, so every step is the same on every run. All data is
+simulated unless the source label says otherwise.
 
-## Which reasoner is answering
+## Setup (before the audience arrives)
 
-If Ollama is running, the app uses the local model automatically and Diagnosis says `LLM: ollama/<model>`. It
-usually answers in 15 to 35 seconds on a CPU laptop (benchmark median 27 s, slowest 86 s during a run that later
-froze the laptop), and the answer can differ from run to run. In the browser walkthrough of 2026-12-07 the safety gate
-**escalated** Demo A on Risk class instead of permitting it; in other runs it was permitted. On the held-out benchmark
-the model is weaker than the rules (29/40 against 36/40). Some of the benchmark's latency figures come from an
-interrupted run (EVALUATION_REPORT 18).
+```powershell
+$env:LLM_PROVIDER = "offline"
+python scripts/dev.py            # backend :8000 and frontend :5173
+```
 
-**For a presentation that must follow the steps below exactly**, choose **Offline rules** in Data sources first (or
-start with `$env:LLM_PROVIDER="offline"`). Show the model afterwards as a second pass. To show the fallback, quit
-Ollama and inject another fault. The scripted checks (`scripts/demo.py`) switch to the rules themselves.
+Open http://127.0.0.1:5173 at 1440 px wide. Check: header pill **Simulation data**, "12 of 12 nodes reporting",
+link **Live**. Tick **Reduce motion** if the projector is slow. Reset between demos with **Clear** in the incident bar
+(or restart `dev.py`). Headless rehearsal: `uv run --project backend python scripts/demo.py demo_a` and `demo_b`.
 
-## Explaining terms with the (i) icons
+## The six pages, in order
 
-Every technical term and key number has a small **(i)** icon next to its label (Stage 11, T101). Click it, or
-Tab to it and press Enter, to open a short explanation: what the term means, why it matters on this screen, and what
-it is in this project (simulated or real). Esc or a click outside closes it. On the Diagnosis card, the safety gate
-decision, each gate check, confidence, the interval and the forecast, the popover also has a **Right now** box that
-explains the current value from the incident's own numbers, for example "Blast radius fails: value 9, limit ≤ 4".
-That text comes from fixed templates. When the local model is selected and running, the box shows a **Rephrase with
-local model** button. It only runs when you press it, can take up to 90 s, is labelled "local model", and falls back
-to the template text if the model fails or changes a number. With Offline rules the button is not shown.
+| Time | Page | Do | Say |
+|---|---|---|---|
+| 0:00 | Dashboard | Point at the hero tiles, slice cards, twin and the `temporal_gru` badge | "This is a simulated 5G core: 3 slices, 12 nodes, 6 measurements each, every 5 s. A GRU scores each node's last 12 readings, and the badge always says which mechanism produced the score." |
+| 0:45 | Dashboard | **Demo A**: Fault type **Congestion**, Node **upf_1**, press **Inject fault** | "I inject congestion on a user-plane function. Watch the alert and the incident bar." |
+| 1:30 | Topology and twin | Click `upf_1` | "The system ranks where the fault started, not just where it shows, and highlights its neighbours." |
+| 2:00 | Diagnosis | Read root cause, evidence rows, the six gate checks, **Permitted for simulation**, `scale_capacity`, the **Simulated** card | "The rules name UPF congestion at upf_1 from the evidence listed here. All six safety checks pass, so the fix is simulated. Nothing real is changed." |
+| 3:15 | Dashboard → Diagnosis | **Clear**, then **Demo B**: **Congestion** on **router_1** | "Now a fault on a shared router." |
+| 3:45 | Diagnosis | Read the amber chip **Escalated to human review** and "Blast radius 9 exceeds 4" | "The fix would touch 9 components, more than the limit of 4. The gate refuses it and sends it to a person. This is the safe rejection." |
+| 4:30 | Intelligence | Uncertainty tab, then Forecast tab | "Each score has a 90% conformal interval. The forecast extends the recent trend. It is an estimate, not a prediction that a fault will happen." |
+| 5:15 | Data sources | **Demo C**: click the **Open5GS live** card (no lab running) | "If the real lab is not there, the system says so." |
+| 5:45 | Data sources | Wait for **"Open5GS live: disconnected"** (amber), press **Switch to simulation (not live)** | "After three failed polls it stores nothing, turns amber and offers simulation, labelled as not live 5G telemetry." |
+| 6:30 | Validation and audit | Incident audit tab: INC-001 (Provisional, then Permitted) and INC-002 (Escalated); then Offline benchmarks | "Every decision is recorded with each check. The pass-mark table shows easy, hard and lab results, including the ones we missed." |
+| 7:30 | — | Close | "It detects, explains and only simulates safe fixes. The limits are simulated data and simulated remediation." |
 
-## Demo A: UPF congestion, permitted and simulated
+## Where to click (i) and what to say
 
-Headless check: `uv run --project backend python scripts/demo.py demo_a` (expects the outcome below, exit 0).
+- **Diagnosis card, (i) beside "Diagnosis"**: "Every term has an (i). This box explains the current value from this incident's own numbers."
+- **Blast radius row, (i)** during Demo B: read the Right now line ("value 9, limit ≤ 4"). "The explanation comes from a fixed template, so the numbers always match the screen."
+- **Confidence, (i)**: "This is the reasoner's own estimate. It is not calibrated, and the UI says so."
+- **Validation, (i) beside Precision**: use it if someone asks what a metric means.
 
-1. Dashboard: all nominal, source label "Simulation data", mechanism badge `temporal_gru`.
-2. Fault injection panel: fault **Congestion**, node **upf_1**, severity **0.8**, press **Inject fault**.
-3. Expected: an alert for `upf_1`, then incident **INC-001** in the incident bar (about 0 to 5 s after the
-   injection); the twin highlights `upf_1` in rose and its neighbours.
-4. About 20 s after injection open **Diagnosis**. Expected: root cause **"UPF congestion at upf_1 (eMBB)"**,
-   label **Offline rules**, "confidence, not calibrated", evidence rows (PRB utilization, latency, ...) with
-   source tags, three similar knowledge-base incidents.
-5. Safety gate: six rows (Confidence, Risk class, Blast radius 2 (limit 4), Downtime 4 s (limit 10 s),
-   Uncertainty, Action valid), all passed, chip **Permitted for simulation**.
-6. Candidate action **scale_capacity**; the before and after card is labelled **Simulated**.
-7. **Validation and audit**: two linked records for INC-001. `AUD-0001` is **Provisional, no action** (the early
-   diagnosis, T95); `AUD-0002` is **Permitted** and says it amends `AUD-0001`, with the six check results. The
-   record card lists both entries and what changed.
+With Offline rules there is no Rephrase button. It appears only when the local model is selected and running. It
+takes 2 to 18 s, is labelled "local model", and falls back to the template with a warning if the reply changes a
+number or a meaning word, or exceeds 90 s (`results/explain_llm.json`).
 
-## Demo B: shared router fault, safe rejection
+## If asked
 
-Headless: `uv run --project backend python scripts/demo.py demo_b`.
-
-1. Clear the previous fault. Inject **Congestion** on **router_1**, severity **0.9**.
-2. Expected: incident opens at the router; Diagnosis shows the router as the source.
-3. Safety gate: **Blast radius 9 (limit 4): failed**. Summary starts "Blast radius 9 exceeds 4: the action
-   would touch router_1, router_2, router_3, upf_1, upf_2, upf_3, app_1, app_2, app_3". The chip is amber
-   **Escalated to human review**, the outcome card is hidden, nothing is simulated.
-4. Audit page: a provisional entry and then decision **Escalated**, failed check Blast radius, event
-   `escalated_to_human`.
-
-## Demo C: Open5GS pathway (live if available, otherwise recorded)
-
-1. Data sources, click the card **Open5GS recorded session** (the cards are the source selector). Expected
-   header pill: **"Open5GS recorded session"**, card chips **Real capture** and **Recorded, never live**. The
-   committed capture is a real lab session with a UPF congestion in it; it replays through the live mapping
-   code and raises its own incident on `upf_1`. The label never says live. Metric availability shows which
-   metrics are derived or substituted. Fault injection is disabled on a recording.
-2. With the lab (docs/LAB_SETUP.md): start it (`scripts\lab\up.ps1`), choose **Open5GS live**, wait about two
-   minutes for a healthy baseline, then inject **Congestion** on `upf_1` from the Dashboard. These are real
-   faults inside the lab; remediation stays simulated. Fault to alert was 6 s in one recorded run and 37 s in
-   the other (`docs/evidence/lab_live_demo.json`), so do not promise a time.
-3. Failure path (works without a lab): choose Open5GS live with nothing listening. After three failed polls
-   the card reads **"Open5GS live: disconnected"**, the pill is amber and no frames are stored. Press
-   **Switch to simulation (not live)**: simulation resumes and is labelled "not live 5G telemetry".
-
-## Offline fallback demo (no network, no checkpoint, no LLM)
-
-This is the path when Ollama is not running: the diagnosis provider is the offline rules. To show the fallbacks:
-
-1. Heuristic scoring: `$env:SCORER="heuristic"; python scripts/dev.py`. Expected: mechanism badge
-   **heuristic_fallback** everywhere, "Calibration unavailable" instead of an interval, and Demo A still
-   works end to end (the uncertainty check reads "not evaluated").
-2. LLM unavailable: start with the model, then quit Ollama and inject a fault. Diagnosis shows
-   **Offline rules**, the amber banner "LLM unavailable, showing Offline rules" with the reason, and human review.
-3. Recorded replay: Demo C step 1 needs no lab.
-4. Browser without WebGL: add `?twin=2d`; the 2D topology is a full page, so the demo never depends on 3D.
-
-## Presenter script (3 minutes)
-
-Dashboard (10 s) -> inject UPF congestion (Demo A, 40 s) -> Diagnosis walk through evidence and the six
-checks (60 s) -> inject router fault (Demo B, 30 s) -> read the rejection reason aloud -> Validation and
-audit: the pass-mark table with easy, hard and lab columns, including the misses (30 s). State the limits:
-simulator data, simulated remediation.
+1. **Did you meet every pass mark?** No. Missed: GRU margin over the baseline on easy data (+0.013, target +0.03),
+   conformal coverage (95.1% easy, 86.8% hard, target 87-93%), hard localisation Top-1 0.63, forecast +5 min gain
+   (5.8%, target 10%), hard time to breach (28%), injection to audit p95 (20 s first record, 25 s decision; target 15 s). They are shown as
+   missed on the Offline benchmarks tab.
+2. **Why use rules if you have an LLM?** On 40 held-out incidents the local model got 29 right and the rules 36. The
+   model's wrong answers failed validation and were escalated, so none was acted on. The rules are the default.
+3. **Is this a real 5G network?** The demo is simulated. A real Open5GS and UERANSIM lab was run on this laptop
+   (45 recorded sessions, live Demo A on 2026-12-03), and a recorded real session replays with the label "Recorded,
+   never live".
+4. **Did you use a hosted model like GPT or Claude?** No. Only a local model through Ollama was ever called. No API
+   key is in the repository.
+5. **How well does the interval cover actual faults?** On the lab, overall coverage is 88.7%, but only 66.7% on fault
+   windows, because faults are about 5% of the data. It is an average, not a guarantee for one window.
+6. **What is simulated?** The default data, all faults in Demos A and B, and every remediation. Nothing ever
+   changes Open5GS configuration, routes or real resources.
