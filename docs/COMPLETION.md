@@ -7,7 +7,7 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 
 | Item | Status | Evidence |
 |---|---|---|
-| Course branch created and parent commit recorded | N/A | Greenfield build, no parent codebase (DECISIONS T0, T1). Work is on branch `stage-0b` |
+| Course branch created and parent commit recorded | N/A | Greenfield build, no parent codebase (DECISIONS T0, T1). Stage branches were merged; work is on `main` |
 | Original baseline and dependencies documented | Partly | No original baseline exists (T0). Dependencies are pinned in `backend/pyproject.toml`, `backend/uv.lock`, `frontend/package-lock.json`, README Requirements |
 | Removed features retired without broken imports | Done | Never built (T18); `git grep` for Hopfield, bandit, debate, cloud export finds nothing (audit 2026-12-02); full suite imports cleanly |
 | Shared schemas and API contracts frozen | Done | `backend/app/schemas/`, `backend/openapi.json`, `check.py` fails if generated TS types drift ("api types up to date" PASS) |
@@ -54,18 +54,18 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 | 2D topology and 3D twin functional | Done | `stage5.test.tsx`, `e2e:follow` (real 3D canvas rendered), screenshots `stage5-topology-3d.png`, `stage5-topology-2d.png` |
 | Diagnosis and remediation workflow visible | Done | `e2e:lifecycle`, `stage3-diagnosis-*.png` |
 | Signal provenance and observatory retained | Done | `test_stage5_observatory.py`, provenance tests, `stage5-provenance.png`. Observatory compares the real lab with simulation (`stage9-live-sources-fault.png`) |
-| Validation and audit views integrated | Done | `stage7.test.tsx`, `npm run e2e:validation` (18 pass marks rendered from the real backend), `docs/design/screenshots/stage7-validation-offline.png` |
+| Validation and audit views integrated | Done | `stage7.test.tsx`, `npm run e2e:validation` (19 pass marks rendered from the real backend: 15 pass, 4 fail; re-run 2026-12-07), `docs/design/screenshots/stage7-validation-offline.png` |
 | Loading, empty and error states handled | Done | `DataState` tests in `app.test.tsx`, error test in `stage7.test.tsx`, per-page tests |
 
 ## Final verification
 
 | Item | Status | Evidence |
 |---|---|---|
-| Unit and integration tests passing | Done | `python scripts/check.py` all PASS (see PROGRESS.md for the counts). GitHub CI last passed on commit `5a9df32` (2026-12-04); later commits are not pushed, so CI has not run on them |
+| Unit and integration tests passing | Done | `python scripts/check.py` all PASS (see PROGRESS.md for the counts). GitHub CI passed on commit `7d0cd91` (run 47767783266, 2026-12-07), which was then `origin/main` and HEAD |
 | Failure scenarios tested | Done | `tests/test_stage7_failures.py`, 10/10 for the 10 rows of roadmap 16.2 |
 | Benchmark results reproducible | Done | `run_benchmarks.py` run twice: identical apart from test timings; earlier audits re-ran `eval_model.py` with identical results (CPU timings differ) |
 | Technical report and README complete | Done | `README.md`, `docs/EVALUATION_REPORT.md`, ARCHITECTURE, DATASET, MODEL, API, DEMO |
-| End-to-end demonstration rehearsed | Done before Stage 8; `e2e:demo` not re-run since | With the local model, Demo A in the walkthrough was escalated on risk class (the model rated the action medium); with the offline rules it is permitted. Demos A and B pass in a real browser (`e2e:lifecycle`, `e2e:demo` walks the whole map story across six pages at 1280 and 1440). **Clean-clone test passed 2026-12-03** (`scripts/clean_clone_test.ps1`, `results/clean_clone.json`): fresh `git clone` of HEAD, README steps only, Demo A ended `scale_capacity` permitted and simulated with audit record AUD-0001. It failed twice first and the README or repo was fixed each time (npm blocked by PowerShell execution policy: README note added; `demo.py` crashed printing "≥" on a cp1252 pipe: fixed). Demo C (model stopped) is part of `e2e:demo`: the amber "LLM unavailable, showing Offline rules" banner and the labelled fallback (Stage 10) |
+| End-to-end demonstration rehearsed | Done (`e2e:demo` re-run 2026-12-07 after Stage 8) | With the local model, Demo A in the walkthrough was escalated on risk class (the model rated the action medium); with the offline rules it is permitted. Demos A and B pass in a real browser (`e2e:lifecycle`, `e2e:demo` walks the whole map story across six pages at 1280 and 1440). **Clean-clone test first passed 2026-12-03, last run in `results/clean_clone.json`** (`scripts/clean_clone_test.ps1`): fresh `git clone` of HEAD, README steps only, Demo A ended `scale_capacity` permitted and simulated with audit record AUD-0001. It failed twice first and the README or repo was fixed each time (npm blocked by PowerShell execution policy: README note added; `demo.py` crashed printing "≥" on a cp1252 pipe: fixed). Demo C (model stopped) is part of `e2e:demo`: the amber "LLM unavailable, showing Offline rules" banner and the labelled fallback (Stage 10) |
 | Original and course-specific contributions documented | Done | Greenfield (T0, T1): all code written for this course; NetOracle credited only as the originating concept |
 
 ## Stage 7b evidence (2026-12-03)
