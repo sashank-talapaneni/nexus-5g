@@ -11,11 +11,16 @@ from app.settings import Settings
 from tests.helpers3 import OFFLINE
 
 URL = "http://127.0.0.1:11434"
-TEMPLATE = "Blast radius fails: value 9, limit ≤ 4. The action would touch 9 components, more than the limit of 4."
+TEMPLATE = (
+    "Blast radius fails: value 9, limit ≤ 4. "
+    "The action would touch 9 components, more than the limit of 4."
+)
 REQ = RephraseRequest(text=TEMPLATE, numbers=["9", "4"])
 
 
-def manager(reply: str | Exception, *, provider: str = "ollama", up: bool = True, calls: list | None = None):
+def manager(
+    reply: str | Exception, *, provider: str = "ollama", up: bool = True, calls: list | None = None
+):
     def post(url, headers, body):
         if calls is not None:
             calls.append(body)
@@ -23,8 +28,12 @@ def manager(reply: str | Exception, *, provider: str = "ollama", up: bool = True
             raise reply
         return {"message": {"content": reply}}
 
-    s = Settings(_env_file=None, llm_provider=provider, ollama_url=URL, ollama_model="m", llm_budget_s=90)
-    return LlmManager(s, OFFLINE, post=post, probe=lambda *_: (up, None if up else "Ollama is not reachable."))
+    s = Settings(
+        _env_file=None, llm_provider=provider, ollama_url=URL, ollama_model="m", llm_budget_s=90
+    )
+    return LlmManager(
+        s, OFFLINE, post=post, probe=lambda *_: (up, None if up else "Ollama is not reachable.")
+    )
 
 
 def test_offline_selected_keeps_template_without_calling():
@@ -40,7 +49,9 @@ def test_unreachable_model_keeps_template():
 
 
 def test_valid_reply_is_used_and_labelled():
-    good = json.dumps({"text": "The fix would reach 9 parts of the network, but only 4 are allowed, so a person decides."})
+    good = json.dumps(
+        {"text": "The fix would reach 9 parts, but only 4 are allowed, so a person decides."}
+    )
     calls: list = []
     out = rephrase(manager(good, calls=calls), REQ)
     assert out.rephrased is True and out.label == "local model: ollama/m"
@@ -58,13 +69,17 @@ def test_changed_or_added_number_is_rejected():
 
 
 def test_new_claim_is_rejected():
-    assert "guarantee" in validate(TEMPLATE, ["9", "4"], "It reaches 9 parts, 4 allowed. This is guaranteed safe.")
+    assert "guarantee" in validate(
+        TEMPLATE, ["9", "4"], "It reaches 9 parts, 4 allowed. This is guaranteed safe."
+    )
     assert validate("Not a guarantee.", [], "This is not a guarantee.") is None
 
 
 def test_timeout_or_garbage_keeps_template():
     out = rephrase(manager(httpx.ReadTimeout("slow")), REQ)
-    assert out.rephrased is False and out.text == TEMPLATE and out.reason.startswith("The local model")
+    assert (
+        out.rephrased is False and out.text == TEMPLATE and out.reason.startswith("The local model")
+    )
     out = rephrase(manager('{"nope": 1}'), REQ)
     assert out.rephrased is False and out.text == TEMPLATE
 

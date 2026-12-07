@@ -94,7 +94,11 @@ def rephrase(llm: LlmManager, req: RephraseRequest) -> RephraseResult:
     except Exception as exc:  # noqa: BLE001  any failure keeps the template
         took = time.monotonic() - t0
         timed_out = took >= s.llm_budget_s - 0.5
-        why = f"timed out after {s.llm_budget_s:g} s" if timed_out else f"failed ({type(exc).__name__})"
+        why = (
+            f"timed out after {s.llm_budget_s:g} s"
+            if timed_out
+            else f"failed ({type(exc).__name__})"
+        )
         return keep.model_copy(update={"reason": f"The local model {why}."})
     bad = validate(req.text, req.numbers, text)
     if bad:
