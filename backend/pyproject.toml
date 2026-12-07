@@ -26,11 +26,18 @@ dev = [
     "httpx==0.28.1",
     "ruff==0.8.4",
     "pytest-cov>=7.1.0",
+    "pytest-timeout>=2.3",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+# T103: a stuck test fails loudly instead of waiting. After 300 s pytest-timeout dumps every thread's
+# stack and ends the run with the test's name ("thread" is the method that works on Windows);
+# faulthandler prints the stacks 10 s earlier in case the dump itself cannot run.
+timeout = 300
+timeout_method = "thread"
+faulthandler_timeout = 290
 
 [tool.ruff]
 line-length = 100

@@ -411,3 +411,18 @@ answered and been rejected, not been unavailable. Measured with the real model: 
 confidence in 3.4 s, the time-to-breach rewording rejected in 1.9 s; an injected changed figure was rejected in
 3.4 s and an injected hang fell back after 90.4 s. | Matching numbers alone does not stop a rewording from flipping a
 result; a rephrase must describe exactly the figures it was given
+
+**T103. A stuck test fails loudly; check.py keeps Windows awake; the stall's cause is probable, not proven
+(final close-out, 2026-12-07).** One `check.py` run in the Stage 11 session stalled in pytest for over an hour with
+the CPU idle; no log of it was kept. Now: pytest-timeout (`timeout = 300`, `timeout_method = "thread"`, the method
+that works on Windows) dumps every thread's stack and ends the run with the stuck test's name, and
+`faulthandler_timeout = 290` prints the stacks first. This was checked with a deliberately hanging test: stopped after
+3 s, exit 1, stack naming the test. `scripts/check.py` gives each step a wall-clock limit (pytest 1800 s, others
+900 s), kills the process tree on expiry and reports FAIL. It also calls `SetThreadExecutionState` so Windows does
+not idle into sleep or Modern Standby during the checks (not confirmed with `powercfg /requests`, which needs
+administrator rights). The Windows System log shows Modern Standby periods of 19:36-19:39 and 19:58-20:08 inside the
+Stage 11 session, in which Windows suspends desktop processes. The user also saw hangs around charging. In two full
+runs after the change pytest passed (587 passed, 6 and 7 min) and neither stalled, so the cause is not proven. Separately,
+check.py's "api types up to date" failed falsely when git had checked `generated.ts` out with CRLF; it now compares
+without line endings. | A hang must name its test instead of costing an hour, and the most likely trigger (the
+laptop going idle) is cheap to prevent
