@@ -18,7 +18,8 @@
     "e2e:validation": "node e2e/validation.mjs",
     "e2e:latency": "node e2e/latency.mjs",
     "e2e:demo": "node e2e/demo.mjs",
-    "e2e:lab": "node e2e/lab.mjs"
+    "e2e:lab": "node e2e/lab.mjs",
+    "e2e:explain": "node e2e/explain.mjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.0",

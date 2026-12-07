@@ -86,7 +86,7 @@ export function InfoTip({ term, live, label }: { term: TermKey; live?: Live | nu
         ref={btn}
         type="button"
         className="info-btn"
-        aria-label={`Explain ${label ?? t.title}`}
+        title={`Explain ${label ?? t.title}`} // accessible name via title, so getByLabel("Fault type") still finds only the field
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         data-testid={`info-${term}`}
