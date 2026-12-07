@@ -19,7 +19,8 @@
     "e2e:latency": "node e2e/latency.mjs",
     "e2e:demo": "node e2e/demo.mjs",
     "e2e:lab": "node e2e/lab.mjs",
-    "e2e:explain": "node e2e/explain.mjs"
+    "e2e:explain": "node e2e/explain.mjs",
+    "e2e:explain-llm": "node e2e/explain_llm.mjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.0",
