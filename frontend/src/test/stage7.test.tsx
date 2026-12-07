@@ -41,6 +41,26 @@ describe("Validation page, Offline benchmarks tab", () => {
     expect(cov).toHaveAttribute("data-status", "not_measured");
   });
 
+  it("compares precision, recall, F1 and ROC-AUC of every detector with the threshold baseline", async () => {
+    installNetwork(routes());
+    renderAudit();
+    const table = await screen.findByTestId("detection-compare");
+    const heads = Array.from(table.querySelectorAll("th")).map((h) => h.textContent);
+    expect(heads).toEqual(["Set", "Detector", "Precision", "Recall", "F1", "ROC-AUC", "False positives"]);
+    const base = table.querySelector('tr[data-set="Simulation (easy)"][data-method="threshold"]')!;
+    expect(base).toHaveTextContent("Baseline");
+    expect(base).toHaveTextContent("0.596");
+    const gru = table.querySelector('tr[data-set="Simulation (easy)"][data-method="temporal_gru"]')!;
+    expect(gru).toHaveTextContent("In use");
+    expect(gru).toHaveTextContent("0.997");
+    expect(gru).toHaveTextContent("1.000");
+    // a detector missing from the hard set is left out, not filled in
+    expect(table.querySelector('tr[data-set="Simulation (hard)"][data-method="heuristic"]')).toBeNull();
+    expect(table.querySelector('tr[data-set="Simulation (hard)"][data-method="temporal_gru"]')).toHaveTextContent("2.7%");
+    // no lab evaluation in this fake, so no lab rows
+    expect(table.querySelector('tr[data-set="Lab data"]')).toBeNull();
+  });
+
   it("states the held-out simulator limit and keeps the old sample numbers out", async () => {
     installNetwork(routes());
     renderAudit();

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { DataState, type DataStatus } from "../components/DataState";
+import { DetectionCompare, type DetectionCompareProps } from "../components/DetectionCompare";
 import { ForecastSetsTable, type ForecastEval } from "../components/ForecastSets";
 import { Chip, DenseCard } from "../components/ui";
 import { ReasonerTable, type ReasonerReport } from "../components/ReasonerBenchmark";
@@ -179,6 +180,23 @@ export function Offline() {
               {lab
                 ? `Lab data: ${lab.test_sessions} held-out real sessions (${lab.test_faults} with a fault) of ${lab.sessions_recorded} recorded, scored by the ${lab.live_model}; a small sample.`
                 : "No lab evaluation has been run, so that column is empty."}
+            </div>
+          </DenseCard>
+
+          <DenseCard style={{ marginTop: 12 }} data-testid="detection-compare-card">
+            <div className="row between center">
+              <span className="t">Detection versus the threshold baseline</span>
+              <span className="sub">Per tick, held-out sets · precision, recall, F1, ROC-AUC</span>
+            </div>
+            <DetectionCompare
+              detection={r.detection ?? {}}
+              labMethods={(lab?.methods ?? null) as DetectionCompareProps["labMethods"]}
+              labLiveMethod={lab?.live_method ?? null}
+            />
+            <div className="note" style={{ marginTop: 6 }}>
+              The threshold baseline flags a tick when the latest reading crosses a static limit (CPU, memory, PRB, loss,
+              the slice latency SLA, a throughput floor). False positives are the share of
+              healthy ticks flagged. Lab rows come from {lab ? `${lab.test_sessions} real sessions, a small sample` : "no lab run"}.
             </div>
           </DenseCard>
 

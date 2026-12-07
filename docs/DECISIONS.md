@@ -354,3 +354,28 @@ first. | (a) is what the code and its test already did; (b) stops invented measu
 model; the Validation page marks the reasoner tables "Partial" and "Out of date" until a run finishes. The numbers
 shown stay those of the last complete run, never a mix of old and new rows. The partial rows file is committed so the
 run can be resumed. | Stage 8 re-trained the lab model and the build laptop froze twice during the re-run
+
+**T98. Precision and recall beside the threshold baseline on the Offline tab (conformance, 2026-12-07).** A
+"Detection versus the threshold baseline" card in Validation and audit, Offline benchmarks (below the pass-mark table,
+same DenseCard and table style) lists precision, recall, F1, ROC-AUC and false-positive rate of the threshold
+baseline, the heuristic scorer and the GRU for the easy and hard simulation sets and the lab sessions. Values are read
+from `detection` in `results/benchmarks.json` and `methods.*.tick` in `results/lab_eval.json`; a detector missing from
+a set is left out, never filled in. No new route or tab. | Slides 6 and 11 name precision, recall, F1 and ROC-AUC
+and a comparison with the threshold baseline; the UI showed F1, ROC-AUC and false positives only
+
+**T99. During an incident the Dashboard hero tiles show the ranked source node (conformance, 2026-12-07).** Latency,
+packet loss and throughput tiles are labelled "· <node>" and read that node's latest frame; with no live incident they
+show the mean of all nodes as before. A source node that is not reporting shows n/a under its own name. | PDF page 1
+shows the affected node's values; roadmap 19 Demo A step 3 asks to show the rising latency and loss of the fault, which
+the mean of 12 nodes dilutes (noted in the 2026-12-07 audit)
+
+**T100. The slide 12 methodology figure is a schematic; its extra labels are reported, not built (conformance,
+2026-12-07).** Its labels are checked against the slide text and the roadmap. Labels with no counterpart in either are
+listed in docs/CONFORMANCE.md as FAIL with this reason: the faults "link failure", "interface failure" and
+"configuration error"; "event and system logs" as collected data; the actions "restart overloaded service" and
+"update configuration"; "action success probability" in the gate; the example "AMF overload" (the scored topology of
+roadmap 6.3 has gNB, router, UPF and application nodes; AMF runs in the lab as an Open5GS service only). | Slide 7's
+text names exactly the four fault kinds that are built (plus VNF degradation from roadmap 6.3), and roadmap 6.3 and
+13.2 fix the five faults and five actions. A new fault class needs a simulator generator, a lab fault, knowledge-base
+incidents, a catalogue action, re-training `gru_v2` and the lab model and re-running every held-out benchmark, which
+replaces every reported number; roadmap section 23 freezes the scope. The exact steps are in docs/CONFORMANCE.md

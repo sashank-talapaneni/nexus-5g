@@ -157,6 +157,17 @@ describe("dashboard on real detection", () => {
     expect(within(table).getAllByRole("link", { name: "INC-001" })[0]).toHaveAttribute("href", "/topology?incident=INC-001&node=upf_1");
   });
 
+  it("shows the ranked source node's own metrics in the hero tiles during an incident (PDF page 1)", async () => {
+    faultNetwork();
+    renderAt("/");
+    const tiles = await screen.findByTestId("hero-tiles");
+    await waitFor(() => expect(tiles).toHaveAttribute("data-node", "upf_1"));
+    expect(within(tiles).getByText("Latency · upf_1")).toBeInTheDocument();
+    expect(within(tiles).getByText("Packet loss · upf_1")).toBeInTheDocument();
+    expect(within(tiles).getByText("Throughput · upf_1")).toBeInTheDocument();
+    expect(within(tiles).queryByText(/mean/)).not.toBeInTheDocument();
+  });
+
   it("labels each slice with its highest node risk in words", async () => {
     faultNetwork();
     renderAt("/");

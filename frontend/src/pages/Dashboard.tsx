@@ -355,6 +355,10 @@ export default function Dashboard() {
   const isLive = !!incident && incident.status !== "resolved" && incident.status !== "closed";
   const topNode = isLive ? (topOf(incident!.localisation) ?? incident!.node_id) : null;
   const topPred = topNode ? predictions[topNode] : undefined;
+  // During an incident the hero tiles show the ranked source node, as on PDF page 1; healthy, the mean of all nodes.
+  // A source node that is not reporting shows n/a under its own name, never another node's values.
+  const tileNode = topNode;
+  const tileFrames = tileNode ? frames.filter((f) => f.node_id === tileNode) : frames;
   const overall = maxScore(predictions, NODE_IDS);
   const heroScore = isLive
     ? (topPred?.score ?? incident!.prediction?.score ?? overall?.score ?? null)
@@ -444,17 +448,25 @@ export default function Dashboard() {
             onRetry={retryLoad}
             minHeight={90}
           >
-            <div className="row" style={{ gap: 10 }}>
+            <div className="row" style={{ gap: 10 }} data-testid="hero-tiles" data-node={tileNode ?? "mean"}>
               <div className="f1">
-                <MetricTile label="Latency, mean of nodes" value={fmt(mean(frames, "latency_ms"), "latency_ms")} unit="ms" />
-              </div>
-              <div className="f1">
-                <MetricTile label="Packet loss, mean" value={fmt(mean(frames, "packet_loss"), "packet_loss")} unit="%" />
+                <MetricTile
+                  label={tileNode ? `Latency · ${tileNode}` : "Latency, mean of nodes"}
+                  value={fmt(mean(tileFrames, "latency_ms"), "latency_ms")}
+                  unit="ms"
+                />
               </div>
               <div className="f1">
                 <MetricTile
-                  label="Throughput, mean per node"
-                  value={fmt(mean(frames, "throughput_mbps"), "throughput_mbps")}
+                  label={tileNode ? `Packet loss · ${tileNode}` : "Packet loss, mean"}
+                  value={fmt(mean(tileFrames, "packet_loss"), "packet_loss")}
+                  unit="%"
+                />
+              </div>
+              <div className="f1">
+                <MetricTile
+                  label={tileNode ? `Throughput · ${tileNode}` : "Throughput, mean per node"}
+                  value={fmt(mean(tileFrames, "throughput_mbps"), "throughput_mbps")}
                   unit="Mbps"
                 />
               </div>

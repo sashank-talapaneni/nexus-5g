@@ -380,7 +380,15 @@ export const benchmarksOf = (available = true) =>
           { area: "Speed", metric: "Injection to audit record, offline diagnosis, p95 (simulation time)", value: "10 s first record, 25 s decision", target: "<= 15 s", status: "pass", evidence: "x", note: "Diagnosis waits 15 s.", status_label: "Pass for the first record only" },
           { area: "Engineering", metric: "Backend line coverage (safety, ingestion, scoring >= 90%; other >= 70%)", value: "not measured", target: ">= 90% / >= 70%", status: "not_measured", evidence: "x", note: "" },
         ],
-        detection: {},
+        detection: {
+          threshold: { precision: 1.0, recall: 0.596, f1: 0.747, roc_auc: 0.798, fpr: 0.0 },
+          heuristic: { precision: 0.998, recall: 0.974, f1: 0.986, roc_auc: 0.994, fpr: 0.005 },
+          temporal_gru: { precision: 0.9996, recall: 0.9974, f1: 0.9985, roc_auc: 0.9999, fpr: 0.0009 },
+          hard: {
+            threshold: { precision: 0.9996, recall: 0.645, f1: 0.784, roc_auc: 0.822, fpr: 0.0007 },
+            temporal_gru: { precision: 0.989, recall: 0.965, f1: 0.977, roc_auc: 0.989, fpr: 0.027 },
+          },
+        },
         localisation: {},
         safety: {
           total: 3,

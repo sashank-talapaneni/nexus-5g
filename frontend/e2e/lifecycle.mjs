@@ -167,7 +167,18 @@ try {
   assert.match(decs[0].reason, /^Blast radius 9 exceeds 4/);
   await nav("Validation and audit");
   await table.waitFor();
-  assert.equal(await table.locator("tbody tr").count(), stored.length);
+  // a provisional or amended record can land just after the table loads; the table must catch up on its own
+  await page.waitForFunction(
+    (n) => document.querySelectorAll('[data-testid="audit-table"] tbody tr').length >= n,
+    stored.length,
+    { timeout: 20000 },
+  );
+  const latest = (await json("/api/audit/decisions")).decisions;
+  await page.waitForFunction(
+    (n) => document.querySelectorAll('[data-testid="audit-table"] tbody tr').length === n,
+    latest.length,
+    { timeout: 20000 },
+  );
   await page.getByLabel("Filter by decision").selectOption("escalated");
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="audit-table"] tbody tr').length === 1);
   assert.equal(await table.locator("tbody tr").count(), 1);
@@ -175,7 +186,7 @@ try {
   await page.getByLabel("Filter by decision").selectOption("all");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export JSON" }).click()]);
   const exported = JSON.parse(readFileSync(await download.path(), "utf8"));
-  assert.equal(exported.decisions.length, stored.length);
+  assert.ok(exported.decisions.length >= latest.length);
   assert.ok(exported.events.length >= 8);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);

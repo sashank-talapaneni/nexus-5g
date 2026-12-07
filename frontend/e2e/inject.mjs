@@ -76,7 +76,7 @@ try {
   await page.evaluate(() => document.fonts.ready);
 
   const tile = () =>
-    page.locator(".tile", { hasText: "Latency, mean of nodes" }).locator(".big").textContent().then(num);
+    page.getByTestId("hero-tiles").locator(".tile").first().locator(".big").textContent().then(num);
   await page.waitForTimeout(3000); // let a few baseline frames arrive
   const before = await tile();
   assert.ok(before > 0 && before < 20, `baseline latency looks wrong: ${before}`);
@@ -90,10 +90,10 @@ try {
   await page.getByText("Injected congestion on upf_1.").waitFor();
   await page.getByText("Injected fault running on upf_1").waitFor();
 
-  // Telemetry changes: the mean latency rises well above the baseline.
+  // Telemetry changes: the latency tile (mean of nodes, or upf_1 once the incident opens) rises well above the baseline.
   await page.waitForFunction(
     (b) => {
-      const t = [...document.querySelectorAll(".tile")].find((e) => e.textContent.includes("Latency, mean"));
+      const t = document.querySelector('[data-testid="hero-tiles"] .tile');
       return t && parseFloat(t.querySelector(".big").textContent) > b * 1.25;
     },
     before,
@@ -119,6 +119,11 @@ try {
   assert.match(await bar.textContent(), /Calibrated/);
   assert.match(await bar.textContent(), /90% interval/);
   await page.getByTestId("hero-title").getByText(/(Anomaly localised|UPF congestion) at upf_1/i).waitFor({ timeout: 30000 });
+  // During the incident the hero tiles show the ranked source node, as on PDF page 1.
+  await page.locator('[data-testid="hero-tiles"][data-node="upf_1"]').waitFor({ timeout: 30000 });
+  await page.getByText("Latency · upf_1").waitFor();
+  const srcLatency = await tile();
+  assert.ok(srcLatency > before * 1.25, `upf_1 latency tile should be high: ${srcLatency}`);
   const heroRisk = num(await page.getByTestId("risk").textContent());
   assert.ok(heroRisk >= 0.6, `risk should be high during congestion, got ${heroRisk}`);
   await page.waitForTimeout(1000);
@@ -184,17 +189,18 @@ try {
   await page.getByRole("button", { name: "Clear faults" }).click();
   await page.getByText("Cleared 1 fault.").waitFor();
   await page.getByText("Injected fault running on upf_1").waitFor({ state: "detached" });
+  await page.getByTestId("incident-bar").getByText("Resolved").waitFor({ timeout: 30000 });
+  await page.getByText("No active incident").waitFor({ timeout: 30000 });
+  // Healthy again: the tiles go back to the mean of all nodes, and it has fallen back.
+  await page.locator('[data-testid="hero-tiles"][data-node="mean"]').waitFor({ timeout: 30000 });
   await page.waitForFunction(
     (d) => {
-      const t = [...document.querySelectorAll(".tile")].find((e) => e.textContent.includes("Latency, mean"));
+      const t = document.querySelector('[data-testid="hero-tiles"] .tile');
       return t && parseFloat(t.querySelector(".big").textContent) < d * 0.85;
     },
     during,
     { timeout: 30000 },
   );
-
-  await page.getByTestId("incident-bar").getByText("Resolved").waitFor({ timeout: 30000 });
-  await page.getByText("No active incident").waitFor({ timeout: 30000 });
   await page.screenshot({ path: join(shots, "stage2-dashboard-resolved.png") });
 
   // Disconnect recovery: stop the backend, the UI says "Reconnecting...", then restart it and the
