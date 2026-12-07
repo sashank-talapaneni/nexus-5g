@@ -7,7 +7,7 @@ addendum, and the stored `results/*.json`. Commit audited: `738e6b5` plus the fi
 WSL was stopped, so Demo A ran on the recorded real capture (`fixtures/open5gs_session.jsonl`, `e2e:open5gs`), not
 on the live lab; the live lab run from Stage 9 is cited as earlier evidence and marked as such.
 
-Run results this session (filled from the logs, see "Runs" at the end).
+Run results are in "Runs" at the end; totals under "Totals".
 
 ## 1. EL slides
 
@@ -130,7 +130,7 @@ Run results this session (filled from the logs, see "Runs" at the end).
 | Validation: four tabs; Offline per addendum page 5; Source and Reasoner columns; provisional and confirmed rows | `stage7.test.tsx`, `e2e:validation` | PASS |
 | No stacked or floating panels; same components and tokens | `e2e:demo` layout checks; new card uses DenseCard and `.tbl` | PASS |
 | Source and reasoner labels consistent on every page | `e2e:demo` checks header pill and incident bar on all six pages | PASS |
-| Demo story A -> B -> C end to end in the UI | `e2e:demo` (see Runs) | see Runs |
+| Demo story A -> B -> C end to end in the UI | `e2e:demo` PASS (see Runs) | PASS |
 
 ## 4. Honesty
 
@@ -144,7 +144,7 @@ Run results this session (filled from the logs, see "Runs" at the end).
 
 ## 5. What cannot be met as stated, and how to meet it
 
-The six FAIL rows all come from the slide 12 schematic (T100). To build them:
+The five FAIL rows all come from the slide 12 schematic (T100). To build them:
 1. Faults "link failure", "interface failure", "configuration error": add generators in `backend/app/sim/` (link down
    between two nodes; an interface's counters going to zero; a wrong QoS limit on a slice), the matching lab faults in
    `scripts/lab/faults.sh` (`ip link set down`, `tc` misconfiguration), new `FaultType` values, KB incidents in
@@ -159,6 +159,23 @@ The six FAIL rows all come from the slide 12 schematic (T100). To build them:
    (needs an outcome field in the KB), show it as a seventh gate input, and re-run the safety benchmark.
 5. "AMF overload": add AMF as a scored node in `config/topology.json`, the simulator and the lab exporter.
 
-## Runs
+## Runs (2026-12-07, this laptop, one at a time)
 
-(filled below)
+| Run | Result |
+|---|---|
+| `python scripts/check.py` | All PASS: ruff, format, 579 pytest (1 skipped, 1 expected failure), API types, lint, vitest 147 (148 after the T99 test), build |
+| `npm run e2e` | PASS: baseline 10.1 ms -> faulted 16.2 ms -> cleared; hero tiles switch to upf_1 and back to the mean |
+| `npm run e2e:lifecycle` | First run FAIL (test race: audit table counted before a 4th record arrived; Demo A and B had passed). Test now waits for the table to catch up. Re-run PASS: Demo A permitted and simulated in 2.6 s, Demo B escalated "Blast radius 9 exceeds 4", 4 audit records |
+| `npm run e2e:follow` | PASS: INC-001 followed across all pages, 3D rendered, bad uploads stored nothing, divergence 0.8829 |
+| `npm run e2e:open5gs` | PASS: recorded real capture streamed, lab-down card, disconnect with fallback offer, simulation labelled not live |
+| `npm run e2e:validation` | PASS: 19 pass marks rendered (15 pass, 4 fail) |
+| `npm run e2e:latency` | PASS: median 17 ms, p95 26.4 ms over 60 frames (not recorded) |
+| `npm run e2e:demo` | PASS with `ollama/qwen2.5:3b`: Demo A escalated on Risk class (model rated the action medium), Demo B escalated on blast radius, Demo C on the labelled offline fallback, Demo A repeated on the recorded real capture; 6 routes; 12 page and tab views at 1280 and 1440, no overflow |
+| `npm run e2e:lab` | Not run: WSL stopped. Last PASS on the live lab 2026-12-03 |
+| Screenshots | Offline tab, Dashboard incident and Diagnosis compared with screens PDF pages 1, 3, 6 and addendum pages 3, 5: same structure, components and labels |
+
+## Totals
+
+Slides: 49 PASS, 5 FAIL (all slide 12 schematic labels, T100). Roadmap: 43 PASS, 0 FAIL. Integration: 11 PASS.
+Honesty: 5 PASS. Fixed in this audit: precision and recall in the UI (T98), hero tiles on the source node (T99),
+lifecycle e2e race. Measured pass marks still missed are listed in section 4 with their true values.

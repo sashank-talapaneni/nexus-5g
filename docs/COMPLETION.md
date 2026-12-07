@@ -2,6 +2,7 @@
 
 Each item is **Done** only if it was verified (a test run, a command, a screenshot or a measured number).
 Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 unless noted.
+Conformance against the roadmap and the EL slides (2026-12-07): docs/CONFORMANCE.md.
 
 ## Foundation
 
@@ -29,7 +30,7 @@ Otherwise it is Partly, Not done or N/A with the reason. Verified on 2026-12-02 
 |---|---|---|
 | Neural model loading and preprocessing verified | Done | `test_ml_core.py` (shape, scaler, mask, hash check, tamper, feature-order tests), `test_ml_live.py` |
 | Heuristic fallback explicitly identified | Done | `test_ml_live.py::test_missing_model_checkpoint_falls_back_and_says_so`, failure row 4, badge on every score |
-| Model evaluation and baseline comparison completed | Done (with a miss) | `results/model_eval.json`; easy GRU F1 0.999 vs heuristic 0.986; +0.03 target **failed** on easy (+0.013), met on hard (+0.031); EVALUATION_REPORT 3 |
+| Model evaluation and baseline comparison completed | Done (with a miss) | `results/model_eval.json`; precision, recall, F1, ROC-AUC and false positives of threshold, heuristic and GRU on easy, hard and lab sets on the Offline tab (T98, 2026-12-07); easy GRU F1 0.999 vs heuristic 0.986; +0.03 target **failed** on easy (+0.013), met on hard (+0.031); EVALUATION_REPORT 3 |
 | Conformal calibration tested | Done (with a miss) | `test_ml_core.py::test_conformal_*`; coverage **95.1% easy and 86.8% hard, outside 87-93%** (T96; the pass-mark test is a strict expected failure); lab 88.7%; failure row 6 |
 | Metric causal evidence integrated | Done | Linear NOTEARS (T83): `test_stage10_notears.py` (exact recovery of a known graph), `GET /api/causal-graph`, Intelligence "Causal evidence" tab ("Plausible, not proven causal") |
 | Proactive forecasting and SLA checks validated | Partly | `results/forecast_eval.json`: MAE gain +47/+31/+6% on fresh seeds (**+5 min missed**); time to breach 88% fresh, 68% Stage 4 seeds, **28% hard** (EVALUATION_REPORT 8) |
