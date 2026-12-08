@@ -62,6 +62,17 @@ describe("Diagnosis with the LLM reasoner and GraphRAG context", () => {
     expect(screen.queryByTestId("llm-fallback-banner")).toBeNull();
   });
 
+  it("explains how to read the GraphRAG graph below the similar incidents", async () => {
+    setup(llm);
+    const guide = await screen.findByTestId("graph-reading-guide");
+    expect(within(guide).getByText("How to read this graph")).toBeInTheDocument();
+    expect(within(guide).getAllByRole("listitem")).toHaveLength(6);
+    expect(guide).toHaveTextContent(/KB is a written knowledge-base case, LAB a real fault from a lab session/);
+    expect(guide).toHaveTextContent(/not proof of cause/);
+    expect(screen.getByTestId("retrieved-context")).toContainElement(guide);
+    expect(screen.getByTestId("similar").compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("keeps how the diagnosis was produced collapsed at the bottom", async () => {
     setup(llm);
     const how = await screen.findByTestId("how-produced");

@@ -7,7 +7,7 @@ import { InfoTip } from "../components/InfoTip";
 import { termFor } from "../explain/glossary";
 import { LIMITS, explainCheck, explainConfidence, explainDecision, explainDiagnosis, explainInterval, explainRisk } from "../explain/live";
 import { useIncidentId } from "../components/Layout";
-import { RetrievedGraph, RetrievedLegend } from "../components/RetrievedGraph";
+import { RetrievedGraph, RetrievedLegend, RetrievedReadingGuide } from "../components/RetrievedGraph";
 import { CalibrationChip, Chip, DenseCard, GlassCard, Pass, intervalText } from "../components/ui";
 import { useIncident } from "../live/useIncident";
 import { newestLiveIncident, useLive } from "../live/store";
@@ -199,6 +199,7 @@ function RetrievedCard({ inc, d }: { inc: Incident; d: DiagnosisRecord }) {
           </div>
         ))}
       </div>
+      {(rag || (inc.graph_context?.neighbours ?? []).length > 0) && <RetrievedReadingGuide />}
     </GlassCard>
   );
 }
