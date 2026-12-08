@@ -43,6 +43,8 @@ link **Live**. Tick **Reduce motion** in the header if the 3D twin feels slow (o
 - **Diagnosis card, (i) beside "Diagnosis"**: "Every term has an (i). This box explains the current value from this incident's own numbers."
 - **Blast radius row, (i)** during Demo B: read the Right now line ("value 9, limit ≤ 4"). "The explanation comes from a fixed template, so the numbers always match the screen."
 - **Confidence, (i)**: "This is the reasoner's own estimate. It is not calibrated, and the UI says so."
+- **GraphRAG card, "How to read this graph"** (below "Most similar past incidents"): use it if someone asks what the
+  boxes, numbers and dashed lines mean. "It is supporting evidence for the reasoner, not proof of cause."
 - **Validation, (i) beside Precision**: use it if someone asks what a metric means.
 
 With Offline rules there is no Rephrase button. It appears only when the local model is selected and running. It

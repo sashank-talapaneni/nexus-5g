@@ -96,3 +96,21 @@ export function RetrievedLegend() {
     </div>
   );
 }
+
+// Plain-language key for the graph above, checked against backend/app/diagnosis/graphrag.py:
+// lab incidents carry no action, and only incidents outside the similarity seeds get a dashed link.
+export function RetrievedReadingGuide() {
+  return (
+    <div data-testid="graph-reading-guide" style={{ marginTop: 10 }}>
+      <div className="t2" style={{ fontSize: 13 }}>How to read this graph</div>
+      <ul className="sub" style={{ margin: "4px 0 0", paddingLeft: 16, lineHeight: 1.45, listStyle: "disc" }}>
+        <li>Centre: the current incident, with the suspected node below it.</li>
+        <li>Left: similar past incidents. KB is a written knowledge-base case, LAB a real fault from a lab session. The number on each line is the similarity, 0 to 1.</li>
+        <li>Top right: symptoms seen now; the arrow is the direction the metric moved.</li>
+        <li>Bottom right: topology neighbours of the suspected node (upstream, downstream, shared or related) on teal dashed lines. A grey dashed line to a past incident means graph expansion found it.</li>
+        <li>Yellow: the action that resolved similar knowledge-base incidents; lab incidents record none.</li>
+        <li>Supporting evidence for the reasoner, not proof of cause: the rules or the model decide.</li>
+      </ul>
+    </div>
+  );
+}

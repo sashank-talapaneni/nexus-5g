@@ -111,6 +111,8 @@ Time yourself. After each step, check "you should see". If you don't see it, loo
 - **Say:** "The rules name UPF congestion at upf_1 from the evidence listed here. All six safety checks pass, so the
   fix is simulated. Nothing real is changed."
 - **Optional:** click the (i) beside "Diagnosis" to show the plain-language explanation.
+- **If asked about the graph:** the "How to read this graph" key under "Most similar past incidents" in the GraphRAG
+  card explains every box, line and colour.
 
 ### Step 5. Demo B: the safe rejection (3:15)
 - **Do:** on the Dashboard press **Clear faults** in the Fault injection box, then wait until INC-001 resolves and

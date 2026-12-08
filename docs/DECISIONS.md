@@ -434,3 +434,14 @@ it. The glossary, README, MODEL.md and PROJECT_SOURCE.md now say so; the glossar
 checkpoint used when a sequence model is unavailable, which was wrong. The enum value was kept, not removed: removal
 would change the contract the roadmap fixes, `openapi.json`, the generated TS types and two tests, for no change in
 behaviour. | Docs and UI text must not imply a mechanism that never runs
+
+**T105. A "How to read this graph" key inside the GraphRAG card (2026-12-09).** Six plain lines under "Most similar past
+incidents" on the Diagnosis page explain the retrieved-context graph: the centre is the current incident; KB boxes are
+written (synthetic) knowledge-base cases and LAB boxes real lab-session faults, with similarity 0 to 1 on each line;
+symptoms top right with the direction the metric moved; topology neighbours bottom right (upstream, downstream, shared
+or related) on teal dashed lines, while a grey dashed line to a past incident means graph expansion found it; the yellow
+box is the action that resolved similar knowledge-base incidents, since lab incidents record no action; and it is
+supporting evidence, not proof of cause. Each line was checked against `backend/app/diagnosis/graphrag.py` and
+`RetrievedGraph.tsx`. The key fills existing empty space: card heights and the Safety gate position are unchanged at
+1440 and 1280 px (`docs/evidence/graphrag-legend-*.png`). No new card, route or panel. | Presenters and readers can
+interpret the graph without the code, and the text states only what the graph really encodes
