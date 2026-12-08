@@ -473,4 +473,7 @@ coverage by class and mean interval width stay in `results/model_eval.json`, `re
 `results/lab_eval.json` and `/api/model`, but are no longer drawn anywhere in the UI. No backend, result, benchmark or
 model file changed. The `coverage` glossary term stays (the glossary test requires it). Walkthrough Step 12 was
 recaptured in its Demo B state and the PDF rebuilt. | A view a presenter can explain in one sentence, with every number
-still recorded and the per-set coverage one click away
+still recorded and the per-set coverage one click away Merged although `e2e:demo` fails: it fails identically on the
+unchanged baseline (`save-before-uncertainty-trim`), where the local model's Demo B answer fails output validation and
+the gate escalates on "Action valid" instead of "Blast radius 9 exceeds 4"; its checks of this change (Demo A pages,
+the removed table absent everywhere) pass, so the failure predates this change and is outside its scope.
