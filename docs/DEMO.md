@@ -11,8 +11,16 @@ python scripts/dev.py            # backend :8000 and frontend :5173
 ```
 
 Open http://127.0.0.1:5173 at 1440 px wide. Check: header pill **Simulation data**, "12 of 12 nodes reporting",
-link **Live**. Tick **Reduce motion** if the projector is slow. Reset between demos with **Clear** in the incident bar
-(or restart `dev.py`). Headless rehearsal: `uv run --project backend python scripts/demo.py demo_a` and `demo_b`.
+link **Live**. Tick **Reduce motion** in the header if the 3D twin feels slow (or the projector is slow).
+
+- **Reset between demos:** press **Clear faults** in the Fault injection box, then wait until the previous incident
+  resolves and the incident bar disappears (or restart `dev.py`). **Clear** in the incident bar only hides the
+  incident; the fault keeps running and no new incident opens.
+- **Recorded real session:** after you select **Open5GS recorded session** on Data sources it takes about 5 minutes
+  before its incident appears. Select it at the start of the session, before presenting, and switch back to
+  **Simulation** once its incident is listed (incident numbers then shift by one: Demo A becomes INC-002); or open
+  that incident directly with `?incident=<id>`, for example http://127.0.0.1:5173/diagnosis?incident=INC-003.
+- Headless rehearsal: `uv run --project backend python scripts/demo.py demo_a` and `demo_b`.
 
 ## The six pages, in order
 
@@ -22,7 +30,7 @@ link **Live**. Tick **Reduce motion** if the projector is slow. Reset between de
 | 0:45 | Dashboard | **Demo A**: Fault type **Congestion**, Node **upf_1**, press **Inject fault** | "I inject congestion on a user-plane function. Watch the alert and the incident bar." |
 | 1:30 | Topology and twin | Click `upf_1` | "The system ranks where the fault started, not just where it shows, and highlights its neighbours." |
 | 2:00 | Diagnosis | Read root cause, evidence rows, the six gate checks, **Permitted for simulation**, `scale_capacity`, the **Simulated** card | "The rules name UPF congestion at upf_1 from the evidence listed here. All six safety checks pass, so the fix is simulated. Nothing real is changed." |
-| 3:15 | Dashboard → Diagnosis | **Clear**, then **Demo B**: **Congestion** on **router_1** | "Now a fault on a shared router." |
+| 3:15 | Dashboard → Diagnosis | **Clear faults** in the Fault injection box, wait for INC-001 to resolve, then **Demo B**: **Congestion** on **router_1** | "Now a fault on a shared router." |
 | 3:45 | Diagnosis | Read the amber chip **Escalated to human review** and "Blast radius 9 exceeds 4" | "The fix would touch 9 components, more than the limit of 4. The gate refuses it and sends it to a person. This is the safe rejection." |
 | 4:30 | Intelligence | Uncertainty tab, then Forecast tab | "Each score has a 90% conformal interval. The forecast extends the recent trend. It is an estimate, not a prediction that a fault will happen." |
 | 5:15 | Data sources | **Demo C**: click the **Open5GS live** card (no lab running) | "If the real lab is not there, the system says so." |

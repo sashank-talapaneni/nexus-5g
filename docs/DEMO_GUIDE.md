@@ -4,6 +4,10 @@ A personal plan for learning the project and rehearsing the demo once before pre
 timings is [DEMO.md](DEMO.md); this guide wraps it with a reading plan, a laptop check, a step-by-step practice run
 with what you should see, and fixes for things that go wrong.
 
+Screenshot walkthrough of the whole demo, one step per page with what to click and what to say:
+[demo_steps/NEXUS5G_demo_walkthrough.pdf](demo_steps/NEXUS5G_demo_walkthrough.pdf), with the same steps as text in
+[demo_steps/steps.md](demo_steps/steps.md).
+
 ---
 
 ## Part 1. Read up first (about 60 to 90 minutes)
@@ -68,7 +72,11 @@ python scripts/dev.py
 4. Wait until it prints the URL, then open http://127.0.0.1:5173 in the browser, window at least 1280 px wide
    (1440 is best). Below 1024 px the app shows a "best on a laptop or larger" notice instead.
 5. Check the header: the pill says **Simulation data**, "12 of 12 nodes reporting", and the link says **Live**.
-6. Optional: tick **Reduce motion** if the screen stutters.
+6. Tick **Reduce motion** in the header if the 3D twin feels slow or the screen stutters.
+7. Recorded real session (optional): after you select **Open5GS recorded session** on Data sources it takes about
+   5 minutes before its incident appears. Select it now, before presenting, and switch back to **Simulation** once
+   its incident is listed (incident numbers then shift by one: Demo A becomes INC-002). Or open that incident
+   directly later with `?incident=<id>`, for example http://127.0.0.1:5173/diagnosis?incident=INC-003.
 
 Keep that PowerShell window open. Closing it stops the app.
 
@@ -105,7 +113,9 @@ Time yourself. After each step, check "you should see". If you don't see it, loo
 - **Optional:** click the (i) beside "Diagnosis" to show the plain-language explanation.
 
 ### Step 5. Demo B: the safe rejection (3:15)
-- **Do:** press **Clear** in the incident bar. On the Dashboard inject **Congestion** on **router_1**.
+- **Do:** on the Dashboard press **Clear faults** in the Fault injection box, then wait until INC-001 resolves and
+  the incident bar disappears. Then inject **Congestion** on **router_1**. (**Clear** in the incident bar only hides
+  the incident; the upf_1 fault keeps running and no new incident opens.)
 - **You should see:** a new incident **INC-002**.
 - **Say:** "Now a fault on a shared router."
 
@@ -146,7 +156,8 @@ Time yourself. After each step, check "you should see". If you don't see it, loo
 
 ## Part 5. Resetting and rehearsing without the browser
 
-- Between demos: press **Clear** in the incident bar, or stop `dev.py` and start it again for a clean slate.
+- Between demos: press **Clear faults** in the Fault injection box and wait for the previous incident to resolve, or
+  stop `dev.py` and start it again for a clean slate. **Clear** in the incident bar only hides the incident.
 - A quick check that the backend gives the right answers, with no clicking (the app must be running, second
   PowerShell window):
 
@@ -168,8 +179,9 @@ Each ends with "PASS: matches the expected output" when everything is right.
 | "Address already in use" / port 8000 or 5173 busy | An old run is still open. Close its window, or restart the laptop |
 | Header doesn't say **Live** | Wait a few seconds; it reconnects by itself. Otherwise refresh the page |
 | Diagnosis label says **LLM** instead of Offline rules | You started without `$env:LLM_PROVIDER = "offline"`. Stop and restart with it, or pick Offline rules in Data sources |
-| Demo B doesn't show in the bar | Make sure you pressed **Clear** first; open the newest incident from the Validation page |
-| 3D twin is blank or slow | It switches to 2D by itself ("3D unavailable, showing 2D view"); that's expected behaviour, and you can say so |
+| Demo B doesn't show in the bar | Press **Clear faults** in the Fault injection box (not **Clear** in the bar, which only hides the incident), wait for INC-001 to resolve, then inject again; or open the newest incident from the Validation page |
+| 3D twin is blank or slow | Tick **Reduce motion** in the header. If it is blank it switches to 2D by itself ("3D unavailable, showing 2D view"); that's expected behaviour, and you can say so |
+| Recorded session shows no incident | It needs about 5 minutes after selection; select it before presenting, or open its incident with `?incident=<id>` |
 | Screen narrower than 1024 px | Maximise the window or zoom the browser out |
 | Laptop slowed down | Close Brave tabs; quit Ollama from the tray |
 
