@@ -38,48 +38,6 @@ const show = (metric: string, v: number | null | undefined) => {
 };
 const pct = (v: number | null | undefined, digits = 1) => (v == null ? "Not measured" : `${(v * 100).toFixed(digits)}%`);
 
-interface Cov {
-  coverage?: number | null;
-  measured_coverage?: number | null;
-  mean_width?: number | null;
-  test_windows?: number | null;
-  windows?: number;
-}
-
-/** Coverage and width per evaluation set, from the stored result files (never the live stream). */
-function CoverageBySet() {
-  const q = useQuery({ queryKey: ["benchmarks"], queryFn: api.benchmarks });
-  const sim = (q.data?.calibration ?? {}) as Cov;
-  const lab = q.data?.lab as { live_method: string; live_model: string; methods: Record<string, { window?: { coverage?: Cov | null } }> } | null | undefined;
-  const labCov = lab?.methods[lab.live_method]?.window?.coverage;
-  const hard = (q.data?.calibration_hard ?? {}) as Cov;
-  const rows: { name: string; cov?: number | null; width?: number | null; n?: number | null }[] = [
-    { name: "Simulation (easy)", cov: sim.measured_coverage, width: sim.mean_width, n: sim.test_windows },
-    { name: "Simulation (hard)", cov: hard.coverage, width: hard.mean_width, n: hard.windows },
-    { name: "Lab data", cov: labCov?.coverage, width: labCov?.mean_width, n: labCov?.windows },
-  ];
-  return (
-    <div style={{ marginTop: 14 }} data-testid="coverage-by-set">
-      <div className="t" style={{ fontSize: 13 }}>Coverage and interval width by evaluation set · 90% target<InfoTip term="coverage" /></div>
-      <DataState status={q.data ? "ready" : q.isError ? "error" : "loading"} onRetry={() => void q.refetch()} minHeight={80}>
-        <table className="tbl">
-          <thead><tr><th>Set</th><th>Measured coverage</th><th>Mean interval width</th><th>Test windows</th></tr></thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.name} data-set={r.name}>
-                <td>{r.name}{r.name === "Lab data" && lab ? ` · ${lab.live_model}` : ""}</td>
-                <td className="mono">{r.cov == null ? "Not measured" : pct(r.cov)}</td>
-                <td className="mono">{r.width == null ? "Not measured" : r.width.toFixed(4)}</td>
-                <td className="mono">{r.n == null ? "Not measured" : r.n.toLocaleString("en-US")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </DataState>
-    </div>
-  );
-}
-
 function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
   const labModel = !!model?.model_id?.startsWith("gru_lab");
   const cal = model?.calibration;
@@ -116,9 +74,6 @@ function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
           <tr><td>Point estimate (fault-classification risk)</td><td className="mono">{e.risk == null ? "n/a" : e.risk.toFixed(3)}</td></tr>
           <tr><td>Interval</td><td className="mono">{intervalText({ interval: iv } as never) ?? "Unavailable"}</td></tr>
           <tr><td>Calibration windows</td><td className="mono">{cal && cal.calibration_windows > 0 ? `${cal.calibration_windows.toLocaleString("en-US")}${cal.meets_min_windows ? "" : " (below the 1,000 minimum)"}` : "Not measured"}</td></tr>
-          <tr><td>Measured coverage (held-out test, target {pct(cal?.target_coverage, 0)})</td><td className="mono">{pct(cal?.measured_coverage)}{cal?.test_windows ? ` on ${cal.test_windows.toLocaleString("en-US")} windows` : ""}</td></tr>
-          <tr><td>Coverage by class (fault / clean)</td><td className="mono">{cal ? `${pct(cal.coverage_by_class?.fault)} / ${pct(cal.coverage_by_class?.clean)}` : "Not measured"}</td></tr>
-          <tr><td>Mean interval width</td><td className="mono">{cal?.mean_interval_width == null ? "Not measured" : cal.mean_interval_width.toFixed(4)}</td></tr>
         </tbody>
       </table>
       {cal?.coverage_by_class?.fault != null && cal.coverage_by_class.fault < 0.5 && (
@@ -126,12 +81,9 @@ function Uncertainty({ e, model }: { e: Explanation; model?: ModelInfo }) {
           On held-out data this interval covered only {pct(cal.coverage_by_class.fault)} of fault windows. The overall figure is met on average, mostly by healthy windows, so do not read the interval as the uncertainty of a fault.
         </div>
       )}
-      <CoverageBySet />
       {cal?.status === "stale" && <div className="note warn" style={{ marginTop: 6 }}>Calibration is stale: {cal.note}</div>}
       <div className="note" style={{ marginTop: 6 }}>
-        Split conformal interval for the window label (fault or not), {labModel
-          ? "calibrated on real lab sessions (a small sample). Not a guarantee."
-          : "calibrated on pooled easy, hard and lab calibration windows. A very narrow interval means the model is sharp on that set, not that it is certain to be right. Not a guarantee."}
+        Split conformal interval for the window label (fault or not).{labModel ? " Calibrated on real lab sessions, a small sample." : ""} A very narrow interval means the model is sharp on that set, not that it is certain to be right. Not a guarantee. Measured coverage is on Validation &gt; Offline benchmarks.
       </div>
     </DenseCard>
   );
