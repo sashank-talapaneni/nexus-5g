@@ -122,8 +122,8 @@ Differences from DEMO_GUIDE.md found while capturing:
 
 - **Click:** Click Intelligence in the top nav; the Uncertainty tab opens first.
 - **On screen:** Intelligence (nav) · Uncertainty (tab)
-- **What appears:** Node scored router_1, point estimate 1.000, 90% interval 1.00 to 1.00, 216,821 calibration windows, measured coverage 95.1% on 145,719 windows. The by-set table shows easy 95.1%, hard 86.8% and lab 88.7%, with the note "Not a guarantee".
-- **Say:** "Each score carries a 90% split-conformal interval; coverage is measured on held-out data and shown per set, including the hard set, where it falls short."
+- **What appears:** Node scored router_1, point estimate 1.000, 90% interval 1.00 to 1.00 and 216,821 calibration windows, with the note "Not a guarantee. Measured coverage is on Validation > Offline benchmarks." The coverage per set (easy, hard, lab) is shown in step 19.
+- **Say:** "Each score carries a 90% split-conformal interval calibrated on held-out windows; how often it really covers the answer is measured per set on the Validation page."
 
 ## 13. Intelligence
 
