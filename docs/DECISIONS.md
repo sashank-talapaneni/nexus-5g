@@ -445,3 +445,15 @@ supporting evidence, not proof of cause. Each line was checked against `backend/
 `RetrievedGraph.tsx`. The key fills existing empty space: card heights and the Safety gate position are unchanged at
 1440 and 1280 px (`docs/evidence/graphrag-legend-*.png`). No new card, route or panel. | Presenters and readers can
 interpret the graph without the code, and the text states only what the graph really encodes
+
+**T106. A metric already past its SLA limit never reads "No breach projected" (2026-12-09; fixes a Forecast tab bug).**
+In Demo B, router_1 packet loss showed 4.0% "now" against the 2.0% eMBB limit while the SLA row said "No breach
+projected". The two used different estimates of the current value: "Now (fit)" is the recent trend fit, which after a
+step is the latest sample, whereas `breached_now` used the robust breach fit (a Theil-Sen median over the last 24
+samples), which still sits at the healthy level while only a few samples since the step are high. `breached_now` is now
+also true when the value shown as now is at or beyond the limit, and `current_value` then reports that value; the row
+reads "Already beyond the limit: now X, limit Y" and its (i) gives both numbers. `time_to_breach_s` is deliberately
+unchanged, because `scripts/eval_forecast.py` reads only that field, so `results/forecast_eval.json` and the
+time-to-breach figures on the Validation page stay identical and no benchmark was re-run. The flat +1/+3/+5 min
+projections in that state are expected: a step inside the window is not a steady trend, so the projection is the
+latest level (persistence). | The card must not contradict itself, and the fix must not move any reported result

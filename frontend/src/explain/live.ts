@@ -192,7 +192,10 @@ const unit = (m: string, v: number) => (["packet_loss", "prb_utilization", "cpu"
 /** One SLA row: how long until the trend crosses the limit. */
 export function explainBreach(b: SlaBreach): Live {
   const lim = unit(b.metric, b.limit);
-  if (b.breached_now) return make([`${name(b.metric)} is already beyond its SLA limit of ${lim}.`], [lim]);
+  if (b.breached_now) {
+    const now = b.current_value != null ? unit(b.metric, b.current_value) : null;
+    return make([`${name(b.metric)} is ${now ? `${now} now, ` : ""}already beyond its SLA limit of ${lim}.`], [now, lim]);
+  }
   if (b.time_to_breach_s == null)
     return make([`On the current trend ${name(b.metric)} stays inside its SLA limit of ${lim} for the forecast horizon.`], [lim]);
   const t = String(Math.round(b.time_to_breach_s));

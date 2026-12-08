@@ -179,7 +179,7 @@ function ForecastCard({ f }: { f: Forecast }) {
                 <td>{LABEL[b.metric] ?? b.metric}</td>
                 <td className="mono">{show(b.metric, b.limit)}</td>
                 <td className={`mono ${b.breached_now ? "bad" : b.time_to_breach_s != null ? "warn" : ""}`}>
-                  {b.breached_now ? "Already beyond limit" : b.time_to_breach_s != null ? `~${Math.round(b.time_to_breach_s)} s` : "No breach projected"}
+                  {b.breached_now ? `Already beyond the limit${b.current_value != null ? `: now ${show(b.metric, b.current_value)}, limit ${show(b.metric, b.limit)}` : ""}` : b.time_to_breach_s != null ? `~${Math.round(b.time_to_breach_s)} s` : "No breach projected"}
                 </td>
               </tr>
             ))}

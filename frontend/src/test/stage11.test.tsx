@@ -173,6 +173,9 @@ describe("live templates", () => {
     const soon = explainBreach({ metric: "latency_ms", limit: 50, time_to_breach_s: 132.4, breached_now: false, current_value: null, slope_per_min: null });
     expect(soon.text).toBe("If the recent trend continues, latency crosses its SLA limit of 50.0 ms in about 132 s. This is an estimate from the trend, not a prediction of a fault.");
     expect(explainBreach({ metric: "packet_loss", limit: 0.02, breached_now: true, time_to_breach_s: 0, current_value: null, slope_per_min: null }).text).toContain("already beyond its SLA limit of 2.0%");
+    const beyond = explainBreach({ metric: "packet_loss", limit: 0.02, breached_now: true, time_to_breach_s: null, current_value: 0.04, slope_per_min: 0 });
+    expect(beyond.text).toBe("packet loss is 4.0% now, already beyond its SLA limit of 2.0%.");
+    keepsNumbers(beyond);
     expect(explainBreach({ metric: "cpu", limit: 0.9, time_to_breach_s: null, breached_now: false, current_value: null, slope_per_min: null }).text).toContain("stays inside");
     expect(explainForecast({ ...forecast001, available: false, unavailable_reason: "irregular samples" } as Forecast).text).toContain("irregular samples");
   });

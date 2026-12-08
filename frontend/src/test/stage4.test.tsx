@@ -233,6 +233,25 @@ describe("Intelligence page on real data", () => {
     expect(within(card).getByRole("row", { name: /^CPU 42\.0% 50\.0%/ })).toBeInTheDocument();
   });
 
+  it("SLA rows say already beyond (with now and limit), in N seconds, or no breach (T106)", async () => {
+    setup({
+      fc: {
+        ...forecast,
+        breaches: [
+          { metric: "packet_loss", limit: 0.02, time_to_breach_s: null, current_value: 0.04, breached_now: true, slope_per_min: 0 },
+          { metric: "latency_ms", limit: 50, time_to_breach_s: 190, current_value: 31, breached_now: false, slope_per_min: 6 },
+          { metric: "prb_utilization", limit: 0.85, time_to_breach_s: null, current_value: 0.69, breached_now: false, slope_per_min: 0 },
+        ],
+      },
+    });
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "Forecast" }));
+    const sla = within(await screen.findByTestId("forecast")).getByTestId("sla");
+    expect(within(sla).getByRole("row", { name: /^Packet loss 2\.0% Already beyond the limit: now 4\.0%, limit 2\.0%$/ })).toBeInTheDocument();
+    expect(within(sla).getByRole("row", { name: /^Latency 50\.0 ms ~190 s$/ })).toBeInTheDocument();
+    expect(within(sla).getByRole("row", { name: /^PRB utilization 85\.0% No breach projected$/ })).toBeInTheDocument();
+    expect(sla).not.toHaveTextContent(/Packet loss[^]*No breach projected[^]*Latency/);
+  });
+
   it("forecast unavailable (irregular intervals) says why", async () => {
     setup({
       fc: { ...forecast, available: false, points: [], breaches: [], unavailable_reason: "Sample intervals are irregular, so no forecast is made" },

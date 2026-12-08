@@ -369,6 +369,49 @@ def test_already_breached_reports_zero_and_a_step_is_not_extrapolated():
     assert time_to_breach(fit, 100.0) is None
 
 
+def _loss_forecast(loss):
+    ts, _ = _series(5.0, 24, 0)
+    series = {m: [0.3] * 24 for m in FEATURES}
+    series["latency_ms"] = [10.0] * 24
+    series["packet_loss"] = loss
+    return next(b for b in _forecast_series(ts, series).breaches if b.metric == "packet_loss")
+
+
+def _forecast_series(ts, series):
+    return make_forecast(
+        "router_1",
+        "eMBB",
+        ts,
+        series,
+        sla=load_sla(),
+        cfg=load_scoring(),
+        baseline=None,
+        generated_at=ts[-1],
+    )
+
+
+def test_a_fresh_step_past_the_limit_reads_already_beyond_not_no_breach():
+    # Demo B: packet loss jumped to 4% a few samples ago; the eMBB limit is 2%. The robust median
+    # still sits at the healthy level, but the value shown as now is past the limit (T106).
+    b = _loss_forecast([0.001] * 20 + [0.04] * 4)
+    assert b.limit == 0.02
+    assert b.breached_now is True and b.current_value == pytest.approx(0.04)
+    assert b.time_to_breach_s is None  # unchanged: the time-to-breach benchmark reads only this
+
+
+def test_breach_states_already_beyond_in_n_seconds_and_none():
+    beyond = _loss_forecast([0.05] * 24)
+    assert beyond.breached_now and beyond.time_to_breach_s == 0.0
+    rising = _loss_forecast([0.001 + 0.00004 * 5.0 * i for i in range(24)])  # now 0.56%, 0.004%/s
+    assert not rising.breached_now and rising.time_to_breach_s is not None
+    assert 0 < rising.time_to_breach_s <= 1800
+    flat = _loss_forecast([0.001] * 24)
+    assert not flat.breached_now and flat.time_to_breach_s is None
+    below = _loss_forecast([0.001] * 20 + [0.015] * 4)  # a fresh step that stays under the limit
+    assert not below.breached_now and below.time_to_breach_s is None
+    assert below.current_value == pytest.approx(0.001)
+
+
 def test_missing_metric_values_are_skipped_not_filled():
     ts, v = _series(5.0, 24, 0.01)
     series = {m: v for m in FEATURES}
