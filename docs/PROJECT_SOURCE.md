@@ -348,7 +348,7 @@ error and disconnected states, and "Reduce motion" is respected.
 3. **Diagnosis** (`/diagnosis`): root cause with "LLM" or "Offline rules" label, evidence table, retrieved GraphRAG
    context, similar incidents, validation checklist, candidate action, the six-check gate table (value, limit,
    result), and the simulated before/after card or the amber "Escalated to human review" chip.
-4. **Intelligence** (`/intelligence`): four tabs: Uncertainty (interval, calibration windows, coverage), Causal
+4. **Intelligence** (`/intelligence`): four tabs: Uncertainty (score, interval, calibration windows; measured coverage per set is on Validation > Offline benchmarks), Causal
    evidence (NOTEARS chain, "plausible relationship"), Forecast (history, dashed projection, SLA line, time to
    breach), Provenance (7-step trace, checkpoint identity, attention strip, metric-change table).
 5. **Data sources** (`/sources`): the four source cards, lab Start / Stop / Check buttons, reasoner selection,

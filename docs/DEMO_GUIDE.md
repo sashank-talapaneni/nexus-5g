@@ -130,7 +130,8 @@ Time yourself. After each step, check "you should see". If you don't see it, loo
 
 ### Step 7. Intelligence (4:30)
 - **Do:** open **Intelligence**, show the Uncertainty tab, then the Forecast tab.
-- **You should see:** the interval and coverage figures; a dashed projection against the SLA line, labelled Estimate.
+- **You should see:** the score, its interval and the calibration windows (measured coverage per set is on Validation >
+  Offline benchmarks); a dashed projection against the SLA line, labelled Estimate.
 - **Say:** "Each score has a 90% conformal interval. The forecast extends the recent trend. It is an estimate, not a
   prediction that a fault will happen."
 

@@ -457,3 +457,20 @@ unchanged, because `scripts/eval_forecast.py` reads only that field, so `results
 time-to-breach figures on the Validation page stay identical and no benchmark was re-run. The flat +1/+3/+5 min
 projections in that state are expected: a step inside the window is not a steady trend, so the projection is the
 latest level (persistence). | The card must not contradict itself, and the fix must not move any reported result
+
+**T107. The Intelligence > Uncertainty tab shows the score, interval and calibration windows only (2026-12-09; supersedes
+the Uncertainty line of `docs/design/INTEGRATION_MAP.md`).** The tab had grown three coverage rows (measured coverage,
+coverage by class, mean interval width) and a coverage-by-set table under them, which was too dense to present in the
+demo. Those are removed from this one view: the tab keeps the header, mechanism and Calibrated badges, the 0-to-1 slider
+with its band, and the rows Node scored, Point estimate, Interval and Calibration windows. The footnote now reads "Split
+conformal interval for the window label (fault or not). A very narrow interval means the model is sharp on that set, not
+that it is certain to be right. Not a guarantee. Measured coverage is on Validation > Offline benchmarks." When the lab
+model is active it keeps one extra sentence, "Calibrated on real lab sessions, a small sample.", so that caveat is not
+lost. Two items stay on purpose: the fault-coverage warning (shown only if fault-window coverage falls below 50%) and the
+stale-calibration note, because both are honesty warnings. Nothing is deleted: the API still returns every calibration
+field; the easy/hard/lab coverage stays on Validation > Offline benchmarks ("Empirical coverage at 90% target");
+coverage by class and mean interval width stay in `results/model_eval.json`, `results/benchmarks.json`,
+`results/lab_eval.json` and `/api/model`, but are no longer drawn anywhere in the UI. No backend, result, benchmark or
+model file changed. The `coverage` glossary term stays (the glossary test requires it). Walkthrough Step 12 was
+recaptured in its Demo B state and the PDF rebuilt. | A view a presenter can explain in one sentence, with every number
+still recorded and the per-set coverage one click away
