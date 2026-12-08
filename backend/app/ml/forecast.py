@@ -299,13 +299,17 @@ def make_forecast(
                 continue
             limit = float(getattr(limits, field))
             ttb = breach_eta(metric, long, fit, limit)
+            # "Already beyond" also when the value shown as now (the recent fit, which is the latest
+            # sample after a step) is past the limit: the robust median lags a fresh step (T106).
+            # time_to_breach_s is left as it was, so the time-to-breach benchmark is unchanged.
+            beyond_now = fit.level >= limit and long.level < limit
             breaches.append(
                 SlaBreach(
                     metric=metric,
                     limit=limit,
                     time_to_breach_s=None if ttb is None else round(ttb, 1),
-                    current_value=round(long.level, 6),
-                    breached_now=long.level >= limit,
+                    current_value=round(fit.level if beyond_now else long.level, 6),
+                    breached_now=long.level >= limit or beyond_now,
                     slope_per_min=round(long.slope * 60.0, 6),
                 )
             )
