@@ -58,6 +58,7 @@ class Mechanism(StrEnum):
     """How a risk score was produced (T7). Shown beside every score."""
 
     TEMPORAL_GRU = "temporal_gru"
+    # Reserved by roadmap 8.4; not implemented and never produced (T104).
     MLP_CHECKPOINT = "mlp_checkpoint"
     HEURISTIC_FALLBACK = "heuristic_fallback"
 

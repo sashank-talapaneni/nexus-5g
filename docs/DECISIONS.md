@@ -426,3 +426,11 @@ runs after the change pytest passed (587 passed, 6 and 7 min) and neither stalle
 check.py's "api types up to date" failed falsely when git had checked `generated.ts` out with CRLF; it now compares
 without line endings. | A hang must name its test instead of costing an hour, and the most likely trigger (the
 laptop going idle) is cheap to prevent
+
+**T104. `mlp_checkpoint` is a reserved name, not a third working mechanism (2026-12-09; clarifies 1.6 and T7).** Only
+`temporal_gru` and `heuristic_fallback` ever run or label a score; `mlp_checkpoint` stays in the `Mechanism` enum because
+roadmap 8.4, T7 and the project rules name it as part of the API contract, but no such model exists and nothing produces
+it. The glossary, README, MODEL.md and PROJECT_SOURCE.md now say so; the glossary entry had described it as a stored
+checkpoint used when a sequence model is unavailable, which was wrong. The enum value was kept, not removed: removal
+would change the contract the roadmap fixes, `openapi.json`, the generated TS types and two tests, for no change in
+behaviour. | Docs and UI text must not imply a mechanism that never runs

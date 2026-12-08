@@ -71,8 +71,8 @@ Six pages: **Dashboard** (live risk, slice view, fault injection, alerts, teleme
 GraphRAG context, evidence given to the reasoner, similar incidents, six-check safety gate, simulated outcome), **Intelligence** (calibrated
 interval, causal evidence, forecast, provenance), **Data sources** (simulation, Open5GS live and recorded,
 CSV/JSON upload, observatory), **Validation and audit** (benchmarks with pass marks, live monitoring,
-append-only decision history, JSON export). Every prediction shows its mechanism (`temporal_gru`,
-`mlp_checkpoint`, `heuristic_fallback`); every diagnosis says "LLM" or "Offline rules"; every remediation
+append-only decision history, JSON export). Every prediction shows its mechanism: `temporal_gru` or
+`heuristic_fallback` (a third name, `mlp_checkpoint`, is reserved and not implemented); every diagnosis says "LLM" or "Offline rules"; every remediation
 outcome says "Simulated".
 
 ## Demo steps (about two minutes, no network needed)

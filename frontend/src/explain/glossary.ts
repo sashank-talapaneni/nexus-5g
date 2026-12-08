@@ -108,7 +108,7 @@ const G = {
     title: "Mechanism",
     def: "Which method produced the risk score.",
     why: "You should always know whether a number came from a trained model or from simple rules.",
-    here: "One of temporal_gru, mlp_checkpoint or heuristic_fallback, shown beside every score.",
+    here: "temporal_gru or heuristic_fallback, shown beside every score. A third name, mlp_checkpoint, is reserved and never produced.",
   },
   temporal_gru: {
     title: "temporal_gru",
@@ -118,9 +118,9 @@ const G = {
   },
   mlp_checkpoint: {
     title: "mlp_checkpoint",
-    def: "A simpler neural network that scores one snapshot of metrics, without the time sequence.",
-    why: "Used when a sequence model is not available; less aware of trends.",
-    here: "A stored checkpoint; shown so nobody mistakes it for the GRU.",
+    def: "A reserved mechanism name from the roadmap for a snapshot (non-sequence) neural network.",
+    why: "It is in the API's list of names, so it is explained here; it never labels a real score.",
+    here: "Not implemented and never produced: no such model exists. Only temporal_gru and heuristic_fallback actually run.",
   },
   heuristic_fallback: {
     title: "heuristic_fallback",

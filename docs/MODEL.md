@@ -27,7 +27,7 @@ Train splits only (`docs/DATASET.md`): easy (154,816 windows), hard (166,411) an
 | Localisation Top-1 with this engine | 1.000 | 1.000 | 0.611 | **0.630 (below 0.80)** |
 
 ## Mechanisms
-`temporal_gru` when the model scores a window; `heuristic_fallback` when the checkpoint is unusable, or for a single window the GRU cannot score (no baseline yet, fewer than 3 metrics with at least 8 values). Each prediction carries its own mechanism, model id and calibration status. `mlp_checkpoint` is not implemented.
+`temporal_gru` when the model scores a window; `heuristic_fallback` when the checkpoint is unusable, or for a single window the GRU cannot score (no baseline yet, fewer than 3 metrics with at least 8 values). Each prediction carries its own mechanism, model id and calibration status. These are the only two mechanisms that run. `mlp_checkpoint` is a reserved name in the API enum (roadmap 8.4, T7): it is not implemented, no such model exists, and no prediction ever carries it (T104).
 
 ## Calibration
 Split conformal on `|label - score|`, 90% target, 216,821 calibration windows (easy, hard and lab), `q = 0.00118`.

@@ -182,11 +182,12 @@ below 0.05, excluded in between (T51).
 **Model files** (`backend/models/gru_v2/`) carry SHA-256 hashes; the loader refuses the model if a file is missing,
 a hash differs, or the feature order or window length differs, and then falls back.
 
-**Mechanisms (always shown beside every score):**
+**Mechanisms (always shown beside every score). Two run; a third name is reserved:**
 - `temporal_gru`: the GRU scored the window.
 - `heuristic_fallback`: the checkpoint is unusable, or this one window cannot be scored by the GRU. The heuristic is
   a noisy-OR over metric deviations from a rolling quiet baseline (T40). `SCORER=heuristic` forces it.
-- `mlp_checkpoint`: exists in the API's list of mechanism names (from the roadmap) but **is not implemented**.
+- `mlp_checkpoint`: a reserved name in the API's list (from the roadmap). It **is not implemented and is never
+  produced**; no such model exists (T104).
 
 A third detector, the **threshold baseline** (simple SLA breach rules), is used only for comparison.
 
