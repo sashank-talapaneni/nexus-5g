@@ -172,14 +172,21 @@ function setup(opts: { pred?: Prediction; model?: ModelInfo; expl?: Partial<Expl
 beforeEach(() => useUi.setState({ incidentId: null, selectedNode: "upf_1" }));
 
 describe("Intelligence page on real data", () => {
-  it("uncertainty shows interval, windows and measured coverage from the backend", async () => {
+  it("uncertainty shows the score, interval and calibration windows, and no coverage rows (T107)", async () => {
     setup();
     const card = await screen.findByTestId("uncertainty");
     expect(within(card).getByText("temporal_gru")).toBeInTheDocument();
     expect(within(card).getByText("Calibrated")).toBeInTheDocument();
     expect(within(card).getByText(/90% interval 0.96 to 0.98/)).toBeInTheDocument();
     expect(within(card).getByText(/102,969/)).toBeInTheDocument();
-    expect(within(card).getByText(/90.7% on 145,719 windows/)).toBeInTheDocument();
+    for (const row of ["Node scored", "Point estimate (fault-classification risk)", "Interval", "Calibration windows"]) {
+      expect(within(card).getByText(row, { selector: "td" })).toBeInTheDocument();
+    }
+    expect(within(card).queryByText(/Measured coverage \(held-out/)).toBeNull();
+    expect(within(card).queryByText("Coverage by class (fault / clean)")).toBeNull();
+    expect(within(card).queryByText("Mean interval width")).toBeNull();
+    expect(within(card).queryByText(/90.7% on 145,719 windows/)).toBeNull();
+    expect(card).toHaveTextContent("Measured coverage is on Validation > Offline benchmarks.");
     expect(within(card).queryByText(/Not measured/)).toBeNull();
   });
 

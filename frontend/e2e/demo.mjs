@@ -80,7 +80,7 @@ const NEW_ELEMENTS = {
   "observatory": ["/sources", null],
   "source-health": ["/sources", null],
   "llm-card": ["/sources", null],
-  "coverage-by-set": ["/intelligence", "Uncertainty"],
+  "coverage-by-set": ["nowhere: removed from the Uncertainty tab (T107)", null],
   "real-vs-injected": ["nowhere: only the live lab with a ground truth", null],
 };
 const PAGES = [
@@ -161,7 +161,7 @@ try {
     if (route === "/audit" && tab === "Incident audit") await page.getByTestId("audit-table").waitFor();
     if (route === "/") await page.getByTestId("fault-plan").waitFor();
     if (route === "/sources") for (const id of ["lab-status", "availability", "observatory", "source-health"]) await page.getByTestId(id).waitFor({ timeout: 40000 });
-    if (route === "/intelligence" && tab === "Uncertainty") await page.getByTestId("coverage-by-set").waitFor();
+    if (route === "/intelligence" && tab === "Uncertainty") await page.getByTestId("uncertainty").waitFor();
     await settle();
     // each new element appears on its page and tab and nowhere else
     for (const [id, [where, whereTab]] of Object.entries(NEW_ELEMENTS)) {

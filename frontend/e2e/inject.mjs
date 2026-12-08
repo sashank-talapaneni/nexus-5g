@@ -134,8 +134,10 @@ try {
   const unc = page.getByTestId("uncertainty");
   await unc.waitFor({ timeout: 20000 });
   assert.match(await unc.textContent(), /temporal_gru/);
-  assert.match(await unc.textContent(), /Measured coverage/);
-  // the active model's own calibration rows (the table by evaluation set below says what was not run)
+  assert.match(await unc.textContent(), /Calibration windows/);
+  // T107: coverage rows and the by-set table moved off this tab (they stay on Validation > Offline benchmarks)
+  assert.doesNotMatch(await unc.textContent(), /Measured coverage \(held-out|Coverage by class|Mean interval width/);
+  assert.equal(await page.getByTestId("coverage-by-set").count(), 0);
   assert.doesNotMatch(await unc.locator("table").first().textContent(), /Not measured/);
   await page.screenshot({ path: join(shots, "stage4-intelligence-uncertainty.png"), fullPage: true });
   await page.getByRole("tab", { name: "Causal evidence" }).click();

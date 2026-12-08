@@ -117,7 +117,7 @@ try {
   await visit(`/diagnosis${q}`, null, "diagnosis", '[data-testid="safety-gate"]');
   result.decision = await page.getByTestId("diagnosis-page").getAttribute("data-decision");
   for (const [tab, name] of [["Uncertainty", "uncertainty"], ["Causal evidence", "causal"], ["Forecast", "forecast"], ["Provenance", "provenance"]]) {
-    const ready = { uncertainty: "coverage-by-set", causal: "causal" }[name];
+    const ready = { uncertainty: "uncertainty", causal: "causal" }[name];
     await visit(`/intelligence${q}`, tab, `intelligence-${name}`, ready && `[data-testid="${ready}"]`);
   }
   await visit(`/sources${q}`, null, "sources-fault", '[data-testid="lab-slices"]');

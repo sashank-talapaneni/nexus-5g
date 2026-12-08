@@ -175,17 +175,18 @@ describe("Lab results beside simulation", () => {
     expect(screen.getByTestId("benchmark-cards")).toHaveTextContent("12 held-out real sessions");
   });
 
-  it("shows coverage and width for easy, hard and lab sets", async () => {
+  it("no longer shows the coverage-by-set table on the Uncertainty tab (T107)", async () => {
     installNetwork((url) => {
       if (url.includes("/api/benchmarks")) return withLab();
       if (url.endsWith("/explanation")) return { incident_id: "INC-001", node_id: "upf_1", risk: 0.9, mechanism: "temporal_gru", interval: null, calibration_status: "unavailable", relevant_edges: [] };
       return routes()(url);
     });
     renderAt("/intelligence?incident=INC-001");
-    const box = await screen.findByTestId("coverage-by-set");
-    await waitFor(() => expect(box.querySelector('[data-set="Lab data"]')).toHaveTextContent("88.4%"));
-    expect(box.querySelector('[data-set="Simulation (easy)"]')).toHaveTextContent("90.7%");
-    expect(box.querySelector('[data-set="Simulation (hard)"]')).toHaveTextContent("88.4%");
-    expect(box.querySelector('[data-set="Simulation (hard)"]')).toHaveTextContent("48,000");
+    const card = await screen.findByTestId("uncertainty");
+    await waitFor(() => expect(card).toHaveTextContent("Calibration windows"));
+    expect(screen.queryByTestId("coverage-by-set")).toBeNull();
+    expect(card).not.toHaveTextContent(/Coverage and interval width by evaluation set/);
+    expect(card.querySelector("[data-set]")).toBeNull();
+    expect(card).toHaveTextContent("Measured coverage is on Validation > Offline benchmarks.");
   });
 });
